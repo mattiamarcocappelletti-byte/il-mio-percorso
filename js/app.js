@@ -19,6 +19,9 @@
     viewDate: today(),
     tab: 'oggi',
     calMonth: null,
+    events: [],
+    rewards: [],
+    rstate: { redeemed: {}, seen: {} },
   };
 
   function today() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
@@ -33,7 +36,13 @@
     const days = await DB.getAll('days');
     state.days = new Map(days.map((d) => [d.date, d]));
     state.weights = (await DB.getAll('weights')).sort((a, b) => a.date.localeCompare(b.date));
+    state.events = await DB.getKV('events', []);
+    state.rewards = await DB.getKV('rewards', null) || clone(D.DEFAULT_REWARDS);
+    state.rstate = Object.assign({ redeemed: {}, seen: null }, await DB.getKV('rstate', {}));
   }
+  const saveEvents = () => DB.setKV('events', state.events);
+  const saveRewards = () => DB.setKV('rewards', state.rewards);
+  const saveRState = () => DB.setKV('rstate', state.rstate);
 
   function mergeSettings(saved) {
     const def = clone(D.DEFAULT_SETTINGS);
@@ -62,8 +71,8 @@
     const t = today();
     let current = 0;
     const cursor = new Date(t);
-    if (statsFor(cursor).pct < 80) cursor.setDate(cursor.getDate() - 1); // oggi è ancora in corso
-    while (statsFor(cursor).pct >= 80) { current++; cursor.setDate(cursor.getDate() - 1); }
+    if (!statsFor(cursor).valid) cursor.setDate(cursor.getDate() - 1); // oggi è ancora in corso
+    while (statsFor(cursor).valid) { current++; cursor.setDate(cursor.getDate() - 1); }
 
     let best = 0, run = 0, perfect = 0, valid = 0;
     const keys = Array.from(state.days.keys()).sort();
@@ -71,12 +80,27 @@
       const d = D.parseKey(keys[0]);
       while (d <= t) {
         const s = statsFor(d);
-        if (s.pct >= 80) { run++; valid++; best = Math.max(best, run); } else if (D.dateKey(d) !== D.dateKey(t)) run = 0;
+        if (s.valid) { run++; best = Math.max(best, run); } else if (D.dateKey(d) !== D.dateKey(t)) run = 0;
+        if (s.pct >= 80) valid++;
         if (s.pct >= 100) perfect++;
         d.setDate(d.getDate() + 1);
       }
     }
     return { current, best: Math.max(best, current), perfect, valid };
+  }
+
+  function metrics() {
+    const s = computeStreaks();
+    let workouts = 0, km = 0, runs = 0;
+    const t = today();
+    state.days.forEach((day, key) => {
+      const date = D.parseKey(key);
+      if (date > t) return;
+      const st = D.dayStats(day, state.settings, date);
+      if (st.workoutDone && st.type !== 'riposo') workouts++;
+      if (st.km > 0) { km += st.km; runs++; }
+    });
+    return Object.assign(s, { workouts, km, runs, streak: s.best });
   }
 
   /* ---------------- Header ---------------- */
@@ -145,11 +169,38 @@
       '</button></li>';
   }
 
+  const GLASS_PATH = 'M7 6 L53 6 L47.5 73 Q47 77 43 77 L17 77 Q13 77 12.5 73 Z';
+  const WAVE = 'M0 0 Q7.5 -3 15 0 T30 0 T45 0 T60 0 T75 0 T90 0 T105 0 T120 0 V90 H0 Z';
+  function glassSvg(i) {
+    const delay = (-(i * 0.37) % 2).toFixed(2);
+    return '<svg viewBox="0 0 60 82" aria-hidden="true"><defs>' +
+      '<clipPath id="gc' + i + '"><path d="' + GLASS_PATH + '"/></clipPath>' +
+      '<linearGradient id="wg' + i + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fe9ff"/><stop offset=".55" stop-color="#22b8e0"/><stop offset="1" stop-color="#0d7fb8"/></linearGradient></defs>' +
+      '<path class="glass-back" d="' + GLASS_PATH + '"/>' +
+      '<g clip-path="url(#gc' + i + ')"><g class="lvl">' +
+      '<g class="slosh"><path class="wave wave-b" d="' + WAVE + '" style="animation-delay:' + delay + 's"/>' +
+      '<path class="wave wave-f" d="' + WAVE + '" fill="url(#wg' + i + ')" style="animation-delay:' + (delay / 2).toFixed(2) + 's"/></g>' +
+      '<circle class="bub" cx="22" cy="40" r="1.6"/><circle class="bub b2" cx="36" cy="50" r="1.2"/><circle class="bub b3" cx="29" cy="58" r="1.4"/>' +
+      '</g></g>' +
+      '<path class="glass-edge" d="' + GLASS_PATH + '"/>' +
+      '<path class="glare" d="M13 12 L16 12 L14.5 66 L12.8 66 Z"/>' +
+      '</svg><span class="gl-n">' + (i + 1) + '</span>';
+  }
   function renderWater(day) {
-    const n = day.water || 0;
     $('#water').innerHTML = Array.from({ length: 8 }, (_, i) =>
-      '<button class="glass' + (i < n ? ' full' : '') + '" data-glass="' + i + '" aria-label="Bicchiere ' + (i + 1) + '" aria-pressed="' + (i < n) + '"><span>' + (i + 1) + '</span></button>').join('');
-    $('#waterCount').textContent = n + '/8';
+      '<button class="glass" data-glass="' + i + '" aria-label="Bicchiere ' + (i + 1) + '">' + glassSvg(i) + '</button>').join('');
+    updateWater(day, false);
+  }
+  function updateWater(day, animate) {
+    const n = day.water || 0;
+    $$('#water .glass').forEach((g, i) => {
+      const full = i < n;
+      const was = g.classList.contains('full');
+      g.classList.toggle('full', full);
+      g.setAttribute('aria-pressed', String(full));
+      if (animate && full !== was) { g.classList.remove('pour'); void g.offsetWidth; g.classList.add('pour'); }
+    });
+    $('#waterCount').textContent = n + '/8 · ' + (n * 0.25).toLocaleString('it-IT') + ' L';
   }
 
   let lastPct = null;
@@ -164,7 +215,9 @@
 
     const streak = renderHeader();
     const line = $('#streakLine');
-    if (isToday(state.viewDate)) {
+    if (s.cheat && s.pct < 80) {
+      line.innerHTML = 'Sgarro day 🍕 · la serie è salva: <strong>' + streak.current + '</strong>';
+    } else if (isToday(state.viewDate)) {
       line.innerHTML = s.pct >= 80
         ? 'Giornata valida ✅ · serie di <strong>' + streak.current + '</strong> giorn' + (streak.current === 1 ? 'o' : 'i')
         : 'Ancora <strong>' + Math.max(0, 80 - s.pct) + '%</strong> per una giornata valida · serie: <strong>' + streak.current + '</strong>';
@@ -181,6 +234,7 @@
       }
     }
     lastPct = s.pct;
+    if (celebrate) checkRewardUnlocks();
     return s;
   }
 
@@ -216,12 +270,10 @@
     const prev = day.water || 0;
     day.water = prev === i + 1 ? i : i + 1;
     saveDay(day);
-    renderWater(day);
+    updateWater(day, true);
     const before = lastPct;
     const after = updateProgress(true);
     if (day.water > prev) {
-      const g = $('[data-glass="' + (day.water - 1) + '"]');
-      if (g) g.classList.add('pop');
       haptic();
       const milestone = (after.pct >= 80 && before < 80) || (after.pct >= 100 && before < 100);
       if (!milestone) toast(day.water === 8 ? 'Obiettivo acqua raggiunto! 💧🏆' : rand(D.WATER_CHEERS), 'var(--water)', 1600);
@@ -269,28 +321,293 @@
       if (future) cls.push('future');
       if (key === D.dateKey(t)) cls.push('today');
       if (!future && s.pct >= 100) cls.push('perfect');
+      if (s.cheat) cls.push('cheat');
       if (p >= 0.5) cls.push('hi');
       const dot = !future && s.workoutDone ? '<span class="wdot" style="background:' + TYPE_COLOR[s.type] + '"></span>' : '';
-      html += '<button class="' + cls.join(' ') + '" style="--p:' + p.toFixed(2) + '" data-date="' + key + '"' + (future ? ' disabled' : '') +
-        ' aria-label="' + esc(fmtLong.format(date)) + ', ' + (s.touched ? s.pct + '%' : 'nessun dato') + '">' + d + dot + '</button>';
+      const evs = eventsOn(key);
+      const mark = s.cheat ? '🍕' : evs.length ? (D.EVENT_TYPES[evs[0].type] || D.EVENT_TYPES.altro).emoji : '';
+      html += '<button class="' + cls.join(' ') + '" style="--p:' + p.toFixed(2) + '" data-date="' + key + '"' +
+        ' aria-label="' + esc(fmtLong.format(date)) + ', ' + (s.touched ? s.pct + '%' : 'nessun dato') + (evs.length ? ', ' + evs.length + ' eventi' : '') + '">' + d + dot +
+        (mark ? '<span class="evmark">' + mark + '</span>' : '') + '</button>';
     }
     $('#calGrid').innerHTML = html;
-    const next = new Date(m.getFullYear(), m.getMonth() + 1, 1);
-    $('#calNext').disabled = next > t;
+    renderUpcoming();
+  }
+
+  function eventsOn(key) {
+    return state.events.filter((e) => e.date === key).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+  }
+
+  function renderUpcoming() {
+    const tk = D.dateKey(today());
+    const up = state.events.filter((e) => e.date >= tk).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))).slice(0, 6);
+    const df = new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
+    $('#calUpcoming').innerHTML = up.length
+      ? up.map((e) => {
+        const t = D.EVENT_TYPES[e.type] || D.EVENT_TYPES.altro;
+        const days = Math.round((D.parseKey(e.date) - today()) / 86400000);
+        return '<li><button class="up-item" data-date="' + e.date + '"><span class="up-emoji">' + t.emoji + '</span><span class="up-body"><strong>' + esc(e.title) + '</strong>' +
+          '<small>' + esc(df.format(D.parseKey(e.date))) + (e.time ? ' · ' + esc(e.time) : '') + '</small></span><span class="up-when">' + (days === 0 ? 'oggi' : days === 1 ? 'domani' : 'tra ' + days + ' gg') + '</span></button></li>';
+      }).join('')
+      : '<li class="hint">Nessun evento in programma. Tocca un giorno per aggiungere una gara, una visita o un obiettivo.</li>';
+  }
+
+  /* ---------------- Foglio (bottom sheet) ---------------- */
+  let sheetOnClose = null;
+  function openSheet(html, onClose) {
+    $('#sheetBody').innerHTML = html;
+    $('#sheet').hidden = false;
+    document.body.classList.add('sheet-open');
+    sheetOnClose = onClose || null;
+    requestAnimationFrame(() => $('#sheet').classList.add('open'));
+  }
+  function closeSheet() {
+    const el = $('#sheet');
+    if (el.hidden) return;
+    el.classList.remove('open');
+    document.body.classList.remove('sheet-open');
+    setTimeout(() => { el.hidden = true; $('#sheetBody').innerHTML = ''; }, 220);
+    const cb = sheetOnClose; sheetOnClose = null;
+    if (cb) cb();
+  }
+
+  /* ---------------- Giorno dal calendario ---------------- */
+  const QUICK_EVENTS = [
+    ['gara', 'Gara 10 km'], ['gara', 'Mezza maratona'], ['extra', 'Lezione di yoga'], ['extra', 'Uscita in bici'],
+    ['visita', 'Visita nutrizionista'], ['pesata', 'Pesata e misure'], ['pesata', 'Foto progressi'], ['obiettivo', 'Primi 5 km senza fermarmi'],
+  ];
+  let sheetDate = null;
+  function openDaySheet(key) {
+    sheetDate = key;
+    renderDaySheet();
+  }
+  function renderDaySheet() {
+    const key = sheetDate;
+    const date = D.parseKey(key);
+    const future = date > today();
+    const s = statsFor(date);
+    const evs = eventsOn(key);
+    const cheatR = state.rewards.find((r) => r.cheat);
+    const cheatSt = cheatR ? rewardStatus(cheatR, metrics()) : null;
+    const types = Object.keys(D.EVENT_TYPES).filter((k) => k !== 'sgarro');
+    const status = future ? 'Giorno futuro · puoi programmare eventi'
+      : s.touched ? s.pct + '% completato' + (s.pct >= 100 ? ' · perfetto ✨' : s.pct >= 80 ? ' · valido ✅' : '') : 'Nessun dato';
+
+    let cheatHtml = '';
+    if (s.cheat) cheatHtml = '<div class="cheat-box on"><span>🍕 <strong>Sgarro day</strong> attivo: la serie è salva.</span><button class="btn btn-small" data-act="uncheat">Annulla</button></div>';
+    else if (cheatSt && cheatSt.available > 0) cheatHtml = '<div class="cheat-box"><span>Hai <strong>' + cheatSt.available + '</strong> sgarro day da usare 🍕</span><button class="btn btn-small btn-accent" data-act="cheat">Usalo qui</button></div>';
+    else if (cheatSt) cheatHtml = '<div class="cheat-box muted-box">🍕 Prossimo sgarro day tra <strong>' + cheatSt.remaining + '</strong> ' + D.METRICS[cheatR.metric] + '.</div>';
+
+    openSheet(
+      '<div class="sheet-head"><div><h3>' + esc(fmtLong.format(date)) + '</h3><p class="muted">' + status + '</p></div><button class="icon-btn" data-close aria-label="Chiudi">×</button></div>' +
+      (!future ? '<button class="btn btn-accent btn-block" data-act="open">✏️ Apri e compila la giornata</button>' : '') +
+      cheatHtml +
+      '<h4>Eventi</h4>' +
+      (evs.length ? '<ul class="ev-list">' + evs.map((e) => {
+        const t = D.EVENT_TYPES[e.type] || D.EVENT_TYPES.altro;
+        return '<li><span class="up-emoji">' + t.emoji + '</span><span class="up-body"><strong>' + esc(e.title) + '</strong><small>' + esc(t.label) + (e.time ? ' · ' + esc(e.time) : '') + (e.note ? ' · ' + esc(e.note) : '') + '</small></span>' +
+          '<button class="x" data-del-event="' + esc(e.id) + '" aria-label="Elimina evento">×</button></li>';
+      }).join('') + '</ul>' : '<p class="hint small">Nessun evento in questo giorno.</p>') +
+      '<form class="ev-form" id="evForm">' +
+      '<div class="chips" role="radiogroup" aria-label="Tipo di evento">' + types.map((k, i) =>
+        '<label class="chip"><input type="radio" name="evType" value="' + k + '"' + (i === 0 ? ' checked' : '') + '><span>' + D.EVENT_TYPES[k].emoji + ' ' + D.EVENT_TYPES[k].label + '</span></label>').join('') + '</div>' +
+      '<input type="text" id="evTitle" placeholder="Es. Gara 10 km al parco" maxlength="60" required aria-label="Titolo evento">' +
+      '<div class="ev-row"><label><span>Ora (facoltativa)</span><input type="time" id="evTime"></label><label><span>Nota</span><input type="text" id="evNote" maxlength="80" placeholder="pettorale, luogo…"></label></div>' +
+      '<div class="quick">' + QUICK_EVENTS.map((q) => '<button type="button" class="qchip" data-qtype="' + q[0] + '" data-qtitle="' + esc(q[1]) + '">' + D.EVENT_TYPES[q[0]].emoji + ' ' + esc(q[1]) + '</button>').join('') + '</div>' +
+      '<button class="btn btn-accent btn-block" type="submit">➕ Aggiungi evento</button></form>' +
+      '<p class="hint small">Con le notifiche attive ti avviso un\'ora prima (o alle 8:00 se non metti l\'ora).</p>',
+      () => { sheetDate = null; if (state.tab === 'calendario') renderCalendar(); }
+    );
+  }
+
+  function onSheetClick(e) {
+    if (e.target.closest('[data-close]')) return closeSheet();
+    const act = e.target.closest('[data-act]');
+    if (act && sheetDate) {
+      const key = sheetDate;
+      if (act.dataset.act === 'open') { closeSheet(); return goToDate(D.parseKey(key)); }
+      if (act.dataset.act === 'cheat' || act.dataset.act === 'uncheat') {
+        const day = getDay(key);
+        const cheatR = state.rewards.find((r) => r.cheat);
+        if (act.dataset.act === 'cheat') {
+          day.cheat = cheatR ? cheatR.id : 'sgarro';
+          toast('Te lo sei meritato! Goditelo senza sensi di colpa 🍕', 'var(--diet)', 2800);
+          confetti();
+        } else { delete day.cheat; toast('Sgarro day annullato: resta disponibile 👍', 'var(--diet)'); }
+        saveDay(day);
+        renderHeader();
+        return renderDaySheet();
+      }
+    }
+    const del = e.target.closest('[data-del-event]');
+    if (del) {
+      state.events = state.events.filter((x) => x.id !== del.dataset.delEvent);
+      saveEvents();
+      return renderDaySheet();
+    }
+    const q = e.target.closest('[data-qtype]');
+    if (q) {
+      $('#evTitle').value = q.dataset.qtitle;
+      const r = $('input[name="evType"][value="' + q.dataset.qtype + '"]');
+      if (r) r.checked = true;
+      return;
+    }
+    const rw = e.target.closest('[data-reward-act]');
+    if (rw) return onRewardAction(rw);
+  }
+
+  function onSheetSubmit(e) {
+    if (e.target.id !== 'evForm') return;
+    e.preventDefault();
+    const title = $('#evTitle').value.trim();
+    if (!title) return;
+    const type = ($('input[name="evType"]:checked') || {}).value || 'altro';
+    state.events.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: sheetDate, type, title, time: $('#evTime').value || '', note: $('#evNote').value.trim() });
+    saveEvents();
+    haptic();
+    toast((D.EVENT_TYPES[type] || D.EVENT_TYPES.altro).emoji + ' Evento aggiunto! ' + (type === 'gara' ? 'Ora hai un traguardo 🏁' : 'Segnato 💪'), 'var(--forza)');
+    renderDaySheet();
+  }
+
+  /* ---------------- PREMI ---------------- */
+  function rewardStatus(r, m) {
+    const value = Math.floor(m[r.metric] || 0);
+    const target = Math.max(1, Number(r.target) || 1);
+    const earned = r.repeat ? Math.floor(value / target) : value >= target ? 1 : 0;
+    let redeemed;
+    if (r.cheat) { redeemed = 0; state.days.forEach((d) => { if (d.cheat === r.id) redeemed++; }); }
+    else redeemed = state.rstate.redeemed[r.id] || 0;
+    const into = r.repeat ? value % target : Math.min(value, target);
+    return {
+      value, target, earned, redeemed, available: Math.max(0, earned - redeemed),
+      progress: r.repeat ? into / target : Math.min(1, value / target),
+      remaining: r.repeat ? target - into : Math.max(0, target - value),
+    };
+  }
+
+  function checkRewardUnlocks() {
+    const m = metrics();
+    const first = !state.rstate.seen;
+    if (first) state.rstate.seen = {};
+    let changed = first;
+    for (const r of state.rewards) {
+      const st = rewardStatus(r, m);
+      const seen = state.rstate.seen[r.id];
+      if (seen === undefined || first) { state.rstate.seen[r.id] = st.earned; changed = true; continue; }
+      if (st.earned > seen) {
+        state.rstate.seen[r.id] = st.earned; changed = true;
+        setTimeout(() => { confetti(); toast('🎁 Premio sbloccato: ' + r.emoji + ' ' + r.name + '!', 'var(--accent)', 4000); }, 900);
+      } else if (st.earned < seen) { state.rstate.seen[r.id] = st.earned; changed = true; }
+    }
+    if (changed) saveRState();
+    renderNextReward(m);
+  }
+
+  function renderNextReward(m) {
+    const el = $('#nextReward');
+    if (!el) return;
+    m = m || metrics();
+    let best = null;
+    for (const r of state.rewards) {
+      const st = rewardStatus(r, m);
+      if (st.available > 0 && r.cheat) { el.innerHTML = '🍕 Hai <strong>' + st.available + '</strong> sgarro day da usare · <u>calendario</u>'; el.dataset.go = 'calendario'; el.hidden = false; return; }
+      if (st.available > 0) { el.innerHTML = '🎁 Premio da riscattare: <strong>' + esc(r.emoji + ' ' + r.name) + '</strong>'; el.dataset.go = 'progressi'; el.hidden = false; return; }
+      if (st.remaining > 0 && (!best || st.progress > best.st.progress)) best = { r, st };
+    }
+    if (best) {
+      el.innerHTML = '<span class="nr-bar"><i style="width:' + Math.round(best.st.progress * 100) + '%"></i></span>' + esc(best.r.emoji) + ' <strong>' + esc(best.r.name) + '</strong> tra ' + best.st.remaining + ' ' + D.METRICS[best.r.metric];
+      el.dataset.go = 'progressi'; el.hidden = false;
+    } else el.hidden = true;
+  }
+
+  function renderRewards(m) {
+    const df = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
+    $('#rewards').innerHTML = state.rewards.map((r) => {
+      const st = rewardStatus(r, m);
+      const cond = (r.repeat ? 'ogni ' : '') + st.target + ' ' + D.METRICS[r.metric];
+      let action;
+      if (r.cheat) {
+        action = st.available > 0
+          ? '<span class="r-state ok">' + st.available + ' disponibil' + (st.available === 1 ? 'e' : 'i') + '</span><button class="btn btn-small btn-accent" data-reward-act="cheat-today" data-id="' + esc(r.id) + '">Usa oggi</button>'
+          : '<span class="r-state">mancano ' + st.remaining + '</span>';
+      } else if (st.available > 0) {
+        action = '<span class="r-state ok">Sbloccato! 🎉</span><button class="btn btn-small btn-accent" data-reward-act="redeem" data-id="' + esc(r.id) + '">Riscatta</button>';
+      } else if (st.redeemed > 0 && !r.repeat) {
+        const when = state.rstate.when && state.rstate.when[r.id];
+        action = '<span class="r-state ok">Riscattato ✓' + (when ? ' · ' + esc(df.format(D.parseKey(when))) : '') + '</span>';
+      } else action = '<span class="r-state">mancano ' + st.remaining + '</span>';
+      const done = st.earned > 0 && st.available === 0 && !r.repeat;
+      return '<li class="reward' + (st.available > 0 ? ' ready' : '') + (done ? ' done' : '') + '"><span class="r-emoji">' + esc(r.emoji) + '</span>' +
+        '<div class="r-body"><div class="r-top"><strong>' + esc(r.name) + '</strong><small>' + esc(cond) + '</small></div>' +
+        '<div class="r-bar"><i style="width:' + Math.round((st.available > 0 || done ? 1 : st.progress) * 100) + '%"></i></div>' +
+        '<div class="r-foot">' + action + '</div></div></li>';
+    }).join('');
+  }
+
+  function onRewardAction(btn) {
+    const r = state.rewards.find((x) => x.id === btn.dataset.id);
+    const act = btn.dataset.rewardAct;
+    if (act === 'cheat-today' && r) {
+      const day = getDay(D.dateKey(today()));
+      if (day.cheat) return toast('Oggi è già uno sgarro day 🍕', 'var(--diet)');
+      day.cheat = r.id; saveDay(day);
+      confetti(); toast('Sgarro day attivo oggi! Goditelo 🍕', 'var(--diet)', 2800);
+      renderProgress(); renderHeader();
+    } else if (act === 'redeem' && r) {
+      state.rstate.redeemed[r.id] = (state.rstate.redeemed[r.id] || 0) + 1;
+      state.rstate.when = state.rstate.when || {};
+      state.rstate.when[r.id] = D.dateKey(today());
+      saveRState();
+      confetti(); toast('Goditi il tuo premio: ' + r.emoji + ' ' + r.name + '! Te lo sei guadagnato 🏆', 'var(--accent)', 3500);
+      renderProgress();
+    } else if (act === 'edit') openRewardEditor();
+    else if (act === 'add') {
+      state.rewards.push({ id: 'r' + Date.now().toString(36), emoji: '🎁', name: 'Nuovo premio', metric: 'valid', target: 30, repeat: false });
+      saveRewards(); openRewardEditor();
+    } else if (act === 'del' && r) {
+      if (r.cheat && state.rewards.filter((x) => x.cheat).length === 1) return toast('Lo sgarro day non si può eliminare, ma puoi cambiarne l\'obiettivo.', 'var(--diet)', 3000);
+      state.rewards = state.rewards.filter((x) => x.id !== r.id); saveRewards(); openRewardEditor();
+    } else if (act === 'defaults') {
+      state.rewards = clone(D.DEFAULT_REWARDS); saveRewards(); openRewardEditor();
+    }
+  }
+
+  function openRewardEditor() {
+    const mopts = (cur) => Object.keys(D.METRICS).map((k) => '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + D.METRICS[k] + '</option>').join('');
+    openSheet(
+      '<div class="sheet-head"><div><h3>I tuoi premi</h3><p class="muted">Scegli cosa ti regali e quando te lo meriti.</p></div><button class="icon-btn" data-close aria-label="Chiudi">×</button></div>' +
+      '<div class="r-editor">' + state.rewards.map((r) =>
+        '<div class="r-edit" data-rid="' + esc(r.id) + '">' +
+        '<input type="text" data-rf="emoji" value="' + esc(r.emoji) + '" maxlength="4" aria-label="Emoji">' +
+        '<input type="text" data-rf="name" value="' + esc(r.name) + '" maxlength="40" aria-label="Nome premio">' +
+        '<button class="x" data-reward-act="del" data-id="' + esc(r.id) + '" aria-label="Elimina premio">×</button>' +
+        '<input type="number" data-rf="target" value="' + esc(r.target) + '" min="1" inputmode="numeric" aria-label="Obiettivo">' +
+        '<select data-rf="metric" aria-label="Misura">' + mopts(r.metric) + '</select>' +
+        '<label class="r-repeat"><input type="checkbox" data-rf="repeat"' + (r.repeat ? ' checked' : '') + '> ripetibile' + (r.cheat ? ' · <b>sgarro day</b>' : '') + '</label>' +
+        '</div>').join('') + '</div>' +
+      '<button class="btn btn-block" data-reward-act="add">➕ Aggiungi un premio</button>' +
+      '<button class="btn btn-small btn-block" data-reward-act="defaults">Ripristina premi predefiniti</button>',
+      () => { if (state.tab === 'progressi') renderProgress(); }
+    );
+  }
+
+  function onSheetInput(e) {
+    const row = e.target.closest('[data-rid]');
+    if (!row) return;
+    const r = state.rewards.find((x) => x.id === row.dataset.rid);
+    const f = e.target.dataset.rf;
+    if (!r || !f) return;
+    r[f] = f === 'repeat' ? e.target.checked : f === 'target' ? Math.max(1, parseInt(e.target.value, 10) || 1) : e.target.value;
+    clearTimeout(onSheetInput.t); onSheetInput.t = setTimeout(saveRewards, 300);
   }
 
   /* ---------------- PROGRESSI ---------------- */
   function renderProgress() {
-    const s = computeStreaks();
-    let workouts = 0, km = 0, runs = 0, last7 = 0;
+    const s = metrics();
+    const { workouts, km, runs } = s;
+    let last7 = 0;
     const t = today();
-    state.days.forEach((day, key) => {
-      const date = D.parseKey(key);
-      if (date > t) return;
-      const st = D.dayStats(day, state.settings, date);
-      if (st.workoutDone && st.type !== 'riposo') workouts++;
-      if (st.km > 0) { km += st.km; runs++; }
-    });
+    renderRewards(s);
     for (let i = 0; i < 7; i++) { const d = new Date(t); d.setDate(d.getDate() - i); last7 += statsFor(d).pct; }
     const kmStr = km.toLocaleString('it-IT', { maximumFractionDigits: 1 });
     $('#stats').innerHTML =
@@ -407,7 +724,8 @@
     $('#nMeals').checked = !!st.notify.meals;
     $('#nWorkout').checked = !!st.notify.workout;
     $('#nKitchen').checked = !!st.notify.kitchen;
-    ['#nMeals', '#nWorkout', '#nKitchen', '#workoutTime'].forEach((s) => { $(s).disabled = !st.notify.enabled; });
+    $('#nEvents').checked = st.notify.events !== false;
+    ['#nMeals', '#nWorkout', '#nKitchen', '#nEvents', '#workoutTime'].forEach((s) => { $(s).disabled = !st.notify.enabled; });
     $('#workoutTime').value = st.workoutTime;
     $('#kitchenClose').value = st.kitchenClose;
     updateNotifStatus();
@@ -479,6 +797,10 @@
       settings: state.settings,
       days: Array.from(state.days.values()),
       weights: state.weights,
+      events: state.events,
+      rewards: state.rewards,
+      rewardState: state.rstate,
+      profile: (window.BODY && window.BODY.getProfile()) || null,
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -498,6 +820,11 @@
       for (const d of data.days) if (d && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) await DB.put('days', d);
       for (const w of data.weights || []) if (w && w.date && typeof w.kg === 'number') await DB.put('weights', w);
       if (data.settings) await DB.setKV('settings', mergeSettings(data.settings));
+      await DB.setKV('events', Array.isArray(data.events) ? data.events : []);
+      if (Array.isArray(data.rewards)) await DB.setKV('rewards', data.rewards);
+      if (data.rewardState) await DB.setKV('rstate', data.rewardState);
+      if (data.profile) await DB.setKV('profile', data.profile);
+      if (window.BODY) window.BODY.reset();
       await load();
       applyTheme();
       renderAll();
@@ -510,6 +837,7 @@
   async function resetData() {
     if (!confirm('Cancellare davvero tutti i dati? Consiglio: esporta prima un backup.')) return;
     await DB.clear('days'); await DB.clear('weights'); await DB.clear('kv');
+    if (window.BODY) window.BODY.reset();
     await load();
     applyTheme();
     renderAll();
@@ -578,6 +906,8 @@
     if (tab === 'calendario') renderCalendar();
     if (tab === 'progressi') renderProgress();
     if (tab === 'impostazioni') renderSettings();
+    if (tab === 'corpo' && window.BODY) window.BODY.render();
+    if (tab === 'oggi') renderNextReward();
     window.scrollTo({ top: 0 });
   }
 
@@ -609,9 +939,22 @@
     $('#calPrev').addEventListener('click', () => { state.calMonth = new Date(state.calMonth.getFullYear(), state.calMonth.getMonth() - 1, 1); renderCalendar(); });
     $('#calNext').addEventListener('click', () => { state.calMonth = new Date(state.calMonth.getFullYear(), state.calMonth.getMonth() + 1, 1); renderCalendar(); });
     $('#calGrid').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-date]'); if (!b || b.disabled) return;
-      goToDate(D.parseKey(b.dataset.date));
+      const b = e.target.closest('[data-date]'); if (!b) return;
+      openDaySheet(b.dataset.date);
     });
+    $('#calUpcoming').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-date]'); if (!b) return;
+      openDaySheet(b.dataset.date);
+    });
+    $('#calToday').addEventListener('click', () => { state.calMonth = new Date(today().getFullYear(), today().getMonth(), 1); renderCalendar(); openDaySheet(D.dateKey(today())); });
+    $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') return closeSheet(); onSheetClick(e); });
+    $('#sheet').addEventListener('submit', onSheetSubmit);
+    $('#sheet').addEventListener('input', onSheetInput);
+    $('#sheet').addEventListener('change', onSheetInput);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+    $('#view-progressi').addEventListener('click', (e) => { const b = e.target.closest('[data-reward-act]'); if (b) onRewardAction(b); });
+    $('#nextReward').addEventListener('click', (e) => { const g = e.currentTarget.dataset.go; if (g) showTab(g); });
+    if (window.BODY) window.BODY.bind();
 
     $('#weightForm').addEventListener('submit', onWeightSubmit);
     $('#weightList').addEventListener('click', async (e) => {
@@ -622,7 +965,7 @@
     });
 
     $('#nEnabled').addEventListener('change', onNotifToggle);
-    [['#nMeals', 'meals'], ['#nWorkout', 'workout'], ['#nKitchen', 'kitchen']].forEach(([sel, k]) =>
+    [['#nMeals', 'meals'], ['#nWorkout', 'workout'], ['#nKitchen', 'kitchen'], ['#nEvents', 'events']].forEach(([sel, k]) =>
       $(sel).addEventListener('change', (e) => { state.settings.notify[k] = e.target.checked; saveSettings(); }));
     $('#workoutTime').addEventListener('change', (e) => { if (e.target.value) { state.settings.workoutTime = e.target.value; saveSettings(); updateNotifStatus(); } });
     $('#kitchenClose').addEventListener('change', (e) => { if (e.target.value) { state.settings.kitchenClose = e.target.value; saveSettings(); } });
@@ -664,6 +1007,7 @@
       state.lastTodayKey = nowKey;
       renderAll();
       checkRemindersNow();
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {});
     });
   }
 
@@ -673,11 +1017,24 @@
     applyTheme();
     state.calMonth = new Date(today().getFullYear(), today().getMonth(), 1);
     state.lastTodayKey = D.dateKey(today());
+    window.APP = {
+      settings: () => state.settings,
+      latestWeight: () => (state.weights.length ? state.weights[state.weights.length - 1].kg : null),
+    };
     bind();
     renderAll();
+    checkRewardUnlocks();
 
     if ('serviceWorker' in navigator) {
       try {
+        // quando arriva una nuova versione, ricarica una volta sola per mostrarla
+        const hadController = !!navigator.serviceWorker.controller;
+        let reloaded = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!hadController || reloaded) return;
+          reloaded = true;
+          location.reload();
+        });
         await navigator.serviceWorker.register('sw.js');
         if (state.settings.notify.enabled) registerPeriodicSync();
       } catch (e) { console.warn('SW non registrato', e); }

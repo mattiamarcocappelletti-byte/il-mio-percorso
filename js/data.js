@@ -52,7 +52,7 @@
     ],
     kitchenClose: '21:30',
     workoutTime: '18:30',
-    notify: { enabled: false, meals: true, workout: true, kitchen: true },
+    notify: { enabled: false, meals: true, workout: true, kitchen: true, events: true },
     theme: 'auto',
   };
 
@@ -109,6 +109,33 @@
     ] },
   };
 
+  const EVENT_TYPES = {
+    gara: { emoji: '🏅', label: 'Gara' },
+    extra: { emoji: '💪', label: 'Allenamento extra' },
+    visita: { emoji: '🩺', label: 'Visita / check' },
+    pesata: { emoji: '⚖️', label: 'Pesata / misure' },
+    obiettivo: { emoji: '🎯', label: 'Obiettivo' },
+    sgarro: { emoji: '🍕', label: 'Sgarro day' },
+    altro: { emoji: '📌', label: 'Altro' },
+  };
+
+  const METRICS = {
+    valid: 'giorni validi',
+    streak: 'giorni di serie (record)',
+    perfect: 'giorni perfetti',
+    workouts: 'allenamenti',
+    km: 'km corsi',
+  };
+
+  const DEFAULT_REWARDS = [
+    { id: 'sgarro', emoji: '🍕', name: 'Sgarro day', metric: 'valid', target: 10, repeat: true, cheat: true },
+    { id: 'gelato', emoji: '🍦', name: 'Gelato senza sensi di colpa', metric: 'streak', target: 14, repeat: false },
+    { id: 'scarpe', emoji: '👟', name: 'Scarpe da corsa nuove', metric: 'km', target: 100, repeat: false },
+    { id: 'abbigliamento', emoji: '👕', name: 'Completo sportivo nuovo', metric: 'perfect', target: 30, repeat: false },
+    { id: 'massaggio', emoji: '💆', name: 'Massaggio rilassante', metric: 'workouts', target: 50, repeat: false },
+    { id: 'smartwatch', emoji: '⌚', name: 'Smartwatch', metric: 'valid', target: 365, repeat: false },
+  ];
+
   const WORKOUT_PITCH = {
     forza: 'Tra un\'ora si alza ferro (o corpo libero)! Prepara acqua e playlist. 💪',
     corsa: 'Tra un\'ora si corre! Scarpe pronte e via. 👟',
@@ -151,12 +178,15 @@
     const pct = Math.round((done / units) * 100);
     const workoutDone = exDone === exTotal;
     const km = parseFloat(String((day.run && day.run.km) || '').replace(',', '.')) || 0;
-    const touched = mealsDone + rulesDone + water + exDone > 0;
-    return { pct, mealsDone, rulesDone, water, exDone, exTotal, workoutDone, type: plan.type, km, touched };
+    const cheat = !!day.cheat;
+    const touched = mealsDone + rulesDone + water + exDone > 0 || cheat;
+    // uno sgarro day riscattato salva la serie anche sotto l'80%
+    const valid = pct >= 80 || cheat;
+    return { pct, mealsDone, rulesDone, water, exDone, exTotal, workoutDone, type: plan.type, km, touched, cheat, valid };
   }
 
   /* ---- Promemoria ---- */
-  function reminderList(settings, date) {
+  function reminderList(settings, date, events) {
     const list = [];
     const n = settings.notify || {};
     const mantra = mantraFor(date);
@@ -180,6 +210,18 @@
         body: WORKOUT_PITCH[p.type] + '\n' + p.subtitle + '\n✨ ' + mantra,
       });
     }
+    if (n.events !== false && events) {
+      const key = dateKey(date);
+      events.filter((e) => e.date === key).forEach((e) => {
+        const t = EVENT_TYPES[e.type] || EVENT_TYPES.altro;
+        const at = e.time ? timeToMin(e.time) - 60 : 8 * 60;
+        list.push({
+          id: 'event-' + e.id, at,
+          title: t.emoji + ' ' + (e.time ? 'Tra un\'ora: ' : 'Oggi: ') + e.title,
+          body: (e.note ? e.note + '\n' : '') + (e.type === 'gara' ? 'È il tuo momento: hai fatto il lavoro, ora goditela! 🏁' : 'Segnato in calendario: ci sei!') + '\n✨ ' + mantra,
+        });
+      });
+    }
     return list;
   }
 
@@ -195,7 +237,8 @@
     const sent = await DB.getKV(sentKey, []);
     const nowMin = now.getHours() * 60 + now.getMinutes();
     let count = 0;
-    for (const r of reminderList(settings, now)) {
+    const events = await DB.getKV('events', []);
+    for (const r of reminderList(settings, now, events)) {
       if (sent.includes(r.id)) continue;
       if (nowMin >= r.at && nowMin - r.at <= WINDOW_MIN) {
         sent.push(r.id);
@@ -208,7 +251,7 @@
   }
 
   root.APP_DATA = {
-    MANTRAS, CHEERS, WATER_CHEERS, DEFAULT_SETTINGS, PLANS,
+    MANTRAS, CHEERS, WATER_CHEERS, DEFAULT_SETTINGS, PLANS, EVENT_TYPES, METRICS, DEFAULT_REWARDS,
     pad, dateKey, parseKey, mantraFor, planFor, timeToMin, minToTime, emptyDay, dayStats,
     reminderList, checkReminders,
   };

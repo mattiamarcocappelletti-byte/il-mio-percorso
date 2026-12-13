@@ -1,5 +1,5 @@
 /* Service worker: cache offline + promemoria locali. */
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.1.0';
 const CACHE = 'percorso-' + VERSION;
 const ASSETS = [
   './',
@@ -7,6 +7,7 @@ const ASSETS = [
   './css/styles.css',
   './js/db.js',
   './js/data.js',
+  './js/body.js',
   './js/app.js',
   './manifest.webmanifest',
   './fonts/archivo-latin-wght-normal.woff2',
@@ -21,7 +22,8 @@ const ASSETS = [
 importScripts('./js/db.js', './js/data.js');
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // cache: 'reload' evita di prendere file vecchi dalla cache HTTP
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
