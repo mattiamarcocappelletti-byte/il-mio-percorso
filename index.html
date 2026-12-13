@@ -72,6 +72,9 @@
           <div class="pace"><span class="eyebrow">Ritmo</span><strong id="runPace">–:–</strong><small>min/km</small></div>
         </div>
       </div>
+
+      <h2 class="section-title"><span class="dot dot-diet"></span>Calorie</h2>
+      <div class="card kcal-card" id="kcalCard"></div>
     </section>
 
     <!-- CALENDARIO -->
@@ -153,6 +156,13 @@
         <label class="row-field"><span>Cucina chiusa alle</span><input type="time" id="kitchenClose"></label>
       </div>
 
+      <h2 class="section-title">Alimentazione</h2>
+      <div class="card settings">
+        <button class="btn" data-meals="prefs">🚫 Alimenti che non mangio</button>
+        <button class="btn" data-meals="products">📦 I miei prodotti scansionati</button>
+        <p class="hint small">Porzioni e calorie si basano sul profilo della scheda Corpo.</p>
+      </div>
+
       <h2 class="section-title">Aspetto</h2>
       <div class="card settings">
         <div class="seg" id="themeSeg" role="radiogroup" aria-label="Tema">
@@ -193,7 +203,9 @@
 
   <script src="js/db.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/foods.js"></script>
   <script src="js/body.js"></script>
+  <script src="js/meals.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

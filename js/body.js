@@ -29,7 +29,8 @@
     const male = p.sex !== 'F';
     const bmi = w / (hm * hm);
     const bmr = 10 * w + 6.25 * h - 5 * a + (male ? 5 : -161);
-    const tdee = bmr * num(p.activity || 1.55);
+    const tdeeFormula = bmr * num(p.activity || 1.55);
+    const tdee = num(p.tdeeOverride) || tdeeFormula;
     let kcal = tdee, delta = 0;
     if (p.goal === 'dimagrire') {
       delta = -Math.min(PACE[p.pace || 'normale'].kcal, tdee * 0.25);
@@ -60,7 +61,7 @@
     if (target && delta && Math.sign(target - w) === Math.sign(delta)) weeks = (Math.abs(target - w) * 7700) / (Math.abs(delta) * 7);
 
     return {
-      w, h, a, male, bmi, bmr, tdee, kcal, delta, prot, fat, carb, bf, bfMethod, fcmax, target, weeks,
+      w, h, a, male, bmi, bmr, tdee, tdeeFormula, calibrated: !!num(p.tdeeOverride), kcal, delta, prot, fat, carb, bf, bfMethod, fcmax, target, weeks,
       ideal: [18.5 * hm * hm, 24.9 * hm * hm],
       water: w * 0.035,
       whtr: waist ? waist / h : null,
@@ -125,7 +126,8 @@
       '<div class="card kcal-hero">' +
       '<div><div class="eyebrow">Calorie al giorno</div><div class="big">' + fmt(Math.round(r.kcal / 10) * 10) + ' <small>kcal</small></div>' +
       '<div class="sub">' + goalLine + (r.weeks ? ' · obiettivo in circa <strong>' + fmt(Math.ceil(r.weeks)) + ' settimane</strong>' : '') + '</div></div>' +
-      '<div class="kcal-mini"><div><span>' + fmt(r.bmr) + '</span>metabolismo basale</div><div><span>' + fmt(r.tdee) + '</span>TDEE · consumo totale</div></div></div>' +
+      '<div class="kcal-mini"><div><span>' + fmt(r.bmr) + '</span>metabolismo basale</div><div><span>' + fmt(r.tdee) + '</span>TDEE · ' + (r.calibrated ? 'calibrato ✓' : 'consumo totale') + '</div></div>' +
+      '<div id="calib"></div></div>' +
 
       '<h2 class="section-title">Macronutrienti</h2><div class="card">' +
       '<div class="macro-bar"><i style="flex:' + pct(r.prot * 4) + ';background:var(--forza)"></i><i style="flex:' + pct(r.carb * 4) + ';background:var(--diet)"></i><i style="flex:' + pct(r.fat * 9) + ';background:var(--water)"></i></div>' +
@@ -157,7 +159,57 @@
   function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
   function renderResults() {
-    $('#bodyResults').innerHTML = resultsHtml(calc(profile), window.APP.settings().meals);
+    const r = calc(profile);
+    $('#bodyResults').innerHTML = resultsHtml(r, window.APP.settings().meals);
+    if (r) renderCalibration(r);
+  }
+
+  /* ---- Calibrazione: consumo reale da calorie registrate e andamento del peso ---- */
+  function calibration() {
+    const DAYS = 28;
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    const from = new Date(t); from.setDate(from.getDate() - DAYS);
+    const fk = APP_DATA.dateKey(from), tk = APP_DATA.dateKey(t);
+    const ws = window.APP.weights().filter((w) => w.date >= fk && w.date <= tk);
+    const intakes = [];
+    for (let d = new Date(from); d < t; d.setDate(d.getDate() + 1)) {
+      const e = window.APP.eatenOn(APP_DATA.dateKey(d));
+      if (e && e.kcal >= 800) intakes.push(e.kcal);
+    }
+    const span = ws.length > 1 ? (APP_DATA.parseKey(ws[ws.length - 1].date) - APP_DATA.parseKey(ws[0].date)) / 86400000 : 0;
+    const need = { days: Math.max(0, 10 - intakes.length), weights: Math.max(0, 4 - ws.length), span: Math.max(0, 14 - Math.round(span)) };
+    if (need.days || need.weights || need.span) return { ready: false, need, intakes: intakes.length, weights: ws.length };
+    // pendenza del peso (kg al giorno) con i minimi quadrati
+    const xs = ws.map((w) => APP_DATA.parseKey(w.date) / 86400000), ys = ws.map((w) => w.kg);
+    const mx = xs.reduce((a, b) => a + b) / xs.length, my = ys.reduce((a, b) => a + b) / ys.length;
+    let num1 = 0, den = 0;
+    xs.forEach((x, i) => { num1 += (x - mx) * (ys[i] - my); den += (x - mx) ** 2; });
+    const slope = den ? num1 / den : 0;
+    const avg = intakes.reduce((a, b) => a + b) / intakes.length;
+    return { ready: true, avg, slope, tdee: Math.round((avg - slope * 7700) / 10) * 10, days: intakes.length, weights: ws.length };
+  }
+
+  function renderCalibration(r) {
+    const el = $('#calib'); if (!el) return;
+    const c = calibration();
+    let html = '<div class="calib"><div class="calib-head"><strong>🎯 Calibrazione automatica</strong>';
+    if (!c.ready) {
+      const parts = [];
+      if (c.need.days) parts.push(c.need.days + ' giorni con i pasti segnati');
+      if (c.need.weights) parts.push(c.need.weights + ' pesate');
+      if (c.need.span) parts.push('pesate distribuite su almeno 14 giorni');
+      const prog = Math.min(1, (c.intakes / 10 + c.weights / 4) / 2);
+      html += '</div><div class="r-bar"><i style="width:' + Math.round(prog * 100) + '%"></i></div><small>Le formule sbagliano anche del 10–15%. Segna i pasti e pesati 2 volte a settimana: mancano ' + parts.join(', ') + '. Poi calcolo il tuo consumo reale.</small>';
+    } else {
+      const diff = c.tdee - Math.round(r.tdeeFormula);
+      html += '</div><small>Ultimi 28 giorni: media <b>' + fmt(c.avg) + ' kcal</b> mangiate, peso ' + (c.slope <= 0 ? '−' : '+') + fmt(Math.abs(c.slope * 7), 2) + ' kg a settimana.</small>' +
+        '<div class="calib-val">Consumo reale ≈ <b>' + fmt(c.tdee) + ' kcal</b> <small>(formula: ' + fmt(r.tdeeFormula) + ', ' + (diff >= 0 ? '+' : '') + fmt(diff) + ')</small></div>' +
+        (r.calibrated
+          ? '<button class="btn btn-small" data-calib="off">Torna alla formula</button> <button class="btn btn-small" data-calib="on">Aggiorna valore</button>'
+          : '<button class="btn btn-small btn-accent" data-calib="on">Usa il mio consumo reale</button>');
+      el.dataset.tdee = c.tdee;
+    }
+    el.innerHTML = html + '</div>';
   }
 
   async function render() {
@@ -180,12 +232,18 @@
     form.addEventListener('input', (e) => {
       const f = e.target.dataset.f; if (!f) return;
       profile[f] = f === 'activity' ? Number(e.target.value) : e.target.value;
-      save(); renderResults();
+      save(); renderResults(); window.APP.refreshToday();
     });
     form.addEventListener('click', (e) => {
       const b = e.target.closest('[data-set]'); if (!b) return;
       profile[b.dataset.set] = b.dataset.v;
-      save(); render();
+      save(); render(); window.APP.refreshToday();
+    });
+    $('#bodyResults').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-calib]'); if (!b) return;
+      if (b.dataset.calib === 'on') { profile.tdeeOverride = Number($('#calib').dataset.tdee) || ''; window.APP.toast('Obiettivo calibrato sul tuo consumo reale 🎯', 'var(--accent)'); }
+      else profile.tdeeOverride = '';
+      DB.setKV('profile', profile); renderResults(); window.APP.refreshToday();
     });
     $('#bodyWeightNote').addEventListener('click', (e) => {
       if (e.target.id !== 'useLastWeight') return;
@@ -193,8 +251,21 @@
     });
   }
 
+  async function load() {
+    profile = Object.assign({}, DEFAULT_PROFILE, await DB.getKV('profile', {}));
+  }
+
+  /* Obiettivi giornalieri per le porzioni: null se il profilo è incompleto. */
+  function targets() {
+    if (!profile) return null;
+    const p = Object.assign({}, profile);
+    if (!num(p.weight)) p.weight = window.APP.latestWeight() || '';
+    const r = calc(p);
+    return r ? { kcal: r.kcal, p: r.prot, c: r.carb, f: r.fat } : null;
+  }
+
   window.BODY = {
-    render, bind,
+    render, bind, load, targets,
     reset() { profile = null; },
     getProfile: () => profile,
   };

@@ -39,6 +39,8 @@
     state.events = await DB.getKV('events', []);
     state.rewards = await DB.getKV('rewards', null) || clone(D.DEFAULT_REWARDS);
     state.rstate = Object.assign({ redeemed: {}, seen: null }, await DB.getKV('rstate', {}));
+    if (window.BODY) await window.BODY.load();
+    if (window.MEALS) await window.MEALS.load();
   }
   const saveEvents = () => DB.setKV('events', state.events);
   const saveRewards = () => DB.setKV('rewards', state.rewards);
@@ -126,10 +128,16 @@
     $('#mantra').textContent = '“' + D.mantraFor(date) + '”';
 
     // Pasti + regole
-    const mealsHtml = st.meals.map((m) => taskHtml({
-      kind: 'meal', id: m.id, cat: 'diet', done: !!day.meals[m.id],
-      title: esc(m.icon + ' ' + m.name), time: esc(m.time), detail: esc(m.detail),
-    })).join('');
+    const mealsHtml = st.meals.map((m) => {
+      const pl = window.MEALS && window.MEALS.plan(m, day);
+      return taskHtml({
+        kind: 'meal', id: m.id, cat: 'diet', done: !!day.meals[m.id],
+        title: esc(m.icon + ' ' + m.name), time: esc(m.time),
+        detail: pl ? esc(window.MEALS.summaryLine(pl.items)) : esc(m.detail),
+        kcal: pl ? Math.round(pl.totals.kcal) : null,
+        portions: !!pl, mealId: m.id,
+      });
+    }).join('');
     const rulesHtml = [
       taskHtml({ kind: 'rule', id: 'sweets', cat: 'diet', done: !!day.rules.sweets, title: '🚫 Zero dolci', detail: 'Nessun dolce oggi: il gusto si rieduca.' }),
       taskHtml({ kind: 'rule', id: 'kitchen', cat: 'diet', done: !!day.rules.kitchen, title: '🔒 Cucina chiusa', time: esc(st.kitchenClose), detail: 'Dopo quest\'ora niente più spuntini.' }),
@@ -161,12 +169,15 @@
   }
 
   function taskHtml(o) {
-    return '<li><button class="task' + (o.done ? ' done' : '') + '" data-kind="' + o.kind + '" data-id="' + esc(o.id) + '" data-cat="' + o.cat + '" aria-pressed="' + o.done + '">' +
+    return '<li' + (o.portions ? ' class="meal-row"' : '') + '><button class="task' + (o.done ? ' done' : '') + '" data-kind="' + o.kind + '" data-id="' + esc(o.id) + '" data-cat="' + o.cat + '" aria-pressed="' + o.done + '">' +
       '<span class="check">' + CHECK_SVG + '</span>' +
       '<span class="task-body"><span class="task-title"><span>' + o.title + '</span>' + (o.time ? '<span class="task-time">' + o.time + '</span>' : '') + '</span>' +
       (o.detail ? '<span class="task-detail">' + o.detail + '</span>' : '') + '</span>' +
+      (o.kcal ? '<span class="task-kcal">' + o.kcal.toLocaleString('it-IT') + '<small>kcal</small></span>' : '') +
       (o.sets ? '<span class="task-sets">' + o.sets + '</span>' : '') +
-      '</button></li>';
+      '</button>' +
+      (o.portions ? '<button class="pbtn" data-portions="' + esc(o.mealId) + '" aria-label="Porzioni e grammi"><span>⚖️</span><small>grammi</small></button>' : '') +
+      '</li>';
   }
 
   const GLASS_PATH = 'M7 6 L53 6 L47.5 73 Q47 77 43 77 L17 77 Q13 77 12.5 73 Z';
@@ -212,6 +223,7 @@
     $('.ring-wrap').classList.toggle('full', s.pct >= 100);
     const badge = $('#exBadge');
     if (badge) badge.textContent = s.exDone + '/' + s.exTotal;
+    if (window.MEALS) window.MEALS.renderCard(getDay(D.dateKey(state.viewDate)));
 
     const streak = renderHeader();
     const line = $('#streakLine');
@@ -244,7 +256,7 @@
     const kind = btn.dataset.kind, id = btn.dataset.id;
     let now;
     const before = statsFor(state.viewDate);
-    if (kind === 'meal') now = day.meals[id] = !day.meals[id];
+    if (kind === 'meal') { now = day.meals[id] = !day.meals[id]; if (window.MEALS) window.MEALS.onMealToggle(day, id, now); }
     else if (kind === 'rule') now = day.rules[id] = !day.rules[id];
     else if (kind === 'ex') now = day.exercises[id] = !day.exercises[id];
     saveDay(day);
@@ -422,6 +434,7 @@
 
   function onSheetClick(e) {
     if (e.target.closest('[data-close]')) return closeSheet();
+    if (window.MEALS && window.MEALS.onClick(e)) return;
     const act = e.target.closest('[data-act]');
     if (act && sheetDate) {
       const key = sheetDate;
@@ -457,6 +470,7 @@
   }
 
   function onSheetSubmit(e) {
+    if (window.MEALS && window.MEALS.onSubmit(e)) return;
     if (e.target.id !== 'evForm') return;
     e.preventDefault();
     const title = $('#evTitle').value.trim();
@@ -592,6 +606,7 @@
   }
 
   function onSheetInput(e) {
+    if (window.MEALS && window.MEALS.onInput(e)) return;
     const row = e.target.closest('[data-rid]');
     if (!row) return;
     const r = state.rewards.find((x) => x.id === row.dataset.rid);
@@ -791,7 +806,7 @@
     D.checkReminders(showNotification).catch(() => {});
   }
 
-  function exportData() {
+  async function exportData() {
     const data = {
       app: 'il-mio-percorso', version: 1, exportedAt: new Date().toISOString(),
       settings: state.settings,
@@ -801,6 +816,7 @@
       rewards: state.rewards,
       rewardState: state.rstate,
       profile: (window.BODY && window.BODY.getProfile()) || null,
+      products: await DB.getKV('products', {}),
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -824,7 +840,7 @@
       if (Array.isArray(data.rewards)) await DB.setKV('rewards', data.rewards);
       if (data.rewardState) await DB.setKV('rstate', data.rewardState);
       if (data.profile) await DB.setKV('profile', data.profile);
-      if (window.BODY) window.BODY.reset();
+      if (data.products) await DB.setKV('products', data.products);
       await load();
       applyTheme();
       renderAll();
@@ -837,7 +853,6 @@
   async function resetData() {
     if (!confirm('Cancellare davvero tutti i dati? Consiglio: esporta prima un backup.')) return;
     await DB.clear('days'); await DB.clear('weights'); await DB.clear('kv');
-    if (window.BODY) window.BODY.reset();
     await load();
     applyTheme();
     renderAll();
@@ -930,6 +945,8 @@
     }));
     $('#backToday').addEventListener('click', () => goToDate(today()));
     $('#view-oggi').addEventListener('click', (e) => {
+      const pb = e.target.closest('[data-portions]'); if (pb) return window.MEALS.openMeal(pb.dataset.portions);
+      if (e.target.closest('[data-meals]') && window.MEALS) return window.MEALS.onClick(e);
       const t = e.target.closest('.task'); if (t) return onTaskClick(t);
       const g = e.target.closest('.glass'); if (g) return onGlassClick(g);
     });
@@ -995,6 +1012,7 @@
     });
     mq.addEventListener('change', applyTheme);
 
+    $('#view-impostazioni').addEventListener('click', (e) => { if (window.MEALS) window.MEALS.onClick(e); });
     $('#exportBtn').addEventListener('click', exportData);
     $('#importFile').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) importData(f); e.target.value = ''; });
     $('#resetBtn').addEventListener('click', resetData);
@@ -1013,14 +1031,22 @@
 
   /* ---------------- Avvio ---------------- */
   async function init() {
+    window.APP = {
+      settings: () => state.settings,
+      saveSettings,
+      latestWeight: () => (state.weights.length ? state.weights[state.weights.length - 1].kg : null),
+      weights: () => state.weights,
+      getDay, saveDay,
+      viewKey: () => D.dateKey(state.viewDate),
+      isTodayView: () => isToday(state.viewDate),
+      eatenOn: (key) => (state.days.has(key) && window.MEALS ? window.MEALS.eatenTotals(state.days.get(key)) : null),
+      openSheet, closeSheet, toast, showTab,
+      refreshToday: () => { if (state.tab === 'oggi') { const y = window.scrollY; renderToday(); window.scrollTo(0, y); } },
+    };
     await load();
     applyTheme();
     state.calMonth = new Date(today().getFullYear(), today().getMonth(), 1);
     state.lastTodayKey = D.dateKey(today());
-    window.APP = {
-      settings: () => state.settings,
-      latestWeight: () => (state.weights.length ? state.weights[state.weights.length - 1].kg : null),
-    };
     bind();
     renderAll();
     checkRewardUnlocks();

@@ -10,7 +10,10 @@ css/styles.css          stile (tema chiaro/scuro, colori, animazioni)
 js/db.js                IndexedDB (condiviso con il service worker)
 js/data.js              mantra, piani di allenamento, pasti predefiniti, calcolo %, promemoria
 js/app.js               interfaccia e logica (oggi, calendario, eventi, premi, progressi)
-js/body.js              sezione Corpo: TDEE, IMC, calorie, macro, acqua, grasso, zone cardio
+js/body.js              sezione Corpo: TDEE, IMC, calorie, macro, acqua, grasso, zone cardio, calibrazione
+js/foods.js             tabella alimenti (valori per 100 g da crudo) e calcolo delle porzioni
+js/meals.js             porzioni in grammi, contatore calorie, alimenti extra, scanner codici a barre
+js/vendor/zxing.min.js  lettore codici a barre (ZXing, Apache 2.0)
 sw.js                   service worker: cache offline + notifiche
 manifest.webmanifest    manifest per l'installazione
 fonts/                  Archivo + Inter (self-hosted, OFL)
@@ -33,6 +36,13 @@ python3 -m http.server 8080
 - Allenamento 40%: in proporzione agli esercizi spuntati
 
 Un giorno è **valido** con almeno l'80% e **perfetto** al 100%.
+
+## Porzioni e calorie
+
+Con il profilo compilato in Corpo, ogni pasto mostra i grammi (da crudo) calcolati per centrare calorie e proteine.
+Il tasto "grammi" accanto al pasto apre il dettaglio: si può sostituire un alimento e scrivere i grammi reali.
+Lo scanner cerca i prodotti su Open Food Facts (serve internet) e li salva in "I miei prodotti" per l'uso offline.
+Dopo 2–3 settimane di pasti e pesate, la calibrazione in Corpo stima il consumo reale.
 
 ## Premi e sgarro day
 
