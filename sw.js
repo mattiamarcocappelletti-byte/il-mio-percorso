@@ -1,0 +1,88 @@
+/* Service worker: cache offline + promemoria locali. */
+const VERSION = 'v1.0.0';
+const CACHE = 'percorso-' + VERSION;
+const ASSETS = [
+  './',
+  './index.html',
+  './css/styles.css',
+  './js/db.js',
+  './js/data.js',
+  './js/app.js',
+  './manifest.webmanifest',
+  './fonts/archivo-latin-wght-normal.woff2',
+  './fonts/inter-latin-wght-normal.woff2',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png',
+  './icons/icon.svg',
+];
+
+importScripts('./js/db.js', './js/data.js');
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('percorso-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+// Cache-first per le risorse dell'app, con aggiornamento in background.
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  event.respondWith(
+    caches.match(req, { ignoreSearch: true }).then((cached) => {
+      const network = fetch(req).then((res) => {
+        if (res && res.ok) caches.open(CACHE).then((c) => c.put(req, res.clone()));
+        return res;
+      }).catch(() => null);
+      if (cached) return cached;
+      return network.then((res) => res || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()));
+    })
+  );
+});
+
+function showReminder(r) {
+  const today = APP_DATA.dateKey(new Date());
+  return self.registration.showNotification(r.title, {
+    body: r.body,
+    tag: r.id + '-' + today,
+    icon: './icons/icon-192.png',
+    badge: './icons/icon-192.png',
+    vibrate: [80, 40, 80],
+    data: { url: './' },
+  });
+}
+
+// Controllo periodico in background (Chrome/Android con app installata).
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'promemoria') event.waitUntil(APP_DATA.checkReminders(showReminder));
+});
+
+// Messaggi dalla pagina.
+self.addEventListener('message', (event) => {
+  const msg = event.data || {};
+  if (msg.type === 'check') event.waitUntil(APP_DATA.checkReminders(showReminder));
+  if (msg.type === 'test') {
+    event.waitUntil(self.registration.showNotification('🎉 Notifiche attive!', {
+      body: 'Ti ricorderò pasti e allenamenti.\n✨ ' + APP_DATA.mantraFor(new Date()),
+      tag: 'test', icon: './icons/icon-192.png', badge: './icons/icon-192.png', data: { url: './' },
+    }));
+  }
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) if ('focus' in c) return c.focus();
+      return self.clients.openWindow((event.notification.data && event.notification.data.url) || './');
+    })
+  );
+});

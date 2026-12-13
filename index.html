@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Il mio percorso</title>
+  <meta name="claude:search" content="App mobile in italiano per seguire ogni giorno dieta, corsa e allenamento di forza. Si spuntano pasti, bicchieri d'acqua ed esercizi, con anello di avanzamento, serie di giorni, calendario colorato, grafici dei progressi e registro del peso. Header viola scuro con accento lime e barra di navigazione in basso; simile a un habit tracker o diario fitness.">
+  <meta name="description" content="Dieta, corsa e forza: segui il tuo percorso ogni giorno.">
+  <meta name="theme-color" content="#2a1342">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Percorso">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preload" href="fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="brand">Il mio percorso</div>
+        <div class="topbar-date" id="topbarDate"></div>
+      </div>
+      <div class="streak-pill" id="streakPill" title="Giorni consecutivi (≥80%)">
+        <span class="flame">🔥</span><span id="streakCount">0</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- OGGI -->
+    <section class="view" id="view-oggi" data-view="oggi">
+      <div class="editing-banner" id="editingBanner" hidden>
+        <span>Stai modificando <strong id="editingDate"></strong></span>
+        <button class="btn btn-small" id="backToday">Torna a oggi</button>
+      </div>
+
+      <div class="hero card">
+        <div class="ring-wrap">
+          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+            <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="52"></circle>
+          </svg>
+          <div class="ring-label"><span id="ringPct">0</span><small>%</small></div>
+        </div>
+        <div class="hero-text">
+          <div class="eyebrow">Mantra del giorno</div>
+          <p class="mantra" id="mantra"></p>
+          <div class="streak-line" id="streakLine"></div>
+        </div>
+      </div>
+
+      <h2 class="section-title"><span class="dot dot-diet"></span>Dieta</h2>
+      <ul class="task-list" id="mealList"></ul>
+
+      <h2 class="section-title"><span class="dot dot-water"></span>Acqua <span class="muted" id="waterCount"></span></h2>
+      <div class="card water" id="water"></div>
+
+      <h2 class="section-title"><span class="dot" id="workoutDot"></span><span id="workoutHeading">Allenamento</span></h2>
+      <div class="card workout-head" id="workoutHead"></div>
+      <ul class="task-list" id="exerciseList"></ul>
+      <div class="card run-box" id="runBox" hidden>
+        <div class="run-inputs">
+          <label>Km<input type="number" inputmode="decimal" step="0.01" min="0" id="runKm" placeholder="0,0"></label>
+          <label>Minuti<input type="number" inputmode="decimal" step="0.1" min="0" id="runMin" placeholder="0"></label>
+          <div class="pace"><span class="eyebrow">Ritmo</span><strong id="runPace">–:–</strong><small>min/km</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CALENDARIO -->
+    <section class="view" id="view-calendario" data-view="calendario" hidden>
+      <div class="cal-head">
+        <button class="icon-btn" id="calPrev" aria-label="Mese precedente">‹</button>
+        <h2 id="calTitle"></h2>
+        <button class="icon-btn" id="calNext" aria-label="Mese successivo">›</button>
+      </div>
+      <div class="card">
+        <div class="cal-grid cal-dow"><span>L</span><span>M</span><span>M</span><span>G</span><span>V</span><span>S</span><span>D</span></div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+      <div class="legend card">
+        <div><span class="lg-swatch" style="--p:.15"></span>poco</div>
+        <div><span class="lg-swatch" style="--p:.55"></span>a metà</div>
+        <div><span class="lg-swatch" style="--p:1"></span>≥ 80%</div>
+        <div><span class="lg-swatch lg-perfect"></span>perfetto</div>
+        <div><span class="dot dot-forza"></span>forza</div>
+        <div><span class="dot dot-corsa"></span>corsa</div>
+        <div><span class="dot dot-riposo"></span>riposo attivo</div>
+      </div>
+      <p class="hint">Tocca un giorno per vederlo e modificarlo.</p>
+    </section>
+
+    <!-- PROGRESSI -->
+    <section class="view" id="view-progressi" data-view="progressi" hidden>
+      <div class="stats" id="stats"></div>
+      <h2 class="section-title">Ultimi 14 giorni</h2>
+      <div class="card chart-card"><svg id="chart14" class="chart" viewBox="0 0 340 170" role="img" aria-label="Completamento ultimi 14 giorni"></svg></div>
+      <h2 class="section-title">Peso</h2>
+      <div class="card">
+        <form class="weight-form" id="weightForm">
+          <input type="date" id="weightDate" required aria-label="Data">
+          <input type="number" id="weightKg" inputmode="decimal" step="0.1" min="20" max="400" placeholder="kg" required aria-label="Peso in kg">
+          <button class="btn btn-accent" type="submit">Salva</button>
+        </form>
+        <div id="weightSummary" class="weight-summary"></div>
+        <svg id="weightChart" class="chart" viewBox="0 0 340 170" role="img" aria-label="Andamento del peso"></svg>
+        <ul class="weight-list" id="weightList"></ul>
+      </div>
+    </section>
+
+    <!-- IMPOSTAZIONI -->
+    <section class="view" id="view-impostazioni" data-view="impostazioni" hidden>
+      <h2 class="section-title">Notifiche</h2>
+      <div class="card settings">
+        <label class="row-switch"><span>Attiva notifiche</span><input type="checkbox" id="nEnabled" class="switch"></label>
+        <p class="hint small" id="notifStatus"></p>
+        <label class="row-switch"><span>Pasti</span><input type="checkbox" id="nMeals" class="switch"></label>
+        <label class="row-switch"><span>Allenamento (1 ora prima)</span><input type="checkbox" id="nWorkout" class="switch"></label>
+        <label class="row-switch"><span>Cucina chiusa</span><input type="checkbox" id="nKitchen" class="switch"></label>
+        <label class="row-field"><span>Orario allenamento</span><input type="time" id="workoutTime"></label>
+        <button class="btn" id="testNotif">Invia una notifica di prova</button>
+      </div>
+
+      <h2 class="section-title">Pasti</h2>
+      <div class="card settings" id="mealSettings"></div>
+      <div class="card settings">
+        <label class="row-field"><span>Cucina chiusa alle</span><input type="time" id="kitchenClose"></label>
+      </div>
+
+      <h2 class="section-title">Aspetto</h2>
+      <div class="card settings">
+        <div class="seg" id="themeSeg" role="radiogroup" aria-label="Tema">
+          <button data-theme="auto" role="radio">Auto</button>
+          <button data-theme="light" role="radio">Chiaro</button>
+          <button data-theme="dark" role="radio">Scuro</button>
+        </div>
+      </div>
+
+      <h2 class="section-title">Backup</h2>
+      <div class="card settings">
+        <button class="btn" id="exportBtn">⬇️ Esporta dati (JSON)</button>
+        <label class="btn" for="importFile">⬆️ Importa dati (JSON)</label>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+        <button class="btn btn-danger" id="resetBtn">Cancella tutti i dati</button>
+      </div>
+      <p class="hint small">Il mio percorso · i dati restano solo su questo dispositivo.</p>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Navigazione">
+    <button class="tab active" data-tab="oggi"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span>Oggi</span></button>
+    <button class="tab" data-tab="calendario"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendario</span></button>
+    <button class="tab" data-tab="progressi"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Progressi</span></button>
+    <button class="tab" data-tab="impostazioni"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Impostazioni</span></button>
+  </nav>
+
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <script src="js/db.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
