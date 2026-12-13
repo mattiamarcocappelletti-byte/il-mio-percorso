@@ -79,7 +79,7 @@ button { cursor: pointer; }
 }
 .topbar-inner { max-width: 640px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .brand { font-weight: 800; font-size: 1.3rem; letter-spacing: -.01em; }
-.topbar-date { color: rgba(255, 255, 255, .7); font-size: .85rem; }
+.topbar-date { color: var(--accent); font-size: .85rem; font-weight: 700; letter-spacing: .01em; }
 .topbar-date::first-letter { text-transform: uppercase; }
 .streak-pill {
   display: inline-flex; align-items: center; gap: 6px;
