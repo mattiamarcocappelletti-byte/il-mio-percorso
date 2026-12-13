@@ -249,7 +249,9 @@ input[type='number'], input[type='time'], input[type='date'], input[type='text']
 :root[data-theme='dark'] .cal-day.hi { color: #1d2a00; }
 .cal-day.empty { background: transparent; pointer-events: none; }
 .cal-day.future { opacity: .45; }
-.cal-day.today { box-shadow: inset 0 0 0 2px var(--text); }
+.cal-day.today { border-color: var(--forza); color: var(--forza); font-size: 1.1rem; box-shadow: 0 0 0 3px color-mix(in srgb, var(--forza) 30%, transparent), 0 0 12px color-mix(in srgb, var(--forza) 45%, transparent); }
+.cal-day.today.hi { color: #fff; }
+.cal-day.today.perfect { border-color: var(--accent); }
 .cal-day.perfect { border-color: var(--accent); box-shadow: 0 0 0 2px var(--header), 0 0 10px rgba(200, 245, 60, .6); }
 .cal-day .wdot { position: absolute; bottom: 5px; width: 7px; height: 7px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--surface); }
 .legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-top: 12px; font-size: .8rem; color: var(--muted); }
@@ -582,3 +584,20 @@ input[type='search'] { min-height: var(--tap); width: 100%; padding: 8px 14px; b
 .info details[open] summary::after { transform: rotate(90deg); }
 .info details p { margin: 0 0 10px; font-size: .88rem; color: var(--muted); line-height: 1.5; }
 .info a { color: var(--forza); }
+
+/* ---------- Segreto del giorno ---------- */
+.tip-card {
+  --tc: var(--forza);
+  margin-top: 12px; padding: 14px 16px 10px; border-radius: 18px; background: var(--surface);
+  border: 1px solid var(--border); border-left: 4px solid var(--tc); box-shadow: var(--shadow, none);
+}
+.tip-head { display: flex; align-items: center; gap: 8px; }
+.tip-head .eyebrow { margin: 0; }
+.tip-key { font-size: 1rem; }
+.tip-cat { margin-left: auto; font-size: .72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; color: var(--tc); background: color-mix(in srgb, var(--tc) 14%, transparent); white-space: nowrap; }
+.tip-title { margin: 8px 0 4px; font-family: 'Archivo', sans-serif; font-size: 1.05rem; font-weight: 800; line-height: 1.25; }
+.tip-text { margin: 0; font-size: .88rem; line-height: 1.5; color: var(--muted); }
+.tip-more { margin-top: 4px; min-height: var(--tap); padding: 0; border: 0; background: none; color: var(--tc); font-weight: 700; font-size: .85rem; }
+.tip-card.swap .tip-title, .tip-card.swap .tip-text { animation: fadeIn .35s ease; }
+.tip-card.flash { animation: tipGlow 1.4s ease; }
+@keyframes tipGlow { 0% { box-shadow: 0 0 0 0 rgba(200, 245, 60, .9); } 100% { box-shadow: 0 0 0 14px rgba(200, 245, 60, 0); } }

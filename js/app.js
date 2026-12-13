@@ -126,6 +126,7 @@
     if (editing) $('#editingDate').textContent = fmtLong.format(date);
 
     $('#mantra').textContent = '“' + D.mantraFor(date) + '”';
+    renderTip(key, plan.type);
 
     // Pasti + regole
     const mealsHtml = st.meals.map((m) => {
@@ -279,9 +280,49 @@
     const after = updateProgress(true);
     const milestone = (after.pct >= 80 && before.pct < 80) || (after.pct >= 100 && before.pct < 100);
     if (now && !milestone) {
-      if (kind === 'ex' && after.workoutDone && !before.workoutDone) toast('Allenamento completato! 💪 ' + rand(D.CHEERS), TYPE_COLOR[after.type]);
+      if (kind === 'ex' && after.workoutDone && !before.workoutDone) {
+        toast('Allenamento completato! 💪 ' + rand(D.CHEERS), TYPE_COLOR[after.type]);
+        unlockBonusTip(after.type);
+      }
       else toast(rand(D.CHEERS), kind === 'ex' ? TYPE_COLOR[btn.dataset.cat] : 'var(--diet)');
     }
+  }
+
+  /* ---------------- Segreti / consigli ---------------- */
+  const tipState = { key: null, off: 0, bonus: null };
+
+  function renderTip(key, type) {
+    const T = window.TIPS; const el = $('#tipCard');
+    if (!T || !el) return;
+    if (tipState.key !== key) { tipState.key = key; tipState.off = 0; tipState.bonus = null; }
+    const idx = tipState.bonus != null ? tipState.bonus : T.indexFor(key, type, tipState.off);
+    const tip = T.TIPS[idx]; const cat = T.CATS[tip.c];
+    el.style.setProperty('--tc', cat.color);
+    el.innerHTML =
+      '<div class="tip-head"><span class="tip-key">🔑</span><span class="eyebrow">' + (tipState.bonus != null ? 'Segreto sbloccato' : 'Segreto del giorno') + '</span>' +
+      '<span class="tip-cat">' + cat.icon + ' ' + cat.label + '</span></div>' +
+      '<h3 class="tip-title">' + esc(tip.t) + '</h3><p class="tip-text">' + esc(tip.x) + '</p>' +
+      '<button class="tip-more" id="tipMore" type="button">Un altro segreto ↻</button>';
+  }
+
+  function unlockBonusTip(type) {
+    const T = window.TIPS; if (!T) return;
+    const cat = type === 'corsa' ? 'corsa' : type === 'forza' ? (Math.random() < .5 ? 'addome' : 'forza') : 'recupero';
+    tipState.bonus = T.pick(cat, Date.now());
+    tipState.key = D.dateKey(state.viewDate);
+    setTimeout(() => {
+      renderTip(tipState.key, type);
+      toast('🔑 Segreto sbloccato: ' + T.TIPS[tipState.bonus].t, 'var(--accent)', 3500);
+      Sound.reward();
+      const el = $('#tipCard'); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    }, 2600);
+  }
+
+  function onTipMore() {
+    tipState.bonus = null; tipState.off++;
+    renderTip(D.dateKey(state.viewDate), D.planFor(state.viewDate).type);
+    const el = $('#tipCard'); el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
+    haptic();
   }
 
   function onGlassClick(btn) {
@@ -1125,6 +1166,7 @@
     $('#sheet').addEventListener('change', onSheetInput);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
     $('#view-progressi').addEventListener('click', (e) => { const b = e.target.closest('[data-reward-act]'); if (b) onRewardAction(b); });
+    $('#tipCard').addEventListener('click', (e) => { if (e.target.closest('#tipMore')) onTipMore(); });
     $('#nextReward').addEventListener('click', (e) => { const g = e.currentTarget.dataset.go; if (g) showTab(g); });
     if (window.BODY) window.BODY.bind();
 
