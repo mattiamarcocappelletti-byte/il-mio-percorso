@@ -202,10 +202,17 @@
       '<button class="glass" data-glass="' + i + '" aria-label="Bicchiere ' + (i + 1) + '">' + glassSvg(i) + '</button>').join('');
     updateWater(day, false);
   }
+  // stato di ogni bicchiere; i dati vecchi (solo il numero) diventano i primi N pieni
+  function glassesOf(day) {
+    if (Array.isArray(day.glasses) && day.glasses.length === 8) return day.glasses;
+    return Array.from({ length: 8 }, (_, i) => i < (day.water || 0));
+  }
+
   function updateWater(day, animate) {
-    const n = day.water || 0;
+    const gl = glassesOf(day);
+    const n = gl.filter(Boolean).length;
     $$('#water .glass').forEach((g, i) => {
-      const full = i < n;
+      const full = !!gl[i];
       const was = g.classList.contains('full');
       g.classList.toggle('full', full);
       g.setAttribute('aria-pressed', String(full));
@@ -280,9 +287,13 @@
     const day = getDay(key);
     const i = Number(btn.dataset.glass);
     const prev = day.water || 0;
-    day.water = prev === i + 1 ? i : i + 1;
+    const gl = glassesOf(day).slice();
+    gl[i] = !gl[i];
+    day.glasses = gl;
+    day.water = gl.filter(Boolean).length;
     saveDay(day);
     updateWater(day, true);
+    if (gl[i]) Sound.pour(day.water === 8); else Sound.empty();
     const before = lastPct;
     const after = updateProgress(true);
     if (day.water > prev) {
@@ -752,6 +763,7 @@
       '<textarea data-f="detail" rows="2" aria-label="Dettaglio">' + esc(m.detail) + '</textarea></div>').join('') +
       '<button class="btn btn-small" id="resetMeals">Ripristina pasti predefiniti</button>';
     $$('#themeSeg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.theme === st.theme)));
+    $('#soundOn').checked = st.sound !== false;
   }
 
   function updateNotifStatus() {
@@ -866,6 +878,72 @@
     const dark = t === 'dark' || (t === 'auto' && mq.matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   }
+
+  /* ---------------- Suoni (generati con Web Audio, nessun file) ---------------- */
+  const Sound = (() => {
+    let ctx = null;
+    function ac() {
+      if (state.settings.sound === false) return null;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!ctx) {
+          // "ambient": si mescola alla musica e rispetta il silenzioso dell'iPhone
+          if (navigator.audioSession) { try { navigator.audioSession.type = 'ambient'; } catch (e) { /* ignora */ } }
+          ctx = new AC();
+        }
+        if (ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      } catch (e) { return null; }
+    }
+    function bloop(c, t, f0, f1, dur, vol) {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(c.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    }
+    let noiseBuf = null;
+    function stream(c, t, dur) {
+      if (!noiseBuf) {
+        noiseBuf = c.createBuffer(1, Math.floor(c.sampleRate * 0.6), c.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      src.buffer = noiseBuf;
+      f.type = 'bandpass'; f.Q.value = 1.2;
+      // il tono sale mentre il bicchiere si riempie
+      f.frequency.setValueAtTime(500, t);
+      f.frequency.exponentialRampToValueAtTime(1700, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.09, t + 0.05);
+      g.gain.setValueAtTime(0.09, t + dur * 0.7);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f).connect(g).connect(c.destination);
+      src.start(t); src.stop(t + dur + 0.02);
+    }
+    return {
+      pour(goal) {
+        const c = ac(); if (!c) return;
+        const t = c.currentTime + 0.01;
+        stream(c, t, 0.42);
+        [0.06, 0.17, 0.29, 0.38].forEach((d, k) => {
+          const f = 380 + Math.random() * 260 + k * 60;
+          bloop(c, t + d, f, f * 2.3, 0.07, 0.16);
+        });
+        if (goal) [[1046.5, 0.5], [1568, 0.62]].forEach(([f, d]) => bloop(c, t + d, f, f * 1.001, 0.5, 0.12));
+      },
+      empty() {
+        const c = ac(); if (!c) return;
+        bloop(c, c.currentTime + 0.01, 900, 320, 0.14, 0.1);
+      },
+    };
+  })();
 
   /* ---------------- Toast, coriandoli, vibrazione ---------------- */
   function toast(msg, color, ms = 2200) {
@@ -1005,6 +1083,10 @@
       state.settings.meals = clone(D.DEFAULT_SETTINGS.meals);
       state.settings.kitchenClose = D.DEFAULT_SETTINGS.kitchenClose;
       saveSettings(); renderSettings();
+    });
+    $('#soundOn').addEventListener('change', (e) => {
+      state.settings.sound = e.target.checked; saveSettings();
+      if (e.target.checked) Sound.pour(false);
     });
     $('#themeSeg').addEventListener('click', (e) => {
       const b = e.target.closest('[data-theme]'); if (!b) return;
