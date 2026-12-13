@@ -246,9 +246,10 @@
 
     if (celebrate && lastPct !== null) {
       if (s.pct >= 100 && lastPct < 100) {
-        confetti();
+        confetti(); Sound.perfect();
         toast('Giornata perfetta! Sei una forza della natura 🎉', 'var(--accent)', 3200);
       } else if (s.pct >= 80 && lastPct < 80) {
+        Sound.valid();
         toast('Giornata valida! La serie continua 🔥', 'var(--accent)', 2800);
       }
     }
@@ -273,7 +274,8 @@
     if (now) {
       btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
       haptic();
-    }
+      Sound.check(btn.dataset.cat);
+    } else Sound.uncheck();
     const after = updateProgress(true);
     const milestone = (after.pct >= 80 && before.pct < 80) || (after.pct >= 100 && before.pct < 100);
     if (now && !milestone) {
@@ -456,7 +458,7 @@
         if (act.dataset.act === 'cheat') {
           day.cheat = cheatR ? cheatR.id : 'sgarro';
           toast('Te lo sei meritato! Goditelo senza sensi di colpa 🍕', 'var(--diet)', 2800);
-          confetti();
+          confetti(); Sound.reward();
         } else { delete day.cheat; toast('Sgarro day annullato: resta disponibile 👍', 'var(--diet)'); }
         saveDay(day);
         renderHeader();
@@ -489,7 +491,7 @@
     const type = ($('input[name="evType"]:checked') || {}).value || 'altro';
     state.events.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: sheetDate, type, title, time: $('#evTime').value || '', note: $('#evNote').value.trim() });
     saveEvents();
-    haptic();
+    haptic(); Sound.check('forza');
     toast((D.EVENT_TYPES[type] || D.EVENT_TYPES.altro).emoji + ' Evento aggiunto! ' + (type === 'gara' ? 'Ora hai un traguardo 🏁' : 'Segnato 💪'), 'var(--forza)');
     renderDaySheet();
   }
@@ -521,7 +523,7 @@
       if (seen === undefined || first) { state.rstate.seen[r.id] = st.earned; changed = true; continue; }
       if (st.earned > seen) {
         state.rstate.seen[r.id] = st.earned; changed = true;
-        setTimeout(() => { confetti(); toast('🎁 Premio sbloccato: ' + r.emoji + ' ' + r.name + '!', 'var(--accent)', 4000); }, 900);
+        setTimeout(() => { confetti(); Sound.reward(); toast('🎁 Premio sbloccato: ' + r.emoji + ' ' + r.name + '!', 'var(--accent)', 4000); }, 900);
       } else if (st.earned < seen) { state.rstate.seen[r.id] = st.earned; changed = true; }
     }
     if (changed) saveRState();
@@ -576,14 +578,14 @@
       const day = getDay(D.dateKey(today()));
       if (day.cheat) return toast('Oggi è già uno sgarro day 🍕', 'var(--diet)');
       day.cheat = r.id; saveDay(day);
-      confetti(); toast('Sgarro day attivo oggi! Goditelo 🍕', 'var(--diet)', 2800);
+      confetti(); Sound.reward(); toast('Sgarro day attivo oggi! Goditelo 🍕', 'var(--diet)', 2800);
       renderProgress(); renderHeader();
     } else if (act === 'redeem' && r) {
       state.rstate.redeemed[r.id] = (state.rstate.redeemed[r.id] || 0) + 1;
       state.rstate.when = state.rstate.when || {};
       state.rstate.when[r.id] = D.dateKey(today());
       saveRState();
-      confetti(); toast('Goditi il tuo premio: ' + r.emoji + ' ' + r.name + '! Te lo sei guadagnato 🏆', 'var(--accent)', 3500);
+      confetti(); Sound.reward(); toast('Goditi il tuo premio: ' + r.emoji + ' ' + r.name + '! Te lo sei guadagnato 🏆', 'var(--accent)', 3500);
       renderProgress();
     } else if (act === 'edit') openRewardEditor();
     else if (act === 'add') {
@@ -927,7 +929,52 @@
       src.connect(f).connect(g).connect(c.destination);
       src.start(t); src.stop(t + dur + 0.02);
     }
+    // nota "morbida" con attacco rapido e coda naturale
+    function note(c, t, f, dur, vol, type) {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(c.destination);
+      o.start(t); o.stop(t + dur + 0.03);
+    }
+    // campanella: parziali inarmoniche come una campana vera
+    function bell(c, t, f, vol) {
+      [[1, 1, 1.2], [2.76, 0.4, 0.7], [5.4, 0.18, 0.4]].forEach(([m, v, d]) => note(c, t, f * m, d, vol * v));
+    }
+    const CHECK = { diet: [1046.5, 1318.5], forza: [784, 1046.5], corsa: [1318.5, 1568], riposo: [880, 1174.7] };
     return {
+      check(cat) {
+        const c = ac(); if (!c) return;
+        const t = c.currentTime + 0.01;
+        const [a, b] = CHECK[cat] || CHECK.diet;
+        const type = cat === 'forza' ? 'triangle' : 'sine';
+        note(c, t, a, 0.12, 0.13, type);
+        note(c, t + 0.07, b, 0.22, 0.13, type);
+      },
+      uncheck() {
+        const c = ac(); if (!c) return;
+        bloop(c, c.currentTime + 0.01, 520, 300, 0.12, 0.07);
+      },
+      valid() {
+        const c = ac(); if (!c) return;
+        const t = c.currentTime + 0.18;
+        [523.3, 659.3, 784, 1046.5].forEach((f, i) => note(c, t + i * 0.09, f, 0.35, 0.11, 'triangle'));
+      },
+      perfect() {
+        const c = ac(); if (!c) return;
+        const t = c.currentTime + 0.18;
+        [523.3, 659.3, 784, 1046.5].forEach((f, i) => note(c, t + i * 0.1, f, 0.3, 0.12, 'triangle'));
+        [1046.5, 1318.5, 1568].forEach((f) => { note(c, t + 0.45, f, 1.3, 0.08, 'triangle'); note(c, t + 0.45, f * 2, 0.9, 0.025); });
+        for (let i = 0; i < 7; i++) note(c, t + 0.55 + i * 0.07, 2093 + Math.random() * 1500, 0.18, 0.03);
+      },
+      reward() {
+        const c = ac(); if (!c) return;
+        const t = c.currentTime + 0.05;
+        [1318.5, 1568, 2093].forEach((f, i) => bell(c, t + i * 0.16, f, 0.09));
+      },
       pour(goal) {
         const c = ac(); if (!c) return;
         const t = c.currentTime + 0.01;
@@ -1086,7 +1133,7 @@
     });
     $('#soundOn').addEventListener('change', (e) => {
       state.settings.sound = e.target.checked; saveSettings();
-      if (e.target.checked) Sound.pour(false);
+      if (e.target.checked) Sound.check('diet');
     });
     $('#themeSeg').addEventListener('click', (e) => {
       const b = e.target.closest('[data-theme]'); if (!b) return;
