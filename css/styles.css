@@ -535,3 +535,50 @@ input[type='search'] { min-height: var(--tap); width: 100%; padding: 8px 14px; b
 .calib .btn-accent { color: var(--accent-ink); }
 
 .sw-hint { display: block; font-size: .75rem; font-weight: 500; color: var(--muted); }
+
+/* ---------- Benvenuto ---------- */
+.onb { position: fixed; inset: 0; z-index: 65; background: linear-gradient(160deg, #2a1342 0%, #3b1d5c 55%, #4a2470 100%); color: #fff; opacity: 0; transition: opacity .3s; overflow: auto; overscroll-behavior: contain; }
+.onb.open { opacity: 1; }
+.onb-panel { max-width: 520px; margin: 0 auto; min-height: 100%; padding: calc(var(--safe-t) + 18px) 20px calc(var(--safe-b) + 24px); display: flex; flex-direction: column; gap: 18px; }
+.onb-dots { display: flex; justify-content: center; gap: 8px; }
+.onb-dots i { width: 8px; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .25); transition: width .3s, background .3s; }
+.onb-dots i.on { width: 26px; background: var(--accent); }
+.onb-dots i.done { background: rgba(200, 245, 60, .6); }
+.onb-body { display: flex; flex-direction: column; gap: 14px; flex: 1; animation: fadeIn .35s ease; }
+.onb-hero { text-align: center; display: grid; justify-items: center; gap: 6px; margin-top: 8px; }
+.onb-hero img { border-radius: 24px; box-shadow: 0 10px 40px rgba(0, 0, 0, .35); }
+.onb-hero h1 { margin: 8px 0 0; font-size: 2rem; font-weight: 900; letter-spacing: -.01em; }
+.onb-hero p { margin: 0; color: rgba(255, 255, 255, .75); }
+.onb h2 { margin: 6px 0 0; font-family: 'Archivo', sans-serif; font-size: 1.7rem; font-weight: 900; }
+.onb-sub { margin: -6px 0 0; color: rgba(255, 255, 255, .75); font-size: .95rem; }
+.onb-feat { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.onb-feat li { display: flex; gap: 12px; align-items: flex-start; background: rgba(255, 255, 255, .07); border-radius: 16px; padding: 12px 14px; }
+.onb-feat li > span { font-size: 1.5rem; line-height: 1.2; }
+.onb-feat b { display: block; }
+.onb-feat small { color: rgba(255, 255, 255, .7); font-size: .85rem; }
+.onb-hint { background: rgba(200, 245, 60, .12); border: 1px solid rgba(200, 245, 60, .35); border-radius: 14px; padding: 10px 12px; font-size: .85rem; }
+.onb .seg { background: rgba(255, 255, 255, .08); }
+.onb .seg button { color: rgba(255, 255, 255, .8); }
+.onb .seg button[aria-checked='true'] { background: var(--accent); color: var(--accent-ink); }
+.onb .eyebrow { color: rgba(255, 255, 255, .6); margin-bottom: -6px; }
+.onb .field { color: rgba(255, 255, 255, .7); }
+.onb input[type='number'], .onb input[type='time'] { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .15); color: #fff; color-scheme: dark; }
+.onb-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; }
+.onb-field input { width: auto; min-width: 120px; }
+.onb-card { display: grid; gap: 8px; background: rgba(255, 255, 255, .07); border-radius: 16px; padding: 14px; }
+.onb-card small { color: rgba(255, 255, 255, .7); }
+.onb-card .btn { background: rgba(255, 255, 255, .12); color: #fff; border-color: transparent; }
+.onb-ok { color: var(--accent); font-weight: 700; }
+.onb-warn { color: #ffd27a !important; }
+.onb-row { display: grid; grid-template-columns: 56px 1fr; gap: 10px; margin-top: auto; }
+.onb-row .btn:first-child { background: rgba(255, 255, 255, .1); color: #fff; border-color: transparent; font-size: 1.3rem; }
+.onb .onb-next { min-height: 52px; font-size: 1.05rem; }
+.onb > .onb-panel > .onb-body > .onb-next { margin-top: auto; }
+.onb-skip { align-self: center; border: 0; background: none; color: rgba(255, 255, 255, .6); text-decoration: underline; min-height: var(--tap); }
+.info details { border-bottom: 1px solid var(--border); padding: 4px 0; }
+.info summary { min-height: var(--tap); display: flex; align-items: center; font-weight: 700; cursor: pointer; list-style: none; }
+.info summary::-webkit-details-marker { display: none; }
+.info summary::after { content: '›'; margin-left: auto; font-size: 1.3rem; color: var(--muted); transition: transform .2s; }
+.info details[open] summary::after { transform: rotate(90deg); }
+.info details p { margin: 0 0 10px; font-size: .88rem; color: var(--muted); line-height: 1.5; }
+.info a { color: var(--forza); }

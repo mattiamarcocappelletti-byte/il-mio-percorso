@@ -198,7 +198,8 @@
       box.innerHTML = head(esc(f.name), (f.brand ? esc(f.brand) + ' · ' : '') + fmt(f.kcal) + ' kcal per 100 g') + back +
         '<div class="qty"><label><span>Quantità (g)</span><input type="number" id="qtyG" inputmode="decimal" min="1" value="' + g0 + '"></label><div class="qty-res" id="qtyRes"></div></div>' +
         (f.unit ? '<div class="quick">' + [0.5, 1, 2, 3].map((n) => '<button type="button" class="qchip" data-meals="qty-unit" data-g="' + Math.round(f.unit[0] * n) + '">' + (n === 0.5 ? '½' : n) + ' ' + esc(n > 1 ? f.unit[2] : f.unit[1]) + '</button>').join('') + '</div>' : '') +
-        '<button class="btn btn-accent btn-block" data-meals="add-confirm">➕ Aggiungi a oggi</button>';
+        '<button class="btn btn-accent btn-block" data-meals="add-confirm">➕ Aggiungi a oggi</button>' +
+        (f.src === 'off' ? '<p class="hint small">Dati: <a href="https://world.openfoodfacts.org/product/' + esc(f.barcode) + '" target="_blank" rel="noopener">Open Food Facts</a> (licenza ODbL). Se l\'etichetta dice altro, vale l\'etichetta.</p>' : '');
       updateQty();
       return;
     }
@@ -339,7 +340,7 @@
       if (kcal == null && n.energy_100g != null) kcal = n.energy_100g / 4.184;
       const name = p ? (p.product_name_it || p.product_name || '').trim() : '';
       if (p && kcal != null) {
-        const prod = { name: name || 'Prodotto ' + code, brand: (p.brands || '').split(',')[0].trim(), kcal: Math.round(kcal), p: round1(n.proteins_100g), c: round1(n.carbohydrates_100g), f: round1(n.fat_100g), serving: num(p.serving_quantity) || undefined };
+        const prod = { src: 'off', name: name || 'Prodotto ' + code, brand: (p.brands || '').split(',')[0].trim(), kcal: Math.round(kcal), p: round1(n.proteins_100g), c: round1(n.carbohydrates_100g), f: round1(n.fat_100g), serving: num(p.serving_quantity) || undefined };
         products[code] = prod; saveProducts();
         cur.view = 'qty'; cur.sel = Object.assign({ id: 'bc:' + code, barcode: code }, prod); renderAdd();
         return;

@@ -778,6 +778,17 @@
     else el.textContent = 'Ricevi un promemoria agli orari dei pasti e un\'ora prima dell\'allenamento.';
   }
 
+  async function enableNotifications() {
+    if (!('Notification' in window)) { toast('Notifiche non supportate qui. Su iPhone installa prima l\'app sulla Home.', 'var(--danger)', 3000); return false; }
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { toast('Permesso negato: potrai attivarle dalle Impostazioni.', 'var(--danger)'); return false; }
+    state.settings.notify.enabled = true;
+    await saveSettings();
+    await registerPeriodicSync();
+    toast('Notifiche attivate! 🔔', 'var(--accent)');
+    return true;
+  }
+
   async function onNotifToggle(e) {
     const st = state.settings;
     if (e.target.checked) {
@@ -871,6 +882,7 @@
     applyTheme();
     renderAll();
     toast('Dati cancellati. Si riparte! 🌱', 'var(--accent)');
+    maybeOnboard();
   }
 
   /* ---------------- Tema ---------------- */
@@ -1161,6 +1173,7 @@
 
     $('#view-impostazioni').addEventListener('click', (e) => { if (window.MEALS) window.MEALS.onClick(e); });
     $('#exportBtn').addEventListener('click', exportData);
+    $('#replayOnb').addEventListener('click', () => { if (window.ONBOARD) window.ONBOARD.start(); });
     $('#importFile').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) importData(f); e.target.value = ''; });
     $('#resetBtn').addEventListener('click', resetData);
 
@@ -1176,6 +1189,15 @@
     });
   }
 
+  /* ---------------- Benvenuto al primo avvio ---------------- */
+  async function maybeOnboard() {
+    if (!window.ONBOARD || await DB.getKV('onboarded', null)) return;
+    const p = window.BODY && window.BODY.getProfile();
+    // chi usa già l'app non rivede il benvenuto
+    if (state.days.size || state.weights.length || (p && p.age)) { DB.setKV('onboarded', 'existing'); return; }
+    window.ONBOARD.start();
+  }
+
   /* ---------------- Avvio ---------------- */
   async function init() {
     window.APP = {
@@ -1186,6 +1208,16 @@
       getDay, saveDay,
       viewKey: () => D.dateKey(state.viewDate),
       isTodayView: () => isToday(state.viewDate),
+      enableNotifications,
+      addWeight: async (date, kg) => {
+        const entry = { date, kg: Math.round(kg * 10) / 10 };
+        await DB.put('weights', entry);
+        state.weights = state.weights.filter((w) => w.date !== date).concat(entry).sort((a, b) => a.date.localeCompare(b.date));
+      },
+      afterOnboarding: () => {
+        state.viewDate = today(); state.tab = 'oggi'; renderAll();
+        setTimeout(() => { confetti(); Sound.reward(); toast('Benvenuto! Il primo passo è fatto 💪', 'var(--accent)', 3000); }, 350);
+      },
       eatenOn: (key) => (state.days.has(key) && window.MEALS ? window.MEALS.eatenTotals(state.days.get(key)) : null),
       openSheet, closeSheet, toast, showTab,
       refreshToday: () => { if (state.tab === 'oggi') { const y = window.scrollY; renderToday(); window.scrollTo(0, y); } },
@@ -1197,6 +1229,7 @@
     bind();
     renderAll();
     checkRewardUnlocks();
+    maybeOnboard();
 
     if ('serviceWorker' in navigator) {
       try {

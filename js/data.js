@@ -44,11 +44,11 @@
 
   const DEFAULT_SETTINGS = {
     meals: [
-      { id: 'colazione', name: 'Colazione', time: '07:30', icon: '☀️', detail: 'Yogurt greco con fiocchi d\'avena, frutti di bosco e caffè senza zucchero' },
-      { id: 'spuntino', name: 'Spuntino', time: '10:30', icon: '🍏', detail: 'Un frutto + 15 g di frutta secca' },
-      { id: 'pranzo', name: 'Pranzo', time: '13:00', icon: '🥗', detail: '70 g di cereali integrali, proteine magre e verdure a volontà' },
-      { id: 'merenda', name: 'Merenda', time: '16:30', icon: '🥛', detail: 'Yogurt bianco oppure un frutto' },
-      { id: 'cena', name: 'Cena', time: '20:00', icon: '🐟', detail: 'Pesce, uova o legumi con verdure e una fetta di pane integrale' },
+      { id: 'colazione', name: 'Colazione', time: '07:30', icon: '☀️', detail: 'Latticini o proteine, cereali integrali e frutta. Caffè o tè senza zucchero' },
+      { id: 'spuntino', name: 'Spuntino', time: '10:30', icon: '🍏', detail: 'Un frutto e una manciata di frutta secca' },
+      { id: 'pranzo', name: 'Pranzo', time: '13:00', icon: '🥗', detail: 'Carboidrati integrali, proteine magre, verdure a volontà e un filo d\'olio' },
+      { id: 'merenda', name: 'Merenda', time: '16:30', icon: '🥛', detail: 'Uno yogurt o un frutto' },
+      { id: 'cena', name: 'Cena', time: '20:00', icon: '🐟', detail: 'Pesce, carne bianca, uova o legumi con verdure e poco pane integrale' },
     ],
     kitchenClose: '21:30',
     workoutTime: '18:30',
