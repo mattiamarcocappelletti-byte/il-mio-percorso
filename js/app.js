@@ -883,7 +883,7 @@
 
   /* ---------------- Suoni (generati con Web Audio, nessun file) ---------------- */
   const Sound = (() => {
-    let ctx = null;
+    let ctx = null, bus = null;
     function ac() {
       if (state.settings.sound === false) return null;
       try {
@@ -898,36 +898,41 @@
         return ctx;
       } catch (e) { return null; }
     }
-    function bloop(c, t, f0, f1, dur, vol) {
+    // uscita comune: suono diretto + un filo di riverbero, per un timbro più rotondo
+    function out(c) {
+      if (bus) return bus;
+      bus = c.createGain(); bus.gain.value = 0.9;
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000;
+      const rev = c.createConvolver();
+      const len = Math.floor(c.sampleRate * 0.9);
+      const ir = c.createBuffer(2, len, c.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+      }
+      rev.buffer = ir;
+      const wet = c.createGain(); wet.gain.value = 0.22;
+      bus.connect(lp).connect(c.destination);
+      lp.connect(rev).connect(wet).connect(c.destination);
+      return bus;
+    }
+    function dest(c, pan) {
+      if (pan && c.createStereoPanner) {
+        const p = c.createStereoPanner(); p.pan.value = pan; p.connect(out(c)); return p;
+      }
+      return out(c);
+    }
+    // bollicina: tono che sale (o scende) in fretta, come una bolla vera
+    function bubble(c, t, f0, ratio, dur, vol, pan) {
       const o = c.createOscillator(), g = c.createGain();
       o.type = 'sine';
       o.frequency.setValueAtTime(f0, t);
-      o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      o.frequency.exponentialRampToValueAtTime(f0 * ratio, t + dur);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g).connect(c.destination);
+      o.connect(g).connect(dest(c, pan));
       o.start(t); o.stop(t + dur + 0.02);
-    }
-    let noiseBuf = null;
-    function stream(c, t, dur) {
-      if (!noiseBuf) {
-        noiseBuf = c.createBuffer(1, Math.floor(c.sampleRate * 0.6), c.sampleRate);
-        const d = noiseBuf.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      }
-      const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-      src.buffer = noiseBuf;
-      f.type = 'bandpass'; f.Q.value = 1.2;
-      // il tono sale mentre il bicchiere si riempie
-      f.frequency.setValueAtTime(500, t);
-      f.frequency.exponentialRampToValueAtTime(1700, t + dur);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.09, t + 0.05);
-      g.gain.setValueAtTime(0.09, t + dur * 0.7);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      src.connect(f).connect(g).connect(c.destination);
-      src.start(t); src.stop(t + dur + 0.02);
     }
     // nota "morbida" con attacco rapido e coda naturale
     function note(c, t, f, dur, vol, type) {
@@ -937,13 +942,14 @@
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g).connect(c.destination);
+      o.connect(g).connect(out(c));
       o.start(t); o.stop(t + dur + 0.03);
     }
     // campanella: parziali inarmoniche come una campana vera
     function bell(c, t, f, vol) {
       [[1, 1, 1.2], [2.76, 0.4, 0.7], [5.4, 0.18, 0.4]].forEach(([m, v, d]) => note(c, t, f * m, d, vol * v));
     }
+    const rnd = (a, b) => a + Math.random() * (b - a);
     const CHECK = { diet: [1046.5, 1318.5], forza: [784, 1046.5], corsa: [1318.5, 1568], riposo: [880, 1174.7] };
     return {
       check(cat) {
@@ -956,7 +962,7 @@
       },
       uncheck() {
         const c = ac(); if (!c) return;
-        bloop(c, c.currentTime + 0.01, 520, 300, 0.12, 0.07);
+        bubble(c, c.currentTime + 0.01, 520, 0.6, 0.12, 0.07, 0);
       },
       valid() {
         const c = ac(); if (!c) return;
@@ -975,19 +981,31 @@
         const t = c.currentTime + 0.05;
         [1318.5, 1568, 2093].forEach((f, i) => bell(c, t + i * 0.16, f, 0.09));
       },
+      // riempi: cascata di bollicine che salgono, il tono cresce come un bicchiere che si riempie
       pour(goal) {
         const c = ac(); if (!c) return;
-        const t = c.currentTime + 0.01;
-        stream(c, t, 0.42);
-        [0.06, 0.17, 0.29, 0.38].forEach((d, k) => {
-          const f = 380 + Math.random() * 260 + k * 60;
-          bloop(c, t + d, f, f * 2.3, 0.07, 0.16);
-        });
-        if (goal) [[1046.5, 0.5], [1568, 0.62]].forEach(([f, d]) => bloop(c, t + d, f, f * 1.001, 0.5, 0.12));
+        const t0 = c.currentTime + 0.01;
+        const n = 9;
+        let t = t0;
+        for (let i = 0; i < n; i++) {
+          const base = 420 + i * 70;
+          bubble(c, t, rnd(base * 0.85, base * 1.15), rnd(1.9, 2.6), rnd(0.045, 0.08), rnd(0.07, 0.14), rnd(-0.6, 0.6));
+          if (Math.random() < 0.35) bubble(c, t + 0.018, rnd(900, 1400), 2.2, 0.035, 0.04, rnd(-0.8, 0.8));
+          t += rnd(0.035, 0.07);
+        }
+        // "plink" finale cristallino
+        bubble(c, t + 0.03, 1250, 1.6, 0.12, 0.09, 0);
+        if (goal) [1568, 2093].forEach((f, i) => bell(c, t + 0.22 + i * 0.16, f, 0.08));
       },
+      // svuota: bollicine che scendono, più morbide
       empty() {
         const c = ac(); if (!c) return;
-        bloop(c, c.currentTime + 0.01, 900, 320, 0.14, 0.1);
+        let t = c.currentTime + 0.01;
+        for (let i = 0; i < 6; i++) {
+          const base = 950 - i * 95;
+          bubble(c, t, rnd(base * 0.9, base * 1.1), rnd(0.45, 0.6), rnd(0.06, 0.1), rnd(0.05, 0.09), rnd(-0.5, 0.5));
+          t += rnd(0.05, 0.08);
+        }
       },
     };
   })();
