@@ -1215,6 +1215,7 @@
 
     $('#view-impostazioni').addEventListener('click', (e) => { if (window.MEALS) window.MEALS.onClick(e); });
     $('#exportBtn').addEventListener('click', exportData);
+    $('#checkUpdate').addEventListener('click', checkForUpdate);
     $('#replayOnb').addEventListener('click', () => { if (window.ONBOARD) window.ONBOARD.start(); });
     $('#importFile').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) importData(f); e.target.value = ''; });
     $('#resetBtn').addEventListener('click', resetData);
@@ -1229,6 +1230,41 @@
       checkRemindersNow();
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {});
     });
+  }
+
+  /* ---------------- Versione e aggiornamenti ---------------- */
+  function swVersion() {
+    return new Promise((res) => {
+      const ctl = navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (!ctl) return res(null);
+      const ch = new MessageChannel();
+      ch.port1.onmessage = (e) => res(e.data);
+      ctl.postMessage({ type: 'version' }, [ch.port2]);
+      setTimeout(() => res(null), 1500);
+    });
+  }
+  async function showVersion() {
+    const v = await swVersion();
+    const el = $('#appVersion'); if (el) el.textContent = v ? v.replace(/^v/, '') : '—';
+  }
+  async function checkForUpdate() {
+    const btn = $('#checkUpdate'); btn.disabled = true; btn.textContent = '🔄 Controllo…';
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) throw new Error('no sw');
+      await reg.update();
+      const nw = reg.installing || reg.waiting;
+      if (nw) {
+        toast('Nuova versione trovata! Si aggiorna tra un attimo… ✨', 'var(--accent)', 4000);
+        // se il nuovo SW non prende il controllo da solo, ricarica comunque
+        setTimeout(() => location.reload(), 6000);
+      } else {
+        toast('Hai già l\'ultima versione 👍 (' + ((await swVersion()) || '') + ')', 'var(--accent)');
+      }
+    } catch (e) {
+      toast('Non riesco a controllare: sei offline?', 'var(--danger)');
+    }
+    btn.disabled = false; btn.textContent = '🔄 Cerca aggiornamenti';
   }
 
   /* ---------------- Benvenuto al primo avvio ---------------- */
@@ -1283,7 +1319,8 @@
           reloaded = true;
           location.reload();
         });
-        await navigator.serviceWorker.register('sw.js');
+        await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+        showVersion();
         if (state.settings.notify.enabled) registerPeriodicSync();
       } catch (e) { console.warn('SW non registrato', e); }
     }

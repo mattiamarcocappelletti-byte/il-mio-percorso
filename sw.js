@@ -1,5 +1,5 @@
 /* Service worker: cache offline + promemoria locali. */
-const VERSION = 'v1.4.0';
+const VERSION = 'v1.4.1';
 const CACHE = 'percorso-' + VERSION;
 const ASSETS = [
   './',
@@ -75,6 +75,7 @@ self.addEventListener('periodicsync', (event) => {
 // Messaggi dalla pagina.
 self.addEventListener('message', (event) => {
   const msg = event.data || {};
+  if (msg.type === 'version' && event.ports[0]) event.ports[0].postMessage(VERSION);
   if (msg.type === 'check') event.waitUntil(APP_DATA.checkReminders(showReminder));
   if (msg.type === 'test') {
     event.waitUntil(self.registration.showNotification('🎉 Notifiche attive!', {
