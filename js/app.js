@@ -41,6 +41,7 @@
     state.rstate = Object.assign({ redeemed: {}, seen: null }, await DB.getKV('rstate', {}));
     if (window.BODY) await window.BODY.load();
     if (window.MEALS) await window.MEALS.load();
+    if (window.ABS) await window.ABS.load();
     lastLevel = await DB.getKV('level', 0);
   }
   const saveEvents = () => DB.setKV('events', state.events);
@@ -176,6 +177,7 @@
     renderWater(day);
     renderMood(day);
     if (window.ACT) window.ACT.renderCard(day);
+    if (window.ABS) window.ABS.render();
 
     // Allenamento
     const color = TYPE_COLOR[plan.type];
@@ -810,7 +812,8 @@
       (window.SCORE ? (() => { const L = window.SCORE.level(s.points); const wk = window.SCORE.weekPoints(0), best = window.SCORE.bestWeek();
         return '<button class="card stat feature pts-feature" data-open-score><div><div class="stat-value">' + L.icon + ' ' + L.n + '</div><div class="stat-label">' + esc(L.name) + ' · ' + s.points.toLocaleString('it-IT') + ' punti</div><div class="lvl-bar"><i style="width:' + (L.pct * 100).toFixed(1) + '%"></i></div></div>' +
           '<div><div class="stat-value">' + wk.toLocaleString('it-IT') + '</div><div class="stat-label">Punti settimana · record ' + Math.max(best, wk).toLocaleString('it-IT') + '</div></div></button>'; })() : '') +
-      '<div class="share-row"><button class="btn btn-share" data-share="week">📤 La mia settimana</button><button class="btn btn-share" data-share="goal">🏆 Traguardo</button></div>';
+      '<div class="share-row"><button class="btn btn-share" data-share="week">📤 La mia settimana</button><button class="btn btn-share" data-share="goal">🏆 Traguardo</button></div>' +
+      (window.ABS ? window.ABS.boardHtml() : '');
     renderChart14();
     renderWeights();
   }
@@ -1284,6 +1287,7 @@
     $('#view-oggi').addEventListener('click', (e) => {
       const pb = e.target.closest('[data-portions]'); if (pb) return window.MEALS.openMeal(pb.dataset.portions);
       if (e.target.closest('[data-meals]') && window.MEALS) return window.MEALS.onClick(e);
+      if (window.ABS && window.ABS.onClick(e)) return;
       const t = e.target.closest('.task'); if (t) return onTaskClick(t);
       const g = e.target.closest('.glass'); if (g) return onGlassClick(g);
       const md = e.target.closest('[data-mood]'); if (md) return onMood(md);

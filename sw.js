@@ -1,5 +1,5 @@
 /* Service worker: cache offline + promemoria locali. */
-const VERSION = 'v2.4.0';
+const VERSION = 'v2.5.0';
 const CACHE = 'percorso-' + VERSION;
 const ASSETS = [
   './',
@@ -15,6 +15,7 @@ const ASSETS = [
   './js/activity.js',
   './js/score.js',
   './js/exmoves.js',
+  './js/abs.js',
   './js/share.js',
   './js/onboarding.js',
   './js/vendor/zxing.min.js',

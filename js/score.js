@@ -11,7 +11,7 @@
   const P = {
     meal: 10, rule: 10, glass: 2, waterGoal: 10, exercise: 5, workout: 30,
     actMin: 1, actMax: 60, steps1k: 1, stepGoal: 10, record: 25,
-    kcalOk: 20, mood: 5, valid: 20, perfect: 30,
+    kcalOk: 20, mood: 5, valid: 20, perfect: 30, abs: 15, badge: 50,
   };
   const INT = [0.8, 1, 1.3];
 
@@ -81,6 +81,8 @@
     const k = kcalStatus(key, day);
     if (k && k.ok && k.closed) add('Calorie nel range 🎯', P.kcalOk);
     if (day.mood) add('Voto alla giornata', P.mood);
+    if (day.abs && day.abs.ok) add('Addominali d\'acciaio 🛡️', P.abs);
+    if (window.ABS) window.ABS.badgesOn(key).forEach((b) => add('Emblema ' + b.icon + ' ' + b.name, P.badge));
     if (s.pct >= 100) add('Giornata perfetta ✨', P.valid + P.perfect);
     else if (s.pct >= 80) add('Giornata valida ✅', P.valid);
     let total = items.reduce((t, x) => t + x[1], 0);
@@ -162,7 +164,7 @@
       '<details class="pts-how"><summary>Come si guadagnano i punti</summary><ul class="pts-list">' + [
         ['Pasto o regola spuntati', P.meal], ['Bicchiere d\'acqua', P.glass], ['Obiettivo acqua', P.waterGoal], ['Esercizio', P.exercise], ['Allenamento completo', P.workout + ' + 5 a esercizio'],
         ['Attività extra', '1 al minuto (max 60)'], ['Ogni 1.000 passi', P.steps1k], ['Obiettivo passi', P.stepGoal], ['Record personale', P.record],
-        ['Calorie nel range', P.kcalOk], ['Voto alla giornata', P.mood], ['Giornata valida', P.valid], ['Giornata perfetta', P.valid + P.perfect], ['Serie di 7 / 30 giorni', '+10% / +20%'],
+        ['Calorie nel range', P.kcalOk], ['Voto alla giornata', P.mood], ['Circuito addominali', P.abs], ['Emblema addominali', P.badge], ['Giornata valida', P.valid], ['Giornata perfetta', P.valid + P.perfect], ['Serie di 7 / 30 giorni', '+10% / +20%'],
       ].map((x) => '<li><span>' + x[0] + '</span><b>' + x[1] + '</b></li>').join('') + '</ul></details>');
     if (focus === 'voto') setTimeout(() => { const v = $('#votoBox'); if (v) v.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 250);
   }

@@ -53,6 +53,8 @@
   }
   // Traguardo più bello disponibile: record recente, serie, livello, premio
   function bestMilestone() {
+    const nb = window.ABS && window.ABS.latestBadge();
+    if (nb && (Date.now() - D.parseKey(nb.date).getTime()) < 4 * 864e5) return { emoji: nb.icon, title: 'Nuovo emblema!', big: nb.name, sub: nb.desc || 'Addominali d\'acciaio 🛡️' };
     const days = (A().allDays() || []).slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14);
     for (const d of days) {
       for (const a of (d.acts || [])) {
@@ -143,6 +145,7 @@
     if (d.km) tiles.push(['🏃', fmt(d.km, 1) + ' km', 'di corsa', C.sky]);
     else if (extra.length) tiles.push(['🏃', fmt(extra.reduce((t, a) => t + a.min, 0)) + '\'', 'di attività extra', C.sky]);
     if (d.day.steps) tiles.push(['👣', fmt(d.day.steps), 'passi', C.green]);
+    if (d.day.abs && d.day.abs.ok && window.ABS) { const p = window.ABS.progress(); tiles.push(['🛡️', 'Fatto!', 'addominali · mancano ' + Math.max(0, Math.ceil(365 - p)) + ' giorni', C.lime]); }
     if (st.kcal && d.eaten && d.T) tiles.push(['🍽️', fmt(d.eaten.kcal), 'kcal su ' + fmt(d.T.kcal), C.orange]);
     const cols = 2, gap = 24, tw = (W - 120 - gap) / cols, th = 150;
     tiles.slice(0, story ? 8 : 6).forEach((t, i) => tile(c, 60 + (i % cols) * (tw + gap), y + Math.floor(i / cols) * (th + gap), tw, th, t[0], t[1], t[2], t[3]));
