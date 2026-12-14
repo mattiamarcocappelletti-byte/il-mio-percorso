@@ -1,4 +1,4 @@
-/* Premi: catalogo di idee, ruota dei premi (un giro ogni 500 punti) e premi del mese a rotazione. */
+/* Premi: catalogo di idee e premi del mese a rotazione. (La ruota dei premi è disattivata.) */
 (function () {
   'use strict';
   const $ = (s, el = document) => el.querySelector(s);
@@ -169,14 +169,11 @@
 
   /* ---------------- Box in Progressi ---------------- */
   function boxHtml() {
-    const left = spinsLeft();
-    const pct = ((SPIN_EVERY - toNext()) / SPIN_EVERY) * 100;
     const open = st.won.filter((x) => !x.done);
     const mon = monthly();
     const monthName = new Intl.DateTimeFormat('it-IT', { month: 'long' }).format(new Date());
-    return '<button class="card wheel-card' + (left ? ' ready' : '') + '" data-prize-wheel><span class="wheel-mini">🎡</span><div><strong>Ruota dei premi</strong><small>' + (left ? 'Hai ' + left + (left === 1 ? ' giro' : ' giri') + ' da fare! Tocca per girare' : 'Prossimo giro tra ' + fmt(toNext()) + ' punti') + '</small>' +
-      '<span class="r-bar"><i style="width:' + (left ? 100 : pct).toFixed(0) + '%"></i></span></div>' + (left ? '<b class="wheel-count">' + left + '</b>' : '') + '</button>' +
-      (open.length ? '<div class="card won-list"><h4>🎁 Vinti alla ruota</h4><ul>' + open.slice(0, 8).map((x) => '<li><span>' + x.e + ' ' + esc(x.n) + '</span><button class="btn btn-small btn-accent" data-prize-redeem="' + x.id + '">Riscatta</button></li>').join('') + '</ul></div>' : '') +
+    // ruota dei premi tolta: restano solo gli eventuali premi già vinti da riscattare
+    return (open.length ? '<div class="card won-list"><h4>🎁 Vinti alla ruota</h4><ul>' + open.slice(0, 8).map((x) => '<li><span>' + x.e + ' ' + esc(x.n) + '</span><button class="btn btn-small btn-accent" data-prize-redeem="' + x.id + '">Riscatta</button></li>').join('') + '</ul></div>' : '') +
       (mon.length ? '<div class="card month-picks"><h4>✨ Premi di ' + monthName + '</h4><p class="muted small">3 idee nuove ogni mese: aggiungi quelle che ti piacciono</p><div class="mp-row">' + mon.map((x) => '<button class="mp" data-prize-add="' + esc(x.n) + '"><span>' + x.e + '</span><strong>' + esc(x.n) + '</strong><small>' + sizeTxt[x.s] + '</small><em>＋ Aggiungi</em></button>').join('') + '</div></div>' : '') +
       '<button class="btn btn-block" data-prize-catalog>💡 Tutte le idee premi (' + ALL.length + ')</button>';
   }
@@ -192,5 +189,5 @@
     return false;
   }
 
-  window.PRIZES = { load, render, onClick, spinsLeft, openWheel, openCatalog, CATALOG, slices, monthly };
+  window.PRIZES = { load, render, onClick, spinsLeft: () => 0, openWheel, openCatalog, CATALOG, slices, monthly };
 })();
