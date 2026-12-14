@@ -993,3 +993,9 @@ input[type='time']::-webkit-date-and-time-value, input[type='date']::-webkit-dat
 .sheet-panel { max-height: calc(var(--vvh, 100dvh) * .88); }
 body.kb-open .sheet-panel { max-height: calc(var(--vvh, 100dvh) - 10px); padding-bottom: 14px; }
 .exm-pad { stroke: color-mix(in srgb, var(--muted) 50%, var(--surface)); stroke-linecap: round; }
+
+/* v2.8.5 — unità g / ml */
+.um-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .9rem; color: var(--muted); font-weight: 600; }
+.um-tog { display: inline-flex; background: var(--surface-2); border-radius: 12px; padding: 3px; gap: 3px; }
+.um-tog button { border: 0; background: transparent; padding: 7px 12px; border-radius: 9px; font: inherit; font-weight: 700; color: var(--muted); font-size: .85rem; }
+.um-tog button.on { background: var(--bg); color: var(--text); box-shadow: 0 1px 4px rgba(40, 20, 80, .15); }

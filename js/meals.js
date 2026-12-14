@@ -106,6 +106,12 @@
     return fallback || '🍽️';
   }
 
+  /* Liquidi: si misurano in ml (per le bevande 1 ml ≈ 1 g, i valori restano uguali) */
+  const LIQUID = /coca|cola\b|pepsi|fanta|sprite|bibit|bevand|drink|succo|spremut|acqua|birra|vino|spritz|prosecco|champagne|\btè\b|\bthe\b|\btea\b|tisana|caff[eè]|espresso|cappuccin|energy|red ?bull|gatorade|powerade|isotonic|smoothie|frullat|kefir|brodo|sciropp|aranciata|chinotto|gassosa|tonica|cocktail|liquore|amaro|grappa|\bgin\b|vodka|rum\b|whisky|latte(?! in polvere)/i;
+  const NOT_LIQUID = /fiocchi di latte|latte in polvere|cioccolat[oa] al latte|caffè in grani/i;
+  const isLiquid = (name) => LIQUID.test(String(name || '')) && !NOT_LIQUID.test(String(name || ''));
+  const umOf = (x) => (x && (x.um === 'ml' || x.um === 'g') ? x.um : (x && isLiquid(x.name) ? 'ml' : 'g'));
+
   /* Pasto sostituito ("ho mangiato altro"): cosa mostrare in Oggi */
   function replacedInfo(day, mealId) {
     if (!day || !day.replaced || !day.replaced[mealId]) return null;
@@ -184,7 +190,7 @@
       '<div class="kc-macros">' + bar('Proteine', e.p, T.p, 'var(--forza)') + bar('Carboidrati', e.c, T.c, 'var(--diet)') + bar('Grassi', e.f, T.f, 'var(--water)') + '</div>' +
       ((day.extras || []).length ? '<ul class="kc-extras">' + (showAllExtras ? day.extras : day.extras.slice(-3)).map((x) => {
         const m = x.meal && A().settings().meals.find((mm) => mm.id === x.meal);
-        return '<li><button class="kx-name" data-meals="edit-extra" data-id="' + esc(x.id) + '"><span>' + esc(foodIcon(x.name, m ? m.icon : '➕')) + ' ' + esc(x.name) + ' <small>' + fmt(x.grams) + ' g' + (m ? ' · al posto di ' + esc(lower(m.name)) : '') + (x.est ? ' · stima' : '') + '</small></span></button><b>' + fmt(x.kcal) + ' kcal</b><button class="x" data-meals="del-extra" data-id="' + esc(x.id) + '" aria-label="Elimina">×</button></li>';
+        return '<li><button class="kx-name" data-meals="edit-extra" data-id="' + esc(x.id) + '"><span>' + esc(foodIcon(x.name, m ? m.icon : '➕')) + ' ' + esc(x.name) + ' <small>' + fmt(x.grams) + ' ' + umOf(x) + (m ? ' · al posto di ' + esc(lower(m.name)) : '') + (x.est ? ' · stima' : '') + '</small></span></button><b>' + fmt(x.kcal) + ' kcal</b><button class="x" data-meals="del-extra" data-id="' + esc(x.id) + '" aria-label="Elimina">×</button></li>';
       }).join('') + '</ul>' + (day.extras.length > 3 ? '<button class="kc-more" data-meals="more-extras">' + (showAllExtras ? 'Mostra meno ▲' : 'Mostra tutti (' + day.extras.length + ') ▼') + '</button>' : '') : '') +
       '<div class="kc-actions"><button class="btn" data-meals="add">➕ Aggiungi alimento</button><button class="btn" data-meals="scan">📷 Scansiona</button></div>' +
       '<p class="hint small">Hai mangiato altro invece del pasto? Apri ⚖️ grammi → "Ho mangiato altro". Tocca un alimento per correggerlo.</p>';
@@ -233,7 +239,7 @@
     const rep = replacedInfo(day, meal.id);
     if (rep) {
       box.innerHTML = head +
-        '<div class="rep-box"><strong>🔄 Hai mangiato altro</strong><ul class="kc-extras">' + rep.items.map((x) => '<li><span>' + esc(x.name) + ' <small>' + fmt(x.grams) + ' g</small></span><b>' + fmt(x.kcal) + ' kcal</b></li>').join('') + '</ul>' +
+        '<div class="rep-box"><strong>🔄 Hai mangiato altro</strong><ul class="kc-extras">' + rep.items.map((x) => '<li><span>' + esc(x.name) + ' <small>' + fmt(x.grams) + ' ' + umOf(x) + '</small></span><b>' + fmt(x.kcal) + ' kcal</b></li>').join('') + '</ul>' +
         '<p class="muted small">Totale ' + fmt(rep.kcal) + ' kcal · il pasto conta come fatto.</p></div>' +
         '<button class="btn btn-accent btn-block" data-meals="eat-other">➕ Aggiungi un altro alimento</button>' +
         '<button class="btn btn-block" data-meals="unreplace">↺ Torna al piano (toglie questi alimenti)</button>';
@@ -321,10 +327,10 @@
       const f = cur.sel;
       const g0 = cur.g0 || f.serving || (f.unit ? f.unit[0] : 100);
       const chk = checkValues(f);
-      box.innerHTML = head(esc(f.name), (f.brand ? esc(f.brand) + ' · ' : '') + (f.est ? '≈ ' : '') + fmt(f.kcal) + ' kcal per 100 g') + back +
+      box.innerHTML = head(esc(f.name), (f.brand ? esc(f.brand) + ' · ' : '') + (f.est ? '≈ ' : '') + fmt(f.kcal) + ' kcal per 100 ' + umOf(f)) + back +
         (f.est ? '<p class="note-est">✨ Stima con valori medi di "' + esc(f.estName || f.name) + '". Per il conto esatto <button class="linkbtn" data-meals="to-label">copia l\'etichetta</button>.</p>' : '') +
         (!chk.ok ? '<p class="note-warn">⚠️ ' + esc(chk.why) + ' <button class="linkbtn" data-meals="to-label">Correggi</button></p>' : '') +
-        '<div class="qty"><label><span>Quantità (g)</span><input type="number" id="qtyG" inputmode="decimal" min="1" value="' + g0 + '"></label><div class="qty-res" id="qtyRes"></div></div>' +
+        '<div class="qty"><label><span>Quantità (' + umOf(f) + ')</span><input type="number" id="qtyG" inputmode="decimal" min="1" value="' + g0 + '"></label><div class="qty-res" id="qtyRes"></div></div>' +
         (f.unit ? '<div class="quick">' + [0.5, 1, 2, 3].map((n) => '<button type="button" class="qchip" data-meals="qty-unit" data-g="' + Math.round(f.unit[0] * n) + '">' + (n === 0.5 ? '½' : n) + ' ' + esc(n > 1 ? f.unit[2] : f.unit[1]) + '</button>').join('') + '</div>' : '') +
         destPicker() +
         '<button class="btn btn-accent btn-block" data-meals="add-confirm">' + (cur.editId ? '✓ Salva modifica' : '➕ Aggiungi a oggi') + '</button>' +
@@ -334,15 +340,17 @@
     }
     if (cur.view === 'manual') {
       const m = cur.manual || {};
+      const u = manualUm();
       box.innerHTML = head(cur.editId ? 'Correggi alimento' : 'Inserisci a mano', cur.msg || 'Copia i valori dall\'etichetta') + back +
         (cur.warn ? '<p class="note-warn">⚠️ ' + esc(cur.warn) + ' Controlla e premi di nuovo per confermare.</p>' : '') +
         '<form class="ev-form" id="manualForm">' +
         '<input type="text" id="mName" placeholder="Nome (es. Barretta proteica)" required maxlength="60" value="' + esc(m.name || '') + '" aria-label="Nome">' +
-        '<label class="base-row"><span>Valori dell\'etichetta riferiti a</span><input type="number" inputmode="decimal" min="1" id="mBase" value="' + (m.base || 100) + '" aria-label="Grammi di riferimento"><span>g</span></label>' +
+        '<div class="um-row"><span>Si misura in</span><div class="um-tog">' + ['g', 'ml'].map((x) => '<button type="button" class="' + (x === u ? 'on' : '') + '" data-meals="um" data-u="' + x + '">' + (x === 'g' ? 'grammi (g)' : 'millilitri (ml)') + '</button>').join('') + '</div></div>' +
+        '<label class="base-row"><span>Valori dell\'etichetta riferiti a</span><input type="number" inputmode="decimal" min="1" id="mBase" value="' + (m.base || 100) + '" aria-label="Quantità di riferimento"><span class="u-l">' + u + '</span></label>' +
         '<div class="form-grid">' +
         mf('mKcal', 'kcal', '', m.kcal, true) + mf('mP', 'Proteine', 'g', m.p) + mf('mC', 'Carboidrati', 'g', m.c) +
-        mf('mF', 'Grassi', 'g', m.f) + mf('mG', 'Quantità', 'g mangiati', m.grams || 100, true) + '</div>' +
-        '<p class="hint small">Di solito l\'etichetta indica "per 100 g": se usi i valori "per porzione" o "per confezione", scrivi sopra quanti grammi sono.</p>' +
+        mf('mF', 'Grassi', 'g', m.f) + mf('mG', 'Quantità', '<span class="u-l">' + u + '</span> ' + (u === 'ml' ? 'bevuti' : 'mangiati'), m.grams || 100, true) + '</div>' +
+        '<p class="hint small">Di solito l\'etichetta indica "per 100 g" o, per le bevande, "per 100 ml": se usi i valori "per porzione" o "per confezione", scrivi sopra quanto è.</p>' +
         destPicker() +
         (m.barcode ? '<p class="hint small">Codice: ' + esc(m.barcode) + '</p>' : '') +
         '<label class="r-repeat"><input type="checkbox" id="mSave"' + (m.barcode ? ' checked' : '') + '> Salva in "I miei prodotti"' + (m.barcode ? ' (la prossima scansione lo trova subito, anche offline)' : '') + '</label>' +
@@ -365,6 +373,14 @@
         '<form class="scan-manual" id="codeForm"><input type="text" inputmode="numeric" id="codeIn" placeholder="oppure scrivi il codice" aria-label="Codice a barre" pattern="[0-9]{6,14}"><button class="btn" type="submit">Cerca</button></form>';
     }
   }
+  function manualUm() { return cur.umSet || umOf({ name: (document.getElementById('mName') || {}).value || (cur.manual && cur.manual.name) }); }
+  function syncUm() {
+    const u = manualUm();
+    document.querySelectorAll('#manualForm .u-l').forEach((s) => { s.textContent = u; });
+    document.querySelectorAll('[data-meals="um"]').forEach((b) => b.classList.toggle('on', b.dataset.u === u));
+    const q = document.querySelector('#mG') && document.querySelector('#mG').closest('label');
+    if (q) { const sm = q.querySelector('small'); if (sm) sm.innerHTML = '<span class="u-l">' + u + '</span> ' + (u === 'ml' ? 'bevuti' : 'mangiati'); }
+  }
   function mf(id, label, unit, v, req) {
     return '<label class="field"><span>' + label + ' <small>' + unit + '</small></span><input type="number" inputmode="decimal" step="0.1" min="0" id="' + id + '" value="' + (v === undefined || v === null ? '' : v) + '"' + (req ? ' required' : '') + '></label>';
   }
@@ -379,7 +395,7 @@
         if (seen.has(k) || !x.grams) continue;
         seen.add(k);
         const per = x.per100 || { kcal: (x.kcal / x.grams) * 100, p: (x.p / x.grams) * 100, c: (x.c / x.grams) * 100, f: (x.f / x.grams) * 100 };
-        out.push({ id: 'rec:' + out.length, name: x.name, barcode: x.barcode, est: x.est, grams: x.grams, kcal: Math.round(per.kcal), p: Math.round(per.p * 10) / 10, c: Math.round(per.c * 10) / 10, f: Math.round(per.f * 10) / 10, tag: 'recente' });
+        out.push({ id: 'rec:' + out.length, um: x.um, name: x.name, barcode: x.barcode, est: x.est, grams: x.grams, kcal: Math.round(per.kcal), p: Math.round(per.p * 10) / 10, c: Math.round(per.c * 10) / 10, f: Math.round(per.f * 10) / 10, tag: 'recente' });
         if (out.length >= (limit || 8)) return out;
       }
     }
@@ -392,7 +408,7 @@
       const rec = cur.q ? [] : recentFoods(8);
       cur.recent = rec;
       box.innerHTML = rec.length ? '<span class="eyebrow">🔁 Mangiati di recente · tocca per riaggiungere</span><div class="rec-chips">' + rec.map((f, i) =>
-        '<button class="rec-chip" data-meals="recent" data-i="' + i + '"><strong>' + esc(f.name) + '</strong><small>' + fmt(f.grams) + ' g · ' + fmt((f.kcal * f.grams) / 100) + ' kcal</small></button>').join('') + '</div>' : '';
+        '<button class="rec-chip" data-meals="recent" data-i="' + i + '"><strong>' + esc(f.name) + '</strong><small>' + fmt(f.grams) + ' ' + umOf(f) + ' · ' + fmt((f.kcal * f.grams) / 100) + ' kcal</small></button>').join('') + '</div>' : '';
     }
     const res = F.search(cur.q, myProductList());
     $('#foodRes').innerHTML = res.length ? res.map((f) =>
@@ -414,7 +430,7 @@
     const dest = pickedDest();
     const isEdit = !!cur.editId;
     day.extras = day.extras || [];
-    const item = { id: cur.editId || Date.now().toString(36), name: f.name, grams, kcal: Math.round(t.kcal), p: Math.round(t.p), c: Math.round(t.c), f: Math.round(t.f), barcode: f.barcode || undefined, est: f.est ? true : undefined, meal: dest || undefined,
+    const item = { id: cur.editId || Date.now().toString(36), name: f.name, grams, kcal: Math.round(t.kcal), p: Math.round(t.p), c: Math.round(t.c), f: Math.round(t.f), barcode: f.barcode || undefined, est: f.est ? true : undefined, meal: dest || undefined, um: umOf(f),
       per100: { kcal: num(f.kcal), p: num(f.p), c: num(f.c), f: num(f.f) } };
     const oldIdx = cur.editId ? day.extras.findIndex((x) => x.id === cur.editId) : -1;
     const oldMeal = oldIdx >= 0 ? day.extras[oldIdx].meal : null;
@@ -461,7 +477,8 @@
     openAdd('manual', x.meal || '');
     cur.editId = id;
     cur.manual = { name: x.name, barcode: x.barcode, grams: x.grams, kcal: r(per.kcal), p: r(per.p), c: r(per.c), f: r(per.f) };
-    cur.msg = 'Valori per 100 g · cambia quello che non torna';
+    if (x.um) cur.umSet = x.um;
+    cur.msg = 'Valori per 100 ' + umOf(x) + ' · cambia quello che non torna';
     renderAdd();
   }
 
@@ -626,6 +643,7 @@
     }
     if (a === 'more-extras') { showAllExtras = !showAllExtras; renderCard(day()); return true; }
     if (a === 'edit-extra') { editExtra(b.dataset.id); return true; }
+    if (a === 'um') { cur.umSet = b.dataset.u; syncUm(); return true; }
     if (a === 'to-est') { cur.view = 'est'; cur.manual = null; renderAdd(); return true; }
     if (a === 'est') { useEstimate(b.dataset.est); return true; }
     if (a === 'to-label') { toLabel(); return true; }
@@ -678,6 +696,7 @@
     if (t.dataset && t.dataset.real !== undefined && cur && cur.kind === 'meal') { onRealInput(t); return true; }
     if (t.id === 'foodQ') { cur.q = t.value; renderResults(); return true; }
     if (t.id === 'qtyG') { updateQty(); return true; }
+    if (t.id === 'mName') { if (!cur.umSet) syncUm(); return true; }
     if (t.dataset && t.dataset.excl) { if (e.type === 'change') onExclChange(t); return true; }
     return false;
   }
@@ -689,6 +708,7 @@
       const k = 100 / base, r1 = (v) => Math.round(v * k * 10) / 10;
       const f = { name: $('#mName').value.trim() || 'Alimento', kcal: Math.round(num($('#mKcal').value) * k), p: r1(num($('#mP').value)), c: r1(num($('#mC').value)), f: r1(num($('#mF').value)) };
       const g = num($('#mG').value) || 100;
+      f.um = manualUm();
       const code = cur.manual && cur.manual.barcode;
       const chk = checkValues(f);
       const sig = JSON.stringify([f.kcal, f.p, f.c, f.f]);
