@@ -417,7 +417,11 @@
         if (elev) a.elev = elev;
         if (cur.rpe) a.rpe = cur.rpe;
         if (cur.kind) a.kind = cur.kind;
-        if (km > 0 && window.RUN) window.RUN.newRecords(km, min).forEach((x) => prs.push(x));
+        if (km > 0 && window.RUN) {
+          const up = window.RUN.levelUp(km, min);
+          window.RUN.newRecords(km, min).forEach((x) => prs.push(x));
+          if (up) prs.unshift('Livello corsa ' + up.n + ' ' + up.icon + ' ' + up.name);
+        }
       }
       saveAct(a, prs);
       return true;

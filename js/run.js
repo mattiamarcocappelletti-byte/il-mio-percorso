@@ -61,6 +61,67 @@
     return out;
   }
 
+  /* ---------------- Livelli in base ai tempi ---------------- */
+  // soglie sul 5 km "equivalente" (minuti): qualsiasi distanza viene convertita con Riegel
+  const LEVELS = [
+    { t: Infinity, name: 'Si parte', icon: '🌱' },
+    { t: 40, name: 'Corridore', icon: '👟' },
+    { t: 35, name: 'Costante', icon: '🏃' },
+    { t: 32, name: 'In crescita', icon: '📈' },
+    { t: 30, name: 'Sotto i 30', icon: '🔥' },
+    { t: 27.5, name: 'Veloce', icon: '⚡' },
+    { t: 25, name: 'Sotto i 25', icon: '🚀' },
+    { t: 22.5, name: 'Agonista', icon: '🏅' },
+    { t: 20, name: 'Sotto i 20', icon: '🦅' },
+    { t: 18, name: 'Élite amatori', icon: '🏆' },
+    { t: 16, name: 'Fulmine', icon: '👑' },
+  ];
+  const eq5 = (r) => riegel(r.km, r.min, 5);
+  // forma attuale = miglior 5 km equivalente degli ultimi 60 giorni (corse da almeno 2 km)
+  function best5(list, until) {
+    const end = until ? D.parseKey(until).getTime() : Date.now();
+    let b = null;
+    list.forEach((r) => {
+      const age = end - D.parseKey(r.date).getTime();
+      if (r.km < 2 || age < 0 || age > 60 * 864e5) return;
+      const t = eq5(r);
+      if (!b || t < b.t) b = { t, r };
+    });
+    return b;
+  }
+  function levelOf(t5) {
+    let i = 0;
+    while (i + 1 < LEVELS.length && t5 != null && t5 < LEVELS[i + 1].t) i++;
+    const L = LEVELS[i], next = LEVELS[i + 1] || null;
+    return { n: i + 1, name: L.name, icon: L.icon, next, nextN: i + 2, t5 };
+  }
+  function level(list) { const b = best5(list || runs()); return levelOf(b ? b.t : null); }
+  // livello raggiunto con una nuova corsa (se sale)
+  function levelUp(km, min) {
+    if (km < 2) return null;
+    const before = level();
+    const b = best5(runs());
+    const t = riegel(km, min, 5);
+    const after = levelOf(b ? Math.min(b.t, t) : t);
+    return after.n > before.n ? after : null;
+  }
+  function levelHtml(L, big) {
+    const head = '<span class="run-lv' + (big ? ' big' : '') + '"><b>Lv ' + L.n + '</b>' + L.icon + ' ' + esc(L.name) + '</span>';
+    if (!big) return head;
+    if (!L.t5) return '<div class="run-level">' + head + '<p class="hint small">Registra una corsa di almeno 2 km per scoprire il tuo livello.</p></div>';
+    if (!L.next) return '<div class="run-level">' + head + '<p class="hint small">Livello massimo: sei un fulmine! 👑</p></div>';
+    const prev = LEVELS[L.n - 1].t;
+    const from = isFinite(prev) ? prev : Math.max(L.t5, L.next.t) + 8;
+    const pct = Math.max(0.04, Math.min(1, (from - L.t5) / (from - L.next.t)));
+    const gap = L.t5 - L.next.t;
+    return '<div class="run-level">' + head +
+      '<div class="lvl-bar"><i style="width:' + (pct * 100).toFixed(0) + '%"></i></div>' +
+      '<p class="hint small">Per il <b>Lv ' + L.nextN + ' ' + L.next.icon + '</b>: 5 km sotto <b>' + time(L.next.t) + '</b> (passo ' + pace(L.next.t / 5) + '/km). Ti mancano ' + time(gap) + ', cioè ' + Math.ceil((gap / 5) * 60) + ' s/km. Ora vali ' + time(L.t5) + ' sui 5 km.</p></div>';
+  }
+  function levelsTable(cur) {
+    return '<details class="run-levels"><summary>Tutti i livelli</summary><ul class="rec-list">' + LEVELS.map((L, i) => '<li' + (cur.n === i + 1 ? ' class="on"' : '') + '><span>Lv ' + (i + 1) + ' ' + L.icon + ' ' + esc(L.name) + '</span><b>' + (isFinite(L.t) ? '5 km < ' + time(L.t) : 'per iniziare') + '</b><small>' + (isFinite(L.t) ? pace(L.t / 5) + '/km' : '') + '</small></li>').join('') + '</ul><p class="hint small">Conta qualsiasi corsa da almeno 2 km degli ultimi 60 giorni: il tempo viene convertito in un 5 km equivalente.</p></details>';
+  }
+
   /* ---------------- Modulo: dati in più ---------------- */
   function formExtras(cur) {
     const rpe = num(cur.rpe);
@@ -85,6 +146,9 @@
     }
     const nr = newRecords(km, min);
     if (nr.length) out.push('🏆 Sarebbe un record: ' + nr.join(' · '));
+    const up = levelUp(km, min);
+    if (up) out.push('🎖️ Con questa corsa sali al Lv ' + up.n + ' ' + up.icon + ' ' + up.name + '!');
+    else if (km >= 2) { const L = level(); if (L.t5) out.push('🎖️ Livello corsa: Lv ' + L.n + ' ' + L.icon + ' ' + L.name + (L.next ? ' · per il Lv ' + L.nextN + ' serve un 5 km sotto ' + time(L.next.t) : '')); }
     const v = vdot(km, min);
     if (v) out.push('📊 Forma stimata (VDOT): ' + fmt(v, 1));
     return out.length ? '<span class="run-cmp">' + out.map(esc).join('<br>') + '</span>' : '';
@@ -146,13 +210,15 @@
     if (rec.pace) recs += recRow('Passo migliore', pace(rec.pace.min / rec.pace.km) + '/km', dshort(rec.pace.date) + ' · ' + fmt(rec.pace.km, 1) + ' km');
     const pred = cur ? DIST.concat([[42.195, 'Maratona']]).map(([d, l]) => '<div><small>' + l + '</small><b>' + time(riegel(cur.km, cur.min, d)) + '</b><span>' + pace(riegel(cur.km, cur.min, d) / d) + '/km</span></div>').join('') : '';
     const last = list[list.length - 1];
-    return '<div class="card run-panel"><h3>🏃 Progressi nella corsa</h3>' +
+    const LV = level(list);
+    return '<div class="card run-panel"><h3>🏃 Progressi nella corsa</h3>' + levelHtml(LV, true) +
       '<div class="run-kpis"><div><small>Forma (VDOT)</small><b>' + (v ? fmt(v, 1) : '–') + '</b><span>' + (v && v0 ? (v >= v0 ? '⬆️ +' : '⬇️ ') + fmt(v - v0, 1) + ' in 2 mesi' : 'dalla corsa migliore') + '</span></div>' +
       '<div><small>Corse</small><b>' + list.length + '</b><span>' + fmt(list.reduce((s, r) => s + r.km, 0), 0) + ' km in tutto</span></div>' +
       '<div><small>Ultima</small><b>' + pace(last.min / last.km) + '</b><span>' + fmt(last.km, 1) + ' km · ' + dshort(last.date) + '</span></div></div>' +
       trendLine(list) + chart(list) +
       '<h4>🏆 Record</h4><ul class="rec-list">' + recs + '</ul>' +
       (pred ? '<h4>🔮 Previsioni se corressi oggi</h4><div class="run-pred">' + pred + '</div><p class="hint small">Calcolate dalla tua corsa migliore degli ultimi 2 mesi (' + fmt(cur.km, 1) + ' km in ' + time(cur.min) + '). Per le distanze lunghe servono anche gli allenamenti lunghi.</p>' : '') +
+      '<h4>🎖️ Livelli</h4>' + levelsTable(LV) +
       '<h4>📅 Volume</h4>' + weeks(list) +
       '<p class="hint small">💡 Per misurare bene: ogni tanto fai lo stesso percorso "test" a tutta (segnalo come 🏅 Gara / test) e aggiungi il battito medio.</p></div>';
   }
@@ -163,8 +229,8 @@
     const list = runs(); if (!list.length) return null;
     const r = records(list);
     let v = 0; list.forEach((x) => { v = Math.max(v, vdot(x.km, x.min)); });
-    return { n: list.length, best5: r[5] ? time(r[5].t) : null, vdot: v };
+    return { n: list.length, best5: r[5] ? time(r[5].t) : null, vdot: v, level: level(list) };
   }
 
-  window.RUN = { KINDS, RPE, runs, formExtras, liveCompare, newRecords, panel, openPanel, summary, pace, time, vdot };
+  window.RUN = { LEVELS, level, levelUp, levelHtml, KINDS, RPE, runs, formExtras, liveCompare, newRecords, panel, openPanel, summary, pace, time, vdot };
 })();
