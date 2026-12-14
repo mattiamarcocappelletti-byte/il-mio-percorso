@@ -93,7 +93,13 @@
       (hasLast ? '<button type="button" class="btn btn-small" data-ax="set-repeat">📋 Ripeti l\'ultimo</button>' : '') + '</div>' +
       '<datalist id="exList">' + EX_NAMES.map((n) => '<option value="' + esc(n) + '">').join('') + '</datalist></div>';
   }
-  function setsMinutes() { return Math.max(10, Math.round(cur.sets.filter((x) => x.n).reduce((t, x) => t + (num(x.s) || 1), 0) * 2.5)); }
+  // minuti per serie (esecuzione + recupero): più intensità = recuperi più corti
+  const REST = [3, 2.5, 2.2];
+  function setsMinutes() { return Math.max(10, Math.round(cur.sets.filter((x) => x.n).reduce((t, x) => t + (num(x.s) || 1), 0) * REST[cur.lvl == null ? 1 : cur.lvl])); }
+  const LVL_HINT = {
+    strength: ['Recuperi lunghi (~2 min), carichi comodi: potevi fare ancora 4-5 ripetizioni', 'Recuperi di 1-1,5 min, ultime ripetizioni impegnative', 'Recuperi brevi o circuiti, serie quasi al limite: fiatone e sudore'],
+    other: ['Riesci a parlare tranquillamente', 'Riesci a parlare, ma a frasi brevi', 'Fai fatica a parlare: fiatone'],
+  };
 
   /* ---------------- Calcoli ---------------- */
   function weight() {
@@ -181,6 +187,7 @@
         '<label class="field' + (t.dist ? ' field-big' : '') + '"><span>Minuti' + (strength ? ' <small>facoltativo</small>' : '') + '</span><input type="number" inputmode="decimal" min="1" step="1" id="aMin" value="' + (cur.min || '') + '"' + (strength ? ' placeholder="auto"' : ' required') + '></label>' +
         '<label class="field' + (t.dist ? ' fg-full' : '') + '"><span>Ora</span><input type="time" id="aTime" value="' + (cur.time || nowTime()) + '"></label></div>' +
         '<span class="field-label">Intensità</span><div class="seg" id="aLvl">' + LEVELS.map((l, i) => '<button type="button" data-ax="lvl" data-v="' + i + '" aria-checked="' + (cur.lvl === i) + '">' + l + '</button>').join('') + '</div>' +
+        '<p class="hint small lvl-hint" id="aLvlHint"></p>' +
         '<div class="act-est" id="aEst"></div>' +
         (canReplace ? '<label class="r-repeat"><input type="checkbox" id="aReplace"' + (cur.replace ? ' checked' : '') + '> Al posto dell\'allenamento di oggi (' + esc(plan.title) + '): la giornata conta come allenata</label>' : '') +
         '<button class="btn btn-accent btn-block" type="submit">✓ Salva attività</button></form>' +
@@ -273,6 +280,7 @@
 
   function updateEstimate() {
     const el = $('#aEst'); if (!el) return;
+    const hint = $('#aLvlHint'); if (hint) hint.textContent = LEVELS[cur.lvl] + ': ' + LVL_HINT[STRENGTH.includes(cur.type) ? 'strength' : 'other'][cur.lvl];
     let min = num($('#aMin') && $('#aMin').value);
     const km = num($('#aKm') && $('#aKm').value);
     const auto = !min && cur.sets && cur.sets.some((x) => x.n);
@@ -281,7 +289,7 @@
     const pace = cur.type === 'corsa' && min && km ? (() => { const p = min / km; return Math.floor(p) + ':' + String(Math.round((p % 1) * 60)).padStart(2, '0') + ' min/km'; })() : '';
     const vol = cur.sets ? cur.sets.reduce((t, x) => t + (num(x.s) || 1) * num(x.r) * num(x.kg), 0) : 0;
     el.innerHTML = k ? '🔥 ≈ <b>' + fmt(k) + ' kcal</b>' + (pace ? ' · passo ' + pace : '') + (vol ? ' · ' + fmt(vol) + ' kg sollevati' : '') +
-      '<small>' + (auto ? 'circa ' + min + ' min stimati dalle serie · ' : '') + 'stima con il tuo peso (' + fmt(weight(), 1) + ' kg)</small>'
+      '<small>' + (auto ? 'circa ' + min + ' min stimati da serie e recuperi (' + LEVELS[cur.lvl].toLowerCase() + ') · ' : '') + 'stima con il tuo peso (' + fmt(weight(), 1) + ' kg)</small>'
       : '<small>' + (cur.sets ? 'Aggiungi gli esercizi o scrivi i minuti' : 'Scrivi i minuti per la stima delle calorie') + '</small>';
   }
 

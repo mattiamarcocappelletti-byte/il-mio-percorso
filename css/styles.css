@@ -797,3 +797,9 @@ button.grade { border: 0; cursor: pointer; font: inherit; }
 .share-prev img { display: block; max-width: 100%; max-height: 46vh; border-radius: 12px; box-shadow: var(--shadow); }
 .share-prev img:not([src]) { visibility: hidden; }
 .btn[disabled] { opacity: .55; }
+
+/* iOS: il campo ora/data non deve allargare la griglia */
+input[type='time'], input[type='date'] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; display: block; }
+input[type='time']::-webkit-date-and-time-value, input[type='date']::-webkit-date-and-time-value { text-align: center; }
+.form-grid > .field { min-width: 0; }
+.lvl-hint { margin: -4px 2px 0; }
