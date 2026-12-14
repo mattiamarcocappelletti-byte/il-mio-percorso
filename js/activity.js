@@ -322,6 +322,7 @@
     if (!b) return false;
     const a = b.dataset.ax;
     if (a === 'open') { open('log'); return true; }
+    if (a === 'sug' && !document.querySelector('#actSheet')) { open('sug'); return true; }
     if (a === 'steps') { open('log'); setTimeout(() => { const i = $('#stepIn'); if (i) i.focus(); }, 300); return true; }
     if (a === 'step-add') { const d = A().getDay(A().viewKey()); setSteps((d.steps || 0) + Number(b.dataset.n)); A().refreshToday(); return true; }
     if (a === 'del') {

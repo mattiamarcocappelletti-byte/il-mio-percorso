@@ -109,6 +109,47 @@
     ] },
   };
 
+  // Consigli di esecuzione per ogni esercizio del programma (recupero e variante facile)
+  const EX_TIPS = {
+    'Piegamenti': 'Corpo dritto come una tavola, petto quasi a terra · più facile: sulle ginocchia · recupero 60"',
+    'Pike push-up': 'Sedere in alto a V, porta la testa verso il pavimento: lavora le spalle · recupero 60"',
+    'Dip alla sedia': 'Mani sul bordo, gomiti indietro e non aperti, scendi a 90° · recupero 60"',
+    'Plank': 'Gomiti sotto le spalle, addome e glutei stretti, non far cadere il bacino · recupero 30"',
+    'Dead bug': 'Schiena bassa incollata a terra, braccio e gamba opposti scendono lenti · recupero 30"',
+    'Mountain climber': 'Posizione da piegamento, ginocchia al petto alternate e veloci · recupero 45"',
+    'Squat': 'Piedi larghi come le spalle, sedere indietro, talloni a terra, ginocchia in linea con le punte · recupero 90"',
+    'Affondi alternati': 'Passo lungo, ginocchio dietro sfiora il pavimento, busto dritto · recupero 60"',
+    'Ponte glutei': 'Spingi coi talloni, stringi i glutei in alto per 1 secondo · recupero 45"',
+    'Stacco rumeno': 'Ginocchia appena piegate, porta il sedere indietro con la schiena dritta (zaino o manubri) · recupero 90"',
+    'Calf raise': 'Su un gradino, sali piano sulle punte e scendi lento sotto il livello · recupero 30"',
+    'Wall sit': 'Schiena al muro, cosce parallele al pavimento, respira · recupero 45"',
+    'Rematore con manubri/zaino': 'Busto inclinato e schiena dritta, tira verso l\'ombelico stringendo le scapole · recupero 75"',
+    'Rematore inverso al tavolo': 'Sotto un tavolo robusto, corpo dritto, tira il petto verso il bordo · recupero 75"',
+    'Superman': 'A pancia in giù, solleva braccia e gambe insieme e tieni 2 secondi · recupero 45"',
+    'Curl bicipiti': 'Gomiti fermi ai fianchi, sali e scendi lento (bottiglie o zaino) · recupero 45"',
+    'Plank laterale': 'Gomito sotto la spalla, corpo in linea, bacino alto · più facile: ginocchia a terra',
+    'Hollow hold': 'Schiena bassa a terra, braccia e gambe tese sollevate a banana · più facile: ginocchia piegate',
+    'Riscaldamento: camminata veloce': 'Passo svelto e braccia che si muovono: scalda le articolazioni',
+    'Riscaldamento: corsa lenta': 'Ritmo molto facile, devi riuscire a parlare',
+    'Corsa facile': 'Ritmo da conversazione (zona 2): se hai il fiatone rallenta',
+    'Corsa lunga': 'Parti piano e resta facile fino alla fine: conta il tempo, non la velocità',
+    'Ripetuta 1': 'Veloce = 8 su 10 di sforzo, lento = corsetta o camminata per recuperare',
+    'Defaticamento': 'Corsa lentissima o camminata per far scendere il cuore',
+    'Stretching': 'Polpacci, cosce, glutei e schiena: 30" per posizione senza molleggiare',
+    'Camminata': 'All\'aperto se puoi: passo tranquillo, anche dopo pranzo',
+    'Mobilità articolare': 'Cerchi con collo, spalle, anche, caviglie: 10 per lato',
+    'Stretching / foam roller': 'Rilassa le gambe dopo la settimana: 30-60" per zona',
+  };
+  const WARM = {
+    forza: { pre: { name: 'Riscaldamento', sets: '5\'', tip: 'Jumping jack, cerchi con le braccia, 10 squat lenti e 10 piegamenti facili' },
+      post: { name: 'Stretching finale', sets: '5\'', tip: 'Petto, spalle, cosce e schiena: 30" per posizione, respira lento' } },
+  };
+  Object.keys(PLANS).forEach((k) => {
+    const p = PLANS[k];
+    p.exercises.forEach((e) => { e.tip = EX_TIPS[e.name] || (/^Ripetuta/.test(e.name) ? EX_TIPS['Ripetuta 1'] : ''); });
+    if (WARM[p.type]) { p.warm = WARM[p.type].pre; p.cool = WARM[p.type].post; }
+  });
+
   const EVENT_TYPES = {
     gara: { emoji: '🏅', label: 'Gara' },
     extra: { emoji: '💪', label: 'Allenamento extra' },

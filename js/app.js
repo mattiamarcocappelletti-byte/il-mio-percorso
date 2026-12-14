@@ -185,9 +185,24 @@
     head.style.setProperty('--c', color);
     const repAct = day.workoutReplaced && (day.acts || []).find((a) => a.id === day.workoutReplaced);
     head.innerHTML = '<div><h3>' + esc(plan.title) + '</h3><p>' + (repAct ? '✓ Sostituito da ' + esc(repAct.name || (window.ACT ? window.ACT.TYPES[repAct.type].name : '')) + ' · ' + repAct.min + ' min' : esc(plan.subtitle)) + '</p></div><span class="badge" id="exBadge"></span>';
-    $('#exerciseList').innerHTML = plan.exercises.map((e, i) => taskHtml({
-      kind: 'ex', id: String(i), cat: plan.type, done: !!day.exercises[i], title: esc(e.name), sets: esc(e.sets),
-    })).join('');
+    const wu = day.wu || {};
+    const planHtml = (plan.warm ? taskHtml({ kind: 'wu', id: 'pre', cat: plan.type, done: !!wu.pre, title: '🔥 ' + esc(plan.warm.name), sets: esc(plan.warm.sets), detail: esc(plan.warm.tip) }) : '') +
+      plan.exercises.map((e, i) => taskHtml({
+        kind: 'ex', id: String(i), cat: plan.type, done: !!day.exercises[i], title: esc(e.name), sets: esc(e.sets), detail: e.tip ? esc(e.tip) : '',
+      })).join('') +
+      (plan.cool ? taskHtml({ kind: 'wu', id: 'post', cat: plan.type, done: !!wu.post, title: '🧘 ' + esc(plan.cool.name), sets: esc(plan.cool.sets), detail: esc(plan.cool.tip) }) : '');
+    const actName = (a) => a.name || (window.ACT && window.ACT.TYPES[a.type] ? window.ACT.TYPES[a.type].name : 'Attività');
+    const actIcon = (a) => (window.ACT && window.ACT.TYPES[a.type] ? window.ACT.TYPES[a.type].icon : '🏃');
+    // righe spuntabili per un'attività registrata: una per esercizio (pesi) o una per l'attività
+    const actRows = (a) => (a.sets && a.sets.length
+      ? a.sets.map((x, i) => taskHtml({ kind: 'aex', id: a.id + ':' + i, cat: plan.type === 'riposo' ? 'forza' : plan.type, done: !x.off, title: esc(x.n), sets: (x.s || 1) + '×' + (x.r || 0) + (x.kg ? ' · ' + String(x.kg).replace('.', ',') + ' kg' : ''), detail: i === 0 ? actIcon(a) + ' ' + esc(actName(a)) + (a.time ? ' · ' + esc(a.time) : '') : '' })).join('')
+      : taskHtml({ kind: 'act', id: a.id, cat: plan.type === 'riposo' ? 'corsa' : plan.type, done: !a.off, title: actIcon(a) + ' ' + esc(actName(a)), sets: (a.km ? String(a.km).replace('.', ',') + ' km · ' : '') + a.min + '\'', detail: (a.time ? esc(a.time) + ' · ' : '') + '≈ ' + a.kcal + ' kcal' }));
+    const extras = (day.acts || []).filter((a) => a.id !== day.workoutReplaced);
+    $('#exerciseList').innerHTML = (repAct
+      ? actRows(repAct) + '<li><details class="plan-fold"><summary>Allenamento previsto: ' + esc(plan.title) + ' <small>(non serve oggi)</small></summary><ul class="task-list">' + planHtml + '</ul></details></li>'
+      : planHtml) +
+      (extras.length ? '<li class="ex-sub">In più oggi</li>' + extras.map(actRows).join('') : '') +
+      '<li class="ex-more"><button class="btn btn-small" data-ax="sug">💡 Altri allenamenti consigliati</button><button class="btn btn-small" data-ax="open">＋ Attività</button></li>';
 
     // Corsa
     $('#runBox').hidden = !plan.run;
@@ -322,6 +337,15 @@
     if (kind === 'meal') { now = day.meals[id] = !day.meals[id]; if (window.MEALS) window.MEALS.onMealToggle(day, id, now); }
     else if (kind === 'rule') now = day.rules[id] = !day.rules[id];
     else if (kind === 'ex') now = day.exercises[id] = !day.exercises[id];
+    else if (kind === 'wu') { day.wu = day.wu || {}; now = day.wu[id] = !day.wu[id]; }
+    else if (kind === 'aex' || kind === 'act') {
+      const [aid, si] = id.split(':');
+      const a = (day.acts || []).find((x) => x.id === aid); if (!a) return;
+      const t = kind === 'aex' ? a.sets[Number(si)] : a;
+      if (!t) return;
+      if (t.off) delete t.off; else t.off = true;
+      now = !t.off;
+    }
     saveDay(day);
 
     btn.classList.toggle('done', now);

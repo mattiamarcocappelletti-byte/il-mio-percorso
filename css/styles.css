@@ -803,3 +803,12 @@ input[type='time'], input[type='date'] { -webkit-appearance: none; appearance: n
 input[type='time']::-webkit-date-and-time-value, input[type='date']::-webkit-date-and-time-value { text-align: center; }
 .form-grid > .field { min-width: 0; }
 .lvl-hint { margin: -4px 2px 0; }
+
+/* Allenamento: consigli, attività registrate e piano sostituito */
+.plan-fold { background: var(--surface-2); border-radius: 16px; padding: 10px 12px; }
+.plan-fold summary { cursor: pointer; font-weight: 700; color: var(--muted); }
+.plan-fold summary small { font-weight: 500; }
+.plan-fold .task-list { margin-top: 10px; display: grid; gap: 8px; list-style: none; padding: 0; }
+.ex-sub { font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 6px 4px -2px; }
+.ex-more { display: flex; gap: 8px; flex-wrap: wrap; }
+.ex-more .btn { flex: 1 1 auto; }
