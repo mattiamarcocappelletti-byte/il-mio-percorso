@@ -999,3 +999,9 @@ body.kb-open .sheet-panel { max-height: calc(var(--vvh, 100dvh) - 10px); padding
 .um-tog { display: inline-flex; background: var(--surface-2); border-radius: 12px; padding: 3px; gap: 3px; }
 .um-tog button { border: 0; background: transparent; padding: 7px 12px; border-radius: 9px; font: inherit; font-weight: 700; color: var(--muted); font-size: .85rem; }
 .um-tog button.on { background: var(--bg); color: var(--text); box-shadow: 0 1px 4px rgba(40, 20, 80, .15); }
+
+/* v2.8.7 — passi oltre l'obiettivo */
+.mv-num small { white-space: nowrap; }
+.mv-num b.goal { color: #5fae1e; background: linear-gradient(90deg, #6cc420, #9bd92a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 6px rgba(160, 230, 60, .45)); }
+.mv-over { margin: -4px 0 0; font-size: .85rem; font-weight: 700; color: #4f9a14; }
+.mv-over b { color: inherit; }

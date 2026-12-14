@@ -4,7 +4,8 @@
   const $ = (s, el = document) => el.querySelector(s);
   const A = () => window.APP;
   const D = window.APP_DATA;
-  const fmt = (n, d = 0) => Number(n || 0).toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
+  // separatore delle migliaia anche a 4 cifre (6.000, non 6000)
+  const fmt = (n, d = 0) => Number(n || 0).toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/^(-?\d)(\d{3})(?=,|$)/, '$1.$2');
   const num = (v) => parseFloat(String(v == null ? '' : v).replace(',', '.')) || 0;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -148,9 +149,10 @@
     const b = burned(day);
     const pct = Math.min(100, (steps / goal) * 100);
     el.innerHTML =
-      '<div class="mv-steps"><button class="mv-num" data-ax="steps"><span>👣</span><b>' + fmt(steps) + '</b><small>/ ' + fmt(goal) + ' passi</small></button>' +
+      '<div class="mv-steps"><button class="mv-num" data-ax="steps"><span>👣</span><b' + (steps >= goal ? ' class="goal"' : '') + '>' + fmt(steps) + '</b><small>/ ' + fmt(goal) + ' passi</small></button>' +
       '<div class="mv-quick"><button class="qchip" data-ax="step-add" data-n="1000">+1.000</button><button class="qchip" data-ax="step-add" data-n="5000">+5.000</button></div></div>' +
       '<div class="mv-bar' + (steps >= goal ? ' done' : '') + '"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+      (steps >= goal ? '<p class="mv-over">🎯 Obiettivo superato' + (steps > goal ? ' di <b>+' + fmt(steps - goal) + '</b> passi' : '') + '</p>' : '') +
       ((day.acts || []).length ? '<ul class="mv-acts">' + day.acts.map((x) => {
         const t = TYPES[x.type] || TYPES.altro;
         return '<li style="--c:' + t.color + '"><span class="mv-ico">' + t.icon + '</span><span class="mv-body"><strong>' + esc(x.name || t.name) + '</strong><small>' + (x.sets ? esc(setsSummary(x)) : fmt(x.min) + ' min' + (x.km ? ' · ' + fmt(x.km, 1) + ' km' : '')) + (x.replace ? ' · al posto dell\'allenamento' : '') + '</small></span><b>' + fmt(x.kcal) + ' kcal</b><button class="x" data-ax="del" data-id="' + esc(x.id) + '" aria-label="Elimina">×</button></li>';
