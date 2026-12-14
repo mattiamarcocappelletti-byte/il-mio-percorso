@@ -119,15 +119,26 @@
   const stepGoal = () => Number(A().settings().stepGoal) || 8000;
   const stepKcal = (steps) => Math.round(steps * 0.0005 * weight());
   const stepKm = (steps) => steps * 0.00075;
+  // Passi che Salute/l'orologio contano già dentro corse e camminate registrate:
+  // li tolgo dal conto dei passi per non contare due volte le stesse calorie
+  function actSteps(day) {
+    return Math.round((day && day.acts || []).reduce((a, x) => {
+      if (x.type === 'corsa') return a + (x.min > 0 ? x.min * 160 : (x.km || 0) * 1000 / 1.05);
+      if (x.type === 'camminata') return a + (x.km > 0 ? x.km * 1000 / 0.75 : (x.min || 0) * 100);
+      return a;
+    }, 0));
+  }
 
   // Calorie bruciate in più e quota restituita al budget (metà, per non annullare il deficit)
   function burned(day) {
     if (!day) return { acts: 0, steps: 0, total: 0, bonus: 0 };
     const acts = (day.acts || []).reduce((a, x) => a + (x.kcal || 0), 0);
     const extraActs = (day.acts || []).filter((x) => !x.replace).reduce((a, x) => a + (x.kcal || 0), 0);
-    const steps = stepKcal(day.steps || 0);
-    const overSteps = stepKcal(Math.max(0, (day.steps || 0) - stepGoal()));
-    return { acts, steps, total: acts + steps, bonus: Math.round((extraActs + overSteps) * 0.5) };
+    const inActs = Math.min(day.steps || 0, actSteps(day));
+    const free = Math.max(0, (day.steps || 0) - inActs);
+    const steps = stepKcal(free);
+    const overSteps = stepKcal(Math.max(0, free - stepGoal()));
+    return { acts, steps, total: acts + steps, bonus: Math.round((extraActs + overSteps) * 0.5), inActs, free };
   }
 
   /* ---------------- Card "Movimento" in Oggi ---------------- */
@@ -145,6 +156,7 @@
         return '<li style="--c:' + t.color + '"><span class="mv-ico">' + t.icon + '</span><span class="mv-body"><strong>' + esc(x.name || t.name) + '</strong><small>' + (x.sets ? esc(setsSummary(x)) : fmt(x.min) + ' min' + (x.km ? ' · ' + fmt(x.km, 1) + ' km' : '')) + (x.replace ? ' · al posto dell\'allenamento' : '') + '</small></span><b>' + fmt(x.kcal) + ' kcal</b><button class="x" data-ax="del" data-id="' + esc(x.id) + '" aria-label="Elimina">×</button></li>';
       }).join('') + '</ul>' : '') +
       (b.total ? '<p class="mv-burn">🔥 Bruciate con il movimento ≈ <b>' + fmt(b.total) + ' kcal</b>' + (b.bonus ? ' · +' + fmt(b.bonus) + ' kcal nel conto' : '') + '</p>' : '') +
+      (b.inActs >= 200 ? '<p class="hint small">👣 Dei ' + fmt(steps) + ' passi, ≈ ' + fmt(b.inActs) + ' sono della corsa/camminata registrata: li conto una volta sola (restano ' + fmt(b.free) + ' passi ≈ ' + fmt(b.steps) + ' kcal).</p>' : '') +
       '<button class="btn btn-block" data-ax="open">➕ Ho fatto altro</button>';
   }
 
@@ -237,7 +249,7 @@
 
   function stepsBox(day) {
     return '<h4>👣 Passi di oggi</h4><form class="scan-manual" id="stepForm"><input type="number" inputmode="numeric" min="0" step="1" id="stepIn" value="' + (day.steps || '') + '" placeholder="Passi da Salute o dall\'orologio" aria-label="Passi"><button class="btn" type="submit">Salva</button></form>' +
-      '<p class="hint small">Li trovi nell\'app Salute dell\'iPhone. Obiettivo: ' + fmt(stepGoal()) + ' passi (lo cambi in Impostazioni).</p>';
+      '<p class="hint small">Scrivi il totale dell\'app Salute (o di Strava/orologio), corsa compresa: i passi della corsa li tolgo io, così le calorie non contano due volte. Obiettivo: ' + fmt(stepGoal()) + ' passi (lo cambi in Impostazioni).</p>';
   }
 
   function history() {
