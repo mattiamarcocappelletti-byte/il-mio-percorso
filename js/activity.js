@@ -286,6 +286,7 @@
   }
 
   function saveAct(a, prs) {
+    if (prs && prs.length) a.prs = prs.length;
     const day = A().getDay(A().viewKey());
     day.acts = day.acts || [];
     a.id = Date.now().toString(36);

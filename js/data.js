@@ -126,6 +126,7 @@
     workouts: 'allenamenti',
     km: 'km corsi',
     acts: 'attività extra',
+    points: 'punti',
     steps: 'passi',
   };
 
@@ -197,8 +198,10 @@
     { v: 1, e: '😫', t: 'Dura' }, { v: 2, e: '😕', t: 'Così così' }, { v: 3, e: '😐', t: 'Normale' },
     { v: 4, e: '🙂', t: 'Bene' }, { v: 5, e: '🤩', t: 'Alla grande' },
   ];
-  function gradeFor(pct) {
-    const v = Math.max(4, Math.min(10, Math.round(pct / 5) / 2));
+  function gradeFor(pct) { return gradeFromScore(pct / 10, pct >= 100); }
+  function gradeFromScore(score, lode) {
+    const v = Math.max(4, Math.min(10, Math.round(score * 2) / 2));
+    const pct = lode || (v >= 10 && score >= 10) ? 100 : v * 10 - 1;
     const label = pct >= 100 ? 'Lode 🏆' : v >= 9 ? 'Ottimo' : v >= 8 ? 'Distinto' : v >= 7 ? 'Buono' : v >= 6 ? 'Sufficiente' : 'Si recupera 💪';
     const short = pct >= 100 ? 'lode' : v >= 9 ? 'ottimo' : v >= 8 ? 'distinto' : v >= 7 ? 'buono' : v >= 6 ? 'suff.' : 'dai!';
     const txt = (Math.floor(v) + (v % 1 ? '½' : ''));
@@ -272,7 +275,7 @@
 
   root.APP_DATA = {
     MANTRAS, CHEERS, WATER_CHEERS, DEFAULT_SETTINGS, PLANS, EVENT_TYPES, METRICS, DEFAULT_REWARDS,
-    MOODS, gradeFor, pad, dateKey, parseKey, mantraFor, planFor, timeToMin, minToTime, emptyDay, dayStats,
+    MOODS, gradeFor, gradeFromScore, pad, dateKey, parseKey, mantraFor, planFor, timeToMin, minToTime, emptyDay, dayStats,
     reminderList, checkReminders,
   };
 })(typeof self !== 'undefined' ? self : window);

@@ -41,6 +41,7 @@
     state.rstate = Object.assign({ redeemed: {}, seen: null }, await DB.getKV('rstate', {}));
     if (window.BODY) await window.BODY.load();
     if (window.MEALS) await window.MEALS.load();
+    lastLevel = await DB.getKV('level', 0);
   }
   const saveEvents = () => DB.setKV('events', state.events);
   const saveRewards = () => DB.setKV('rewards', state.rewards);
@@ -52,7 +53,7 @@
     return Object.assign(def, saved, { notify: Object.assign(def.notify, saved.notify || {}) });
   }
 
-  function saveSettings() { return DB.setKV('settings', state.settings); }
+  function saveSettings() { dataVer++; return DB.setKV('settings', state.settings); }
 
   function getDay(key) {
     const d = state.days.get(key) || D.emptyDay(key);
@@ -62,10 +63,23 @@
   }
 
   function saveDay(day) {
+    dataVer++;
     state.days.set(day.date, day);
     return DB.put('days', day);
   }
 
+  let dataVer = 0;
+  const memo = new Map();
+  function memoize(k, fn) { const key = dataVer + '|' + k; if (!memo.has(key)) { if (memo.size > 4000) memo.clear(); memo.set(key, fn()); } return memo.get(key); }
+  // serie di giorni validi che termina in quella data
+  function streakAt(key) {
+    return memoize('streak' + key, () => {
+      const s = statsFor(D.parseKey(key));
+      if (!s.valid) return 0;
+      const prev = D.parseKey(key); prev.setDate(prev.getDate() - 1);
+      return 1 + (state.days.has(D.dateKey(prev)) ? streakAt(D.dateKey(prev)) : 0);
+    });
+  }
   function statsFor(date) { state.settings.waterGoalNow = currentWaterGoal(); return D.dayStats(state.days.get(D.dateKey(date)), state.settings, date); }
 
   /* ---------------- Serie ---------------- */
@@ -103,14 +117,25 @@
       if (st.km > 0) { km += st.km; runs++; }
       acts += st.acts; steps += st.steps;
     });
-    return Object.assign(s, { workouts, km, runs, acts, steps, streak: s.best });
+    const points = window.SCORE ? window.SCORE.totalPoints() : 0;
+    return Object.assign(s, { workouts, km, runs, acts, steps, points, streak: s.best });
   }
 
   /* ---------------- Header ---------------- */
+  let lastLevel = 0;
   function renderHeader() {
     $('#topbarDate').textContent = fmtLong.format(new Date());
     const s = computeStreaks();
     $('#streakCount').textContent = s.current;
+    if (window.SCORE) {
+      const L = window.SCORE.level(window.SCORE.totalPoints());
+      $('#ptsCount').textContent = L.points.toLocaleString('it-IT');
+      $('#lvlIcon').textContent = L.icon;
+      if (lastLevel && L.n > lastLevel) {
+        setTimeout(() => { confetti(); Sound.reward(); toast(L.icon + ' Livello ' + L.n + ': ' + L.name + '! Continua così 🚀', 'var(--accent)', 3800); }, 600);
+      }
+      if (lastLevel !== L.n) { lastLevel = L.n; DB.setKV('level', L.n); }
+    }
     return s;
   }
 
@@ -321,8 +346,8 @@
   function renderGrade(s) {
     const el = $('#grade'); if (!el) return;
     if (s.cheat && s.pct < 80) { el.innerHTML = '<b>🍕</b><small>sgarro</small>'; el.dataset.v = ''; return; }
-    const g = s.grade;
-    el.innerHTML = g ? '<small>voto</small><b>' + g.txt + '</b><small>' + g.short + '</small>' : '<small>voto</small><b>–</b>';
+    const g = window.SCORE ? window.SCORE.dayGrade(D.dateKey(state.viewDate)) : s.grade;
+    el.innerHTML = g ? '<small>' + (g.live ? 'in corso' : 'voto') + '</small><b>' + g.txt + '</b><small>' + g.short + '</small>' : '<small>voto</small><b>–</b>';
     el.dataset.v = g ? (g.v >= 9 ? 'top' : g.v >= 6 ? 'ok' : 'low') : '';
     const prev = el.dataset.last;
     el.dataset.last = g ? g.txt : '';
@@ -521,7 +546,7 @@
     const cheatSt = cheatR ? rewardStatus(cheatR, metrics()) : null;
     const types = Object.keys(D.EVENT_TYPES).filter((k) => k !== 'sgarro');
     const status = future ? 'Giorno futuro · puoi programmare eventi'
-      : s.touched ? s.pct + '% · voto ' + s.grade.txt + (s.pct >= 100 ? ' · perfetto ✨' : s.pct >= 80 ? ' · valido ✅' : '') + (s.mood ? ' · ' + D.MOODS[s.mood - 1].e : '') : 'Nessun dato';
+      : s.touched ? s.pct + '% · voto ' + (window.SCORE ? window.SCORE.dayGrade(key).txt : s.grade.txt) + (window.SCORE ? ' · ⭐ ' + window.SCORE.dayPoints(key).total + ' punti' : '') + (s.pct >= 100 ? ' · perfetto ✨' : s.pct >= 80 ? ' · valido ✅' : '') + (s.mood ? ' · ' + D.MOODS[s.mood - 1].e : '') : 'Nessun dato';
 
     let cheatHtml = '';
     if (s.cheat) cheatHtml = '<div class="cheat-box on"><span>🍕 <strong>Sgarro day</strong> attivo: la serie è salva.</span><button class="btn btn-small" data-act="uncheat">Annulla</button></div>';
@@ -753,9 +778,18 @@
       stat(s.valid, '', 'Giorni validi (≥80%)') +
       stat(workouts, '', 'Allenamenti totali 💪') +
       stat(kmStr, 'km', 'Km totali · ' + runs + ' cors' + (runs === 1 ? 'a' : 'e') + ' 🏃') +
-      stat(D.gradeFor(last7 / 7).txt, '', 'Voto medio 7 giorni · ' + Math.round(last7 / 7) + '%');
+      stat(avgGrade(), '', 'Voto medio 7 giorni · ' + Math.round(last7 / 7) + '%') +
+      (window.SCORE ? (() => { const L = window.SCORE.level(s.points); const wk = window.SCORE.weekPoints(0), best = window.SCORE.bestWeek();
+        return '<button class="card stat feature pts-feature" data-open-score><div><div class="stat-value">' + L.icon + ' ' + L.n + '</div><div class="stat-label">' + esc(L.name) + ' · ' + s.points.toLocaleString('it-IT') + ' punti</div><div class="lvl-bar"><i style="width:' + (L.pct * 100).toFixed(1) + '%"></i></div></div>' +
+          '<div><div class="stat-value">' + wk.toLocaleString('it-IT') + '</div><div class="stat-label">Punti settimana · record ' + Math.max(best, wk).toLocaleString('it-IT') + '</div></div></button>'; })() : '');
     renderChart14();
     renderWeights();
+  }
+  function avgGrade() {
+    if (!window.SCORE) return '–';
+    let t = 0, n = 0;
+    for (let i = 0; i < 7; i++) { const d = today(); d.setDate(d.getDate() - i); const g = window.SCORE.dayGrade(D.dateKey(d)); if (g) { t += g.v; n++; } }
+    return n ? D.gradeFromScore(t / n).txt : '–';
   }
   function stat(v, unit, label) {
     return '<div class="card stat"><div class="stat-value">' + v + (unit ? ' <small>' + unit + '</small>' : '') + '</div><div class="stat-label">' + label + '</div></div>';
@@ -1200,6 +1234,7 @@
   }
 
   function renderAll() {
+    dataVer++;
     renderHeader();
     showTab(state.tab);
   }
@@ -1245,6 +1280,9 @@
     $('#sheet').addEventListener('change', onSheetInput);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
     $('#view-progressi').addEventListener('click', (e) => { const b = e.target.closest('[data-reward-act]'); if (b) onRewardAction(b); });
+    $('#ptsPill').addEventListener('click', () => window.SCORE && window.SCORE.open());
+    $('#grade').addEventListener('click', () => window.SCORE && window.SCORE.open('voto'));
+    $('#stats').addEventListener('click', (e) => { if (e.target.closest('[data-open-score]') && window.SCORE) window.SCORE.open(); });
     $('#tipCard').addEventListener('click', (e) => { if (e.target.closest('#tipMore')) onTipMore(); });
     $('#nextReward').addEventListener('click', (e) => { const g = e.currentTarget.dataset.go; if (g) showTab(g); });
     if (window.BODY) window.BODY.bind();
@@ -1384,6 +1422,9 @@
       playCheck: (cat) => { haptic(); Sound.check(cat || 'diet'); },
       peekDay: (key) => state.days.get(key) || null,
       allDays: () => Array.from(state.days.values()),
+      stats: (key) => memoize('st' + key, () => statsFor(D.parseKey(key))),
+      streakAt,
+      memo: memoize,
       celebrate: (msg, big) => {
         haptic(); renderAll();
         if (big) { confetti(); Sound.reward(); } else Sound.check('forza');

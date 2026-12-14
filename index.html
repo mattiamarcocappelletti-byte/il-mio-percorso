@@ -25,8 +25,11 @@
         <div class="brand">Il mio percorso</div>
         <div class="topbar-date" id="topbarDate"></div>
       </div>
-      <div class="streak-pill" id="streakPill" title="Giorni consecutivi (≥80%)">
-        <span class="flame">🔥</span><span id="streakCount">0</span>
+      <div class="pills">
+        <button class="pts-pill" id="ptsPill" aria-label="Punti e livello"><span id="lvlIcon">🌱</span><b id="ptsCount">0</b></button>
+        <div class="streak-pill" id="streakPill" title="Giorni consecutivi (≥80%)">
+          <span class="flame">🔥</span><span id="streakCount">0</span>
+        </div>
       </div>
     </div>
   </header>
@@ -47,7 +50,7 @@
           </svg>
           <div class="ring-label"><span id="ringPct">0</span><small>%</small></div>
         </div>
-        <div class="grade" id="grade" aria-live="polite"></div>
+        <button class="grade" id="grade" aria-live="polite" aria-label="Voto della giornata: dettagli"></button>
         <div class="hero-text">
           <div class="eyebrow">Mantra del giorno</div>
           <p class="mantra" id="mantra"></p>
@@ -269,6 +272,7 @@
   <script src="js/tips.js"></script>
   <script src="js/workouts.js"></script>
   <script src="js/activity.js"></script>
+  <script src="js/score.js"></script>
   <script src="js/onboarding.js"></script>
   <script src="js/app.js"></script>
 </body>
