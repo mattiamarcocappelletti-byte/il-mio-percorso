@@ -131,11 +131,12 @@
     // Pasti + regole
     const mealsHtml = st.meals.map((m) => {
       const pl = window.MEALS && window.MEALS.plan(m, day);
+      const rep = window.MEALS && window.MEALS.replacedInfo(day, m.id);
       return taskHtml({
         kind: 'meal', id: m.id, cat: 'diet', done: !!day.meals[m.id],
         title: esc(m.icon + ' ' + m.name), time: esc(m.time),
-        detail: pl ? esc(window.MEALS.summaryLine(pl.items)) : esc(m.detail),
-        kcal: pl ? Math.round(pl.totals.kcal) : null,
+        detail: rep ? esc(rep.line) : pl ? esc(window.MEALS.summaryLine(pl.items)) : esc(m.detail),
+        kcal: rep ? rep.kcal || null : pl ? Math.round(pl.totals.kcal) : null,
         portions: !!pl, mealId: m.id,
       });
     }).join('');
@@ -1113,6 +1114,7 @@
     state.tab = tab;
     $$('.view').forEach((v) => { v.hidden = v.dataset.view !== tab; });
     $$('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    document.body.classList.toggle('fab-on', tab === 'oggi');
     if (tab === 'oggi') { lastPct = null; renderToday(); }
     if (tab === 'calendario') renderCalendar();
     if (tab === 'progressi') renderProgress();
@@ -1287,6 +1289,7 @@
       viewKey: () => D.dateKey(state.viewDate),
       isTodayView: () => isToday(state.viewDate),
       enableNotifications,
+      playCheck: () => { haptic(); Sound.check('diet'); },
       addWeight: async (date, kg) => {
         const entry = { date, kg: Math.round(kg * 10) / 10 };
         await DB.put('weights', entry);

@@ -601,3 +601,33 @@ input[type='search'] { min-height: var(--tap); width: 100%; padding: 8px 14px; b
 .tip-card.swap .tip-title, .tip-card.swap .tip-text { animation: fadeIn .35s ease; }
 .tip-card.flash { animation: tipGlow 1.4s ease; }
 @keyframes tipGlow { 0% { box-shadow: 0 0 0 0 rgba(200, 245, 60, .9); } 100% { box-shadow: 0 0 0 14px rgba(200, 245, 60, 0); } }
+
+/* ---------- Pulsante scansiona, stima, pasto sostituito ---------- */
+.fab {
+  position: fixed; z-index: 25; right: max(16px, calc(50vw - 320px + 16px)); bottom: calc(var(--nav-h) + var(--safe-b) + 14px);
+  display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 18px 0 14px; border: 0; border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: .95rem;
+  box-shadow: 0 8px 24px rgba(42, 19, 66, .35), 0 0 0 3px rgba(42, 19, 66, .08);
+  transition: transform .15s;
+}
+.fab svg { width: 24px; height: 24px; }
+.fab:active { transform: scale(.94); }
+#view-oggi { padding-bottom: 76px; }
+.kc-actions.kc-3 { grid-template-columns: repeat(3, 1fr); }
+.kx-name { flex: 1; min-width: 0; min-height: var(--tap); padding: 6px 0; border: 0; background: none; text-align: left; font: inherit; color: inherit; }
+.kx-name small { display: inline; }
+.est-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.est { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 78px; padding: 8px 6px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); text-align: center; }
+.est span { font-size: 1.5rem; }
+.est small { font-size: .72rem; font-weight: 600; line-height: 1.2; }
+.est:active { background: color-mix(in srgb, var(--diet) 18%, var(--surface-2)); }
+.note-est, .note-warn { margin: 8px 0; padding: 10px 12px; border-radius: 12px; font-size: .85rem; line-height: 1.45; }
+.note-est { background: color-mix(in srgb, var(--diet) 12%, transparent); }
+.note-warn { background: color-mix(in srgb, #f5b400 18%, transparent); }
+.linkbtn { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--forza); text-decoration: underline; }
+.dest { display: grid; gap: 6px; margin: 12px 0; }
+.dest .chip span { min-height: 36px; font-size: .8rem; }
+.base-row { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weight: 600; color: var(--muted); }
+.base-row input { width: 80px; min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); font-size: 1rem; }
+.rep-box { padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--diet) 10%, var(--surface)); border: 1px solid var(--border); margin-bottom: 10px; }
+.fab-on .toast-wrap { bottom: calc(var(--nav-h) + var(--safe-b) + 80px); }
