@@ -579,6 +579,7 @@
     if (e.target.closest('[data-close]')) return closeSheet();
     if (window.MEALS && window.MEALS.onClick(e)) return;
     if (window.ACT && window.ACT.onClick(e)) return;
+    if (window.SHARE && window.SHARE.onClick(e)) return;
     const act = e.target.closest('[data-act]');
     if (act && sheetDate) {
       const key = sheetDate;
@@ -753,6 +754,7 @@
   function onSheetInput(e) {
     if (window.MEALS && window.MEALS.onInput(e)) return;
     if (window.ACT && window.ACT.onInput(e)) return;
+    if (window.SHARE && window.SHARE.onInput(e)) return;
     const row = e.target.closest('[data-rid]');
     if (!row) return;
     const r = state.rewards.find((x) => x.id === row.dataset.rid);
@@ -781,7 +783,8 @@
       stat(avgGrade(), '', 'Voto medio 7 giorni · ' + Math.round(last7 / 7) + '%') +
       (window.SCORE ? (() => { const L = window.SCORE.level(s.points); const wk = window.SCORE.weekPoints(0), best = window.SCORE.bestWeek();
         return '<button class="card stat feature pts-feature" data-open-score><div><div class="stat-value">' + L.icon + ' ' + L.n + '</div><div class="stat-label">' + esc(L.name) + ' · ' + s.points.toLocaleString('it-IT') + ' punti</div><div class="lvl-bar"><i style="width:' + (L.pct * 100).toFixed(1) + '%"></i></div></div>' +
-          '<div><div class="stat-value">' + wk.toLocaleString('it-IT') + '</div><div class="stat-label">Punti settimana · record ' + Math.max(best, wk).toLocaleString('it-IT') + '</div></div></button>'; })() : '');
+          '<div><div class="stat-value">' + wk.toLocaleString('it-IT') + '</div><div class="stat-label">Punti settimana · record ' + Math.max(best, wk).toLocaleString('it-IT') + '</div></div></button>'; })() : '') +
+      '<div class="share-row"><button class="btn btn-share" data-share="week">📤 La mia settimana</button><button class="btn btn-share" data-share="goal">🏆 Traguardo</button></div>';
     renderChart14();
     renderWeights();
   }
@@ -1259,6 +1262,7 @@
       const g = e.target.closest('.glass'); if (g) return onGlassClick(g);
       const md = e.target.closest('[data-mood]'); if (md) return onMood(md);
       if (e.target.closest('[data-ax]') && window.ACT) return window.ACT.onClick(e);
+      const sh = e.target.closest('[data-share]'); if (sh && window.SHARE) return window.SHARE.open(sh.dataset.share);
     });
     $('#runKm').addEventListener('input', onRunInput);
     $('#runMin').addEventListener('input', onRunInput);
@@ -1282,7 +1286,10 @@
     $('#view-progressi').addEventListener('click', (e) => { const b = e.target.closest('[data-reward-act]'); if (b) onRewardAction(b); });
     $('#ptsPill').addEventListener('click', () => window.SCORE && window.SCORE.open());
     $('#grade').addEventListener('click', () => window.SCORE && window.SCORE.open('voto'));
-    $('#stats').addEventListener('click', (e) => { if (e.target.closest('[data-open-score]') && window.SCORE) window.SCORE.open(); });
+    $('#stats').addEventListener('click', (e) => {
+      const sh = e.target.closest('[data-share]'); if (sh && window.SHARE) return window.SHARE.open(sh.dataset.share);
+      if (e.target.closest('[data-open-score]') && window.SCORE) window.SCORE.open();
+    });
     $('#tipCard').addEventListener('click', (e) => { if (e.target.closest('#tipMore')) onTipMore(); });
     $('#nextReward').addEventListener('click', (e) => { const g = e.currentTarget.dataset.go; if (g) showTab(g); });
     if (window.BODY) window.BODY.bind();
@@ -1424,6 +1431,7 @@
       allDays: () => Array.from(state.days.values()),
       stats: (key) => memoize('st' + key, () => statsFor(D.parseKey(key))),
       streakAt,
+      streak: () => memoize('streaks', computeStreaks),
       memo: memoize,
       celebrate: (msg, big) => {
         haptic(); renderAll();
