@@ -186,6 +186,7 @@
         (t.dist ? '<label class="field field-big"><span>Km</span><input type="number" inputmode="decimal" min="0" step="0.01" id="aKm" value="' + (cur.km || '') + '" placeholder="0,0"></label>' : '') +
         '<label class="field' + (t.dist ? ' field-big' : '') + '"><span>Minuti' + (strength ? ' <small>facoltativo</small>' : '') + '</span><input type="number" inputmode="decimal" min="1" step="1" id="aMin" value="' + (cur.min || '') + '"' + (strength ? ' placeholder="auto"' : ' required') + '></label>' +
         '<label class="field' + (t.dist ? ' fg-full' : '') + '"><span>Ora</span><input type="time" id="aTime" value="' + (cur.time || nowTime()) + '"></label></div>' +
+        (cur.type === 'corsa' && window.RUN ? window.RUN.formExtras(cur) : '') +
         '<span class="field-label">Intensità</span><div class="seg" id="aLvl">' + LEVELS.map((l, i) => '<button type="button" data-ax="lvl" data-v="' + i + '" aria-checked="' + (cur.lvl === i) + '">' + l + '</button>').join('') + '</div>' +
         '<p class="hint small lvl-hint" id="aLvlHint"></p>' +
         '<div class="act-est" id="aEst"></div>' +
@@ -259,7 +260,7 @@
     const df = new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
     const tot = (l, m, k, km) => '<div class="act-tot"><span class="eyebrow">' + l + '</span><b>' + fmt(m) + '</b><small>min</small><b>' + fmt(k) + '</b><small>kcal</small>' + (km ? '<b>' + fmt(km, 1) + '</b><small>km</small>' : '') + '</div>';
     const rec = Object.values(records()).filter((r) => r.kg > 0).sort((a, b) => b.kg - a.kg).slice(0, 12);
-    return '<div class="act-tots">' + tot('7 giorni', wMin, wKcal, wKm) + tot('30 giorni', mMin, mKcal, mKm) + '</div>' +
+    return (window.RUN && window.RUN.runs().length ? '<button class="btn btn-block run-open" data-run-open>🏃 Progressi nella corsa ›</button>' : '') + '<div class="act-tots">' + tot('7 giorni', wMin, wKcal, wKm) + tot('30 giorni', mMin, mKcal, mKm) + '</div>' +
       (rec.length ? '<h4>🏆 Record personali</h4><ul class="rec-list">' + rec.map((r) => '<li><span>' + esc(r.n) + '</span><b>' + fmt(r.kg, r.kg % 1 ? 1 : 0) + ' kg × ' + r.r + '</b><small>' + esc(new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short' }).format(D.parseKey(r.date))) + '</small></li>').join('') + '</ul>' : '') +
       '<p class="hint small">👣 Passi negli ultimi 7 giorni: <b>' + fmt(wSteps) + '</b> (≈ ' + fmt(stepKm(wSteps), 1) + ' km)</p>' +
       (days.length ? '<ul class="ev-list">' + days.map((g) => g.acts.map((x) => {
@@ -274,6 +275,8 @@
     if ($('#aKm')) cur.km = $('#aKm').value;
     if ($('#aTime')) cur.time = $('#aTime').value;
     if ($('#aReplace')) cur.replace = $('#aReplace').checked;
+    if ($('#aHr')) cur.hr = $('#aHr').value;
+    if ($('#aElev')) cur.elev = $('#aElev').value;
   }
 
   function nowTime() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
@@ -290,6 +293,7 @@
     const vol = cur.sets ? cur.sets.reduce((t, x) => t + (num(x.s) || 1) * num(x.r) * num(x.kg), 0) : 0;
     el.innerHTML = k ? '🔥 ≈ <b>' + fmt(k) + ' kcal</b>' + (pace ? ' · passo ' + pace : '') + (vol ? ' · ' + fmt(vol) + ' kg sollevati' : '') +
       '<small>' + (auto ? 'circa ' + min + ' min stimati da serie e recuperi (' + LEVELS[cur.lvl].toLowerCase() + ') · ' : '') + 'stima con il tuo peso (' + fmt(weight(), 1) + ' kg)</small>'
+      + (cur.type === 'corsa' && window.RUN ? window.RUN.liveCompare(km, min, num($('#aHr') && $('#aHr').value)) : '')
       : '<small>' + (cur.sets ? 'Aggiungi gli esercizi o scrivi i minuti' : 'Scrivi i minuti per la stima delle calorie') + '</small>';
   }
 
@@ -343,6 +347,11 @@
       if (last) { cur.sets = last.sets.map((x) => ({ n: x.n, s: x.s, r: x.r, kg: x.kg })); cur.lvl = last.lvl != null ? last.lvl : cur.lvl; }
       render(); return true;
     }
+    if (a === 'rkind') {
+      cur.kind = cur.kind === b.dataset.v ? '' : b.dataset.v;
+      document.querySelectorAll('[data-ax="rkind"]').forEach((x) => x.classList.toggle('on', x.dataset.v === cur.kind));
+      return true;
+    }
     if (a === 'lvl') {
       cur.lvl = Number(b.dataset.v);
       document.querySelectorAll('#aLvl button').forEach((x) => x.setAttribute('aria-checked', String(Number(x.dataset.v) === cur.lvl)));
@@ -367,7 +376,13 @@
 
   function onInput(e) {
     const t = e.target;
-    if (t.id === 'aMin' || t.id === 'aKm') { updateEstimate(); return true; }
+    if (t.id === 'aMin' || t.id === 'aKm' || t.id === 'aHr') { updateEstimate(); return true; }
+    if (t.id === 'aElev') return true;
+    if (t.id === 'aRpe' && window.RUN) {
+      cur.rpe = Number(t.value); t.classList.remove('unset');
+      const l = $('#aRpeTxt'); if (l) l.textContent = cur.rpe + '/10 · ' + window.RUN.RPE[cur.rpe];
+      return true;
+    }
     if (t.dataset && t.dataset.sf && cur && cur.sets) {
       const i = Number(t.closest('.set-row').dataset.i);
       cur.sets[i][t.dataset.sf] = t.value;
@@ -395,7 +410,16 @@
         const b = before[key(x.n)];
         if (x.kg > 0 && b && (x.kg > b.kg || (x.kg === b.kg && x.r > b.r))) prs.push(x.n + ' ' + fmt(x.kg, x.kg % 1 ? 1 : 0) + ' kg × ' + x.r);
       });
-      saveAct({ type: cur.type, name: name || undefined, min, km: km || 0, lvl: cur.lvl, kcal: estimate(cur.type, min, km, cur.lvl), time: $('#aTime').value, replace: !!($('#aReplace') && $('#aReplace').checked) || undefined, sets: sets.length ? sets : undefined }, prs);
+      const a = { type: cur.type, name: name || undefined, min, km: km || 0, lvl: cur.lvl, kcal: estimate(cur.type, min, km, cur.lvl), time: $('#aTime').value, replace: !!($('#aReplace') && $('#aReplace').checked) || undefined, sets: sets.length ? sets : undefined };
+      if (cur.type === 'corsa') {
+        const hr = $('#aHr') ? num($('#aHr').value) : 0, elev = $('#aElev') ? num($('#aElev').value) : 0;
+        if (hr) a.hr = hr;
+        if (elev) a.elev = elev;
+        if (cur.rpe) a.rpe = cur.rpe;
+        if (cur.kind) a.kind = cur.kind;
+        if (km > 0 && window.RUN) window.RUN.newRecords(km, min).forEach((x) => prs.push(x));
+      }
+      saveAct(a, prs);
       return true;
     }
     if (e.target.id === 'stepForm') {

@@ -650,6 +650,7 @@
     if (e.target.closest('[data-close]')) return closeSheet();
     if (window.MEALS && window.MEALS.onClick(e)) return;
     if (window.ACT && window.ACT.onClick(e)) return;
+    if (e.target.closest('[data-run-open]') && window.RUN) return window.RUN.openPanel();
     if (window.SHARE && window.SHARE.onClick(e)) return;
     const act = e.target.closest('[data-act]');
     if (act && sheetDate) {
@@ -855,6 +856,7 @@
       (window.SCORE ? (() => { const L = window.SCORE.level(s.points); const wk = window.SCORE.weekPoints(0), best = window.SCORE.bestWeek();
         return '<button class="card stat feature pts-feature" data-open-score><div><div class="stat-value">' + L.icon + ' ' + L.n + '</div><div class="stat-label">' + esc(L.name) + ' · ' + s.points.toLocaleString('it-IT') + ' punti</div><div class="lvl-bar"><i style="width:' + (L.pct * 100).toFixed(1) + '%"></i></div></div>' +
           '<div><div class="stat-value">' + wk.toLocaleString('it-IT') + '</div><div class="stat-label">Punti settimana · record ' + Math.max(best, wk).toLocaleString('it-IT') + '</div></div></button>'; })() : '') +
+      (window.RUN ? (() => { const r = window.RUN.summary(); return '<button class="card stat feature run-feature" data-run-open><div><div class="stat-value">🏃 ' + (r ? (r.vdot ? r.vdot.toFixed(1).replace('.', ',') : r.n) : '–') + '</div><div class="stat-label">' + (r ? (r.vdot ? 'Forma corsa (VDOT)' : 'Corse') + (r.best5 ? ' · 5 km in ' + r.best5 : '') : 'Registra una corsa') + '</div></div><div class="run-feature-go">Progressi corsa ›</div></button>'; })() : '') +
       '<div class="share-row"><button class="btn btn-share" data-share="week">📤 La mia settimana</button><button class="btn btn-share" data-share="goal">🏆 Traguardo</button></div>' +
       (window.ABS ? window.ABS.boardHtml() : '');
     renderChart14();
@@ -1362,6 +1364,7 @@
     $('#grade').addEventListener('click', () => window.SCORE && window.SCORE.open('voto'));
     $('#stats').addEventListener('click', (e) => {
       const sh = e.target.closest('[data-share]'); if (sh && window.SHARE) return window.SHARE.open(sh.dataset.share);
+      if (e.target.closest('[data-run-open]') && window.RUN) return window.RUN.openPanel();
       if (e.target.closest('[data-open-score]') && window.SCORE) window.SCORE.open();
     });
     $('#tipCard').addEventListener('click', (e) => { if (e.target.closest('#tipMore')) onTipMore(); });

@@ -904,3 +904,39 @@ input[type='time']::-webkit-date-and-time-value, input[type='date']::-webkit-dat
 .water.unlock .glass:nth-child(2) { animation-delay: .04s; } .water.unlock .glass:nth-child(3) { animation-delay: .08s; } .water.unlock .glass:nth-child(4) { animation-delay: .12s; }
 .water.unlock .glass:nth-child(5) { animation-delay: .16s; } .water.unlock .glass:nth-child(6) { animation-delay: .2s; } .water.unlock .glass:nth-child(7) { animation-delay: .24s; } .water.unlock .glass:nth-child(8) { animation-delay: .28s; }
 @keyframes glassIn { from { opacity: 0; transform: translateY(10px) scale(.7); } }
+
+/* ---------- Progressi corsa ---------- */
+.run-more { background: var(--surface-2); border-radius: 16px; padding: 10px 12px; display: grid; gap: 10px; }
+.run-more summary { font-weight: 700; cursor: pointer; }
+.run-more summary small { color: var(--muted); font-weight: 500; }
+.run-more[open] { gap: 10px; }
+.run-more > * + * { margin-top: 10px; }
+.run-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.run-kinds .chip { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; font-size: .85rem; }
+.run-kinds .chip.on { background: var(--corsa); border-color: var(--corsa); color: #fff; }
+.run-rpe { display: grid; gap: 6px; }
+.run-rpe b { color: var(--corsa); }
+.run-rpe input[type='range'] { width: 100%; accent-color: var(--corsa); }
+.run-rpe input.unset { opacity: .5; }
+.run-cmp { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px dashed color-mix(in srgb, var(--diet) 35%, transparent); font-size: .82rem; line-height: 1.45; }
+.run-open { margin-bottom: 12px; background: color-mix(in srgb, var(--corsa) 14%, var(--surface)); color: inherit; font-weight: 700; }
+.run-panel { display: grid; gap: 12px; }
+#sheetBody .run-panel { box-shadow: none; padding: 0; background: none; border: 0; }
+.run-panel h3 { margin: 0; font-family: 'Archivo', sans-serif; }
+.run-panel h4 { margin: 6px 0 0; }
+.run-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.run-kpis > div, .run-pred > div { background: var(--surface-2); border-radius: 14px; padding: 10px; display: grid; gap: 2px; min-width: 0; }
+.run-kpis small, .run-pred small { color: var(--muted); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.run-kpis b, .run-pred b { font-family: 'Archivo', sans-serif; font-size: 1.3rem; }
+.run-kpis span, .run-pred span { color: var(--muted); font-size: .72rem; }
+.run-pred { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.run-trend { margin: 0; font-size: .9rem; line-height: 1.45; background: color-mix(in srgb, var(--corsa) 10%, transparent); padding: 10px 12px; border-radius: 14px; }
+.run-chart svg { width: 100%; height: auto; display: block; background: var(--surface-2); border-radius: 14px; }
+.run-chart-lbl { display: flex; justify-content: space-between; font-size: .7rem; color: var(--muted); margin-top: 4px; }
+.run-weeks { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; height: 90px; align-items: end; }
+.run-weeks > div { display: grid; grid-template-rows: 1fr auto; height: 100%; align-items: end; text-align: center; }
+.run-weeks b { display: block; background: color-mix(in srgb, var(--corsa) 55%, transparent); border-radius: 6px 6px 3px 3px; }
+.run-weeks b.now { background: var(--corsa); }
+.run-weeks small { font-size: .65rem; color: var(--muted); min-height: 1em; }
+.run-feature { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; text-align: left; border-left: 5px solid var(--corsa); }
+.run-feature-go { font-weight: 700; color: var(--corsa); font-size: .85rem; white-space: nowrap; }
