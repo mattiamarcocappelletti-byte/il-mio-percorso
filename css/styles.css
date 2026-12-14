@@ -992,3 +992,4 @@ input[type='time']::-webkit-date-and-time-value, input[type='date']::-webkit-dat
 .sheet { top: var(--vvt, 0px); bottom: auto; height: var(--vvh, 100%); }
 .sheet-panel { max-height: calc(var(--vvh, 100dvh) * .88); }
 body.kb-open .sheet-panel { max-height: calc(var(--vvh, 100dvh) - 10px); padding-bottom: 14px; }
+.exm-pad { stroke: color-mix(in srgb, var(--muted) 50%, var(--surface)); stroke-linecap: round; }

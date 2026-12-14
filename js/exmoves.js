@@ -79,8 +79,8 @@
     press: { f: [P({ au: 165, al: -88, bu: 163, bl: -88 }), P({ au: -94, al: -92, bu: -92, bl: -90 })], prop: 'db', hl: ['ua'], mus: 'Spalle e tricipiti' },
     raise: { f: [P({ au: 92, al: 92, bu: 88, bl: 88 }), P({ au: 2, al: 0, bu: 4, bl: 2 })], prop: 'db', hl: ['ua'], mus: 'Spalle' },
     pushdown: { f: [P({ t: -84, au: 98, al: -22, bu: 96, bl: -22 }), P({ t: -84, au: 98, al: 88, bu: 96, bl: 88 })], hl: ['ua'], mus: 'Tricipiti', prop: 'cable' },
-    bench: { f: [P({ t: 0, h: 0, lu: 180, ll: 90, mu: 178, ml: 92, au: -90, al: -90, bu: -88, bl: -90 }), P({ t: 0, h: 0, lu: 180, ll: 90, mu: 178, ml: 92, au: 172, al: -78, bu: 170, bl: -78 })], prop: 'bench', anchor: 'hip', hl: ['ua', 'torso'], mus: 'Petto, spalle e tricipiti' },
-    incline: { f: [P({ t: -22, h: 0, lu: 180, ll: 90, mu: 178, ml: 92, au: -100, al: -100, bu: -98, bl: -100 }), P({ t: -22, h: 0, lu: 180, ll: 90, mu: 178, ml: 92, au: 160, al: -95, bu: 158, bl: -95 })], prop: 'bench', anchor: 'hip', hl: ['ua', 'torso'], mus: 'Petto alto e spalle' },
+    bench: { f: [P({ t: 0, h: 0, lu: 180, ll: 90, mu: 178, ml: 92, au: -90, al: -90, bu: -88, bl: -90 }), P({ t: 0, h: 0, lu: 180, ll: 90, mu: 178, ml: 92, au: 158, al: -72, bu: 156, bl: -72 })], prop: 'bench', anchor: 'hip', hl: ['ua', 'torso'], mus: 'Petto, spalle e tricipiti: bilanciere al petto, poi spingi su', dur: 1000 },
+    incline: { f: [P({ t: -32, h: 0, lu: 180, ll: 90, mu: 178, ml: 92, au: -100, al: -100, bu: -98, bl: -100 }), P({ t: -32, h: 0, lu: 180, ll: 90, mu: 178, ml: 92, au: 140, al: -85, bu: 138, bl: -85 })], prop: 'bench', anchor: 'hip', hl: ['ua', 'torso'], mus: 'Petto alto e spalle: schienale inclinato, spingi in alto', dur: 1000 },
     pullup: { f: [P({ au: -88, al: -90, bu: -90, bl: -92, lu: 100, ll: 135, mu: 98, ml: 135 }), P({ au: 112, al: -78, bu: 110, bl: -80, lu: 100, ll: 135, mu: 98, ml: 135 })], anchor: 'h1', yfix: ['h1', 14], prop: 'bar', hl: ['ua', 'torso'], mus: 'Dorsali e bicipiti' },
     invrow: { f: [P({ t: -8, h: 0, au: -90, al: -90, bu: -88, bl: -88, lu: 172, ll: 172, mu: 172, ml: 172, lf: 180, mf: 180 }), P({ t: -34, h: 0, au: 120, al: -70, bu: 118, bl: -70, lu: 146, ll: 146, mu: 146, ml: 146, lf: 180, mf: 180 })], anchor: 'h1', yfix: ['h1', 72], prop: 'table', hl: ['ua', 'torso'], mus: 'Dorsali e bicipiti' },
     deadlift: { f: [P({ au: 90, al: 90, bu: 90, bl: 90 }), hinge({ t: -8, lu: 80, ll: 96, mu: 82, ml: 96 })], prop: 'db', hl: ['thigh'], mus: 'Femorali, glutei e schiena' },
@@ -213,12 +213,14 @@
     // busto e testa
     s += seg(j.hip, j.sh, 'torso' + c('torso'));
     s += '<circle class="head" cx="' + j.head[0].toFixed(1) + '" cy="' + j.head[1].toFixed(1) + '" r="' + L.R + '"/>';
+    // bilanciere visto di lato: disco dietro il braccio
+    if (def.prop === 'bench') s += '<circle class="exm-plate" cx="' + j.h1[0].toFixed(1) + '" cy="' + j.h1[1].toFixed(1) + '" r="8"/><circle class="exm-hub" cx="' + j.h1[0].toFixed(1) + '" cy="' + j.h1[1].toFixed(1) + '" r="2"/>';
     // arti vicini
     s += seg(j.hip, j.k1, 'near' + c('thigh')) + seg(j.k1, j.a1, 'near' + c('shin')) + seg(j.a1, j.t1, 'near foot');
     s += seg(j.sh, j.e1, 'near' + c('ua')) + seg(j.e1, j.h1, 'near' + c('fa'));
     // attrezzi in mano
     if (def.prop === 'db') s += '<rect class="exm-db" x="' + (j.h1[0] - 6).toFixed(1) + '" y="' + (j.h1[1] - 3).toFixed(1) + '" width="12" height="6" rx="2"/>';
-    if (def.prop === 'bench' || def.prop === 'pbar') s += '<circle class="exm-plate" cx="' + j.h1[0].toFixed(1) + '" cy="' + j.h1[1].toFixed(1) + '" r="9"/><circle class="exm-hub" cx="' + j.h1[0].toFixed(1) + '" cy="' + j.h1[1].toFixed(1) + '" r="2.2"/>';
+    if (def.prop === 'pbar') s += '<circle class="exm-plate" cx="' + j.h1[0].toFixed(1) + '" cy="' + j.h1[1].toFixed(1) + '" r="9"/><circle class="exm-hub" cx="' + j.h1[0].toFixed(1) + '" cy="' + j.h1[1].toFixed(1) + '" r="2.2"/>';
     if (def.prop === 'cable') s += '<line class="exm-cable" x1="' + j.h1[0].toFixed(1) + '" y1="' + j.h1[1].toFixed(1) + '" x2="' + (j.h1[0] + 4).toFixed(1) + '" y2="6"/>';
     return s;
   }
@@ -229,7 +231,21 @@
     if (def.prop === 'wallL') { const x = j0.sh[0] - 13; s += '<rect class="exm-prop" x="' + x + '" y="20" width="8" height="' + (FLOOR - 20) + '" rx="2"/>'; }
     if (def.prop === 'wallLegs') { const x = j0.a1[0] - 14; s += '<rect class="exm-prop" x="' + x + '" y="20" width="8" height="' + (FLOOR - 20) + '" rx="2"/>'; }
     if (def.prop === 'chair') { const x = j0.h1[0], y = j0.h1[1] + 3; s += '<rect class="exm-prop" x="' + (x - 26) + '" y="' + y + '" width="32" height="6" rx="2"/><rect class="exm-prop" x="' + (x - 24) + '" y="' + y + '" width="5" height="' + (FLOOR - y) + '"/><rect class="exm-prop" x="' + (x - 2) + '" y="' + y + '" width="5" height="' + (FLOOR - y) + '"/><rect class="exm-prop" x="' + (x - 24) + '" y="' + (y - 30) + '" width="5" height="30" rx="2"/>'; }
-    if (def.prop === 'bench') { const y = Math.max(j0.hip[1], j0.sh[1]) + 5; const x1 = Math.min(j0.hip[0], j0.sh[0]) - 6, x2 = Math.max(j0.hip[0], j0.sh[0]) + 10; s += '<rect class="exm-prop" x="' + x1 + '" y="' + y + '" width="' + (x2 - x1) + '" height="6" rx="3"/><rect class="exm-prop" x="' + ((x1 + x2) / 2 - 3) + '" y="' + y + '" width="6" height="' + (FLOOR - y) + '"/>'; }
+    if (def.prop === 'bench') {
+      // imbottitura appoggiata sotto la schiena (segue l'inclinazione del busto) + seduta + gambe della panca
+      const off = 11, ang = Math.atan2(j0.sh[1] - j0.hip[1], j0.sh[0] - j0.hip[0]);
+      const nx = -Math.sin(ang), ny = Math.cos(ang);
+      const o = (q, d) => [q[0] + nx * off, q[1] + ny * off + (d || 0)];
+      const top = add(j0.hip, ang * 180 / Math.PI, L.T + 12);
+      const ln = (a, b, w) => '<line class="exm-pad" stroke-width="' + w + '" x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '"/>';
+      const hipB = o(j0.hip), topB = o(top);
+      const seatEnd = [hipB[0] - 12, hipB[1]];
+      s += ln(hipB, topB, 8) + ln([hipB[0] + 2, hipB[1]], seatEnd, 8);
+      const flat = Math.abs(topB[1] - hipB[1]) < 6;
+      const legX1 = seatEnd[0] + 2, legX2 = flat ? topB[0] - 4 : hipB[0] + 4;
+      s += ln([legX1, hipB[1]], [legX1, FLOOR], 5) + ln([legX2, hipB[1]], [legX2, FLOOR], 5);
+      if (!flat) s += ln([topB[0] - 4, topB[1] + 4], [hipB[0] + 4, hipB[1]], 4);
+    }
     if (def.prop === 'bar') s += '<line class="exm-bar" x1="-200" y1="' + (def.yfix[1] - 1) + '" x2="' + (W + 200) + '" y2="' + (def.yfix[1] - 1) + '"/>';
     if (def.prop === 'table') { const y = def.yfix[1] - 4; s += '<rect class="exm-prop" x="' + (j0.h1[0] - 40) + '" y="' + y + '" width="70" height="6" rx="2"/><rect class="exm-prop" x="' + (j0.h1[0] + 24) + '" y="' + y + '" width="5" height="' + (FLOOR - y) + '"/>'; }
     return s;
