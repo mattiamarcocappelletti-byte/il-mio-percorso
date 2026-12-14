@@ -812,3 +812,39 @@ input[type='time']::-webkit-date-and-time-value, input[type='date']::-webkit-dat
 .ex-sub { font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 6px 4px -2px; }
 .ex-more { display: flex; gap: 8px; flex-wrap: wrap; }
 .ex-more .btn { flex: 1 1 auto; }
+
+/* ---------- Esempi animati degli esercizi ---------- */
+.exm { width: 100%; height: auto; display: block; }
+.exm line { stroke-linecap: round; }
+.exm .near { stroke: var(--forza); stroke-width: 7; }
+.exm .far { stroke: color-mix(in srgb, var(--forza) 38%, var(--surface)); stroke-width: 7; }
+.exm .foot { stroke-width: 5.5; }
+.exm .torso { stroke: var(--forza); stroke-width: 10; }
+.exm .hl { stroke: #c8f53c; filter: drop-shadow(0 0 3px rgba(200, 245, 60, .75)); }
+.exm .head { fill: var(--forza); }
+.exm-floor { stroke: color-mix(in srgb, var(--forza) 30%, transparent); stroke-width: 2; stroke-dasharray: 2 5; }
+.exm-shadow { fill: color-mix(in srgb, var(--forza) 14%, transparent); }
+.exm-prop { fill: color-mix(in srgb, var(--muted) 45%, transparent); }
+.exm-bar, .exm-cable { stroke: var(--muted); stroke-width: 3; }
+.exm-cable { stroke-width: 1.5; stroke-dasharray: 3 3; }
+.exm-db { fill: #2a1342; }
+.exm-plate { fill: #2a1342; }
+.exm-hub { fill: #c8f53c; }
+.exd { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 18px; background: rgba(20, 8, 36, .55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); opacity: 0; transition: opacity .2s; }
+.exd.open { opacity: 1; }
+.exd-card { width: min(380px, 100%); max-height: 92vh; overflow: auto; background: var(--surface); border-radius: 26px; padding: 18px; display: grid; gap: 12px; box-shadow: 0 20px 60px rgba(20, 8, 36, .35); transform: translateY(16px) scale(.97); transition: transform .22s; }
+.exd.open .exd-card { transform: none; }
+.exd-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.exd-head h3 { margin: 0 0 4px; font-family: 'Archivo', sans-serif; font-size: 1.3rem; line-height: 1.15; }
+.exd-sets { display: inline-block; font-family: 'Archivo', sans-serif; font-weight: 800; font-size: .9rem; color: var(--forza); background: color-mix(in srgb, var(--forza) 14%, transparent); padding: 4px 10px; border-radius: 999px; }
+.exd-stagebox { border-radius: 20px; padding: 8px 6px 4px; background: radial-gradient(120% 90% at 70% 0%, color-mix(in srgb, #c8f53c 18%, transparent), transparent 60%), linear-gradient(160deg, color-mix(in srgb, var(--forza) 12%, var(--surface)), color-mix(in srgb, var(--forza) 4%, var(--surface))); }
+.exd-mus { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: .92rem; }
+.exd-dot { width: 12px; height: 12px; border-radius: 50%; background: #c8f53c; box-shadow: 0 0 0 3px color-mix(in srgb, #c8f53c 30%, transparent); flex: none; }
+.exd-tip { margin: 0; line-height: 1.4; }
+.exd-note { margin: 0; color: var(--muted); font-size: .8rem; }
+.demo-btn { flex: none; width: 52px; border: 1px solid var(--border); background: var(--surface); border-radius: 16px; display: grid; place-items: center; align-content: center; gap: 1px; color: var(--forza); padding: 6px 0; }
+.demo-btn svg { width: 22px; height: 22px; }
+.demo-btn small { font-size: .62rem; font-weight: 700; color: var(--muted); }
+.demo-btn:active { transform: scale(.94); }
+.ex-row { display: flex; gap: 6px; align-items: stretch; }
+.ex-row .task { flex: 1; min-width: 0; }

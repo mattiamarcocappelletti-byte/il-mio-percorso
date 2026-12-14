@@ -186,16 +186,16 @@
     const repAct = day.workoutReplaced && (day.acts || []).find((a) => a.id === day.workoutReplaced);
     head.innerHTML = '<div><h3>' + esc(plan.title) + '</h3><p>' + (repAct ? '✓ Sostituito da ' + esc(repAct.name || (window.ACT ? window.ACT.TYPES[repAct.type].name : '')) + ' · ' + repAct.min + ' min' : esc(plan.subtitle)) + '</p></div><span class="badge" id="exBadge"></span>';
     const wu = day.wu || {};
-    const planHtml = (plan.warm ? taskHtml({ kind: 'wu', id: 'pre', cat: plan.type, done: !!wu.pre, title: '🔥 ' + esc(plan.warm.name), sets: esc(plan.warm.sets), detail: esc(plan.warm.tip) }) : '') +
+    const planHtml = (plan.warm ? taskHtml({ kind: 'wu', id: 'pre', cat: plan.type, done: !!wu.pre, title: '🔥 ' + esc(plan.warm.name), sets: esc(plan.warm.sets), detail: esc(plan.warm.tip), demo: plan.warm.name, demoSets: plan.warm.sets, demoTip: plan.warm.tip }) : '') +
       plan.exercises.map((e, i) => taskHtml({
-        kind: 'ex', id: String(i), cat: plan.type, done: !!day.exercises[i], title: esc(e.name), sets: esc(e.sets), detail: e.tip ? esc(e.tip) : '',
+        kind: 'ex', id: String(i), cat: plan.type, done: !!day.exercises[i], title: esc(e.name), sets: esc(e.sets), detail: e.tip ? esc(e.tip) : '', demo: e.name, demoSets: e.sets, demoTip: e.tip,
       })).join('') +
-      (plan.cool ? taskHtml({ kind: 'wu', id: 'post', cat: plan.type, done: !!wu.post, title: '🧘 ' + esc(plan.cool.name), sets: esc(plan.cool.sets), detail: esc(plan.cool.tip) }) : '');
+      (plan.cool ? taskHtml({ kind: 'wu', id: 'post', cat: plan.type, done: !!wu.post, title: '🧘 ' + esc(plan.cool.name), sets: esc(plan.cool.sets), detail: esc(plan.cool.tip), demo: plan.cool.name, demoSets: plan.cool.sets, demoTip: plan.cool.tip }) : '');
     const actName = (a) => a.name || (window.ACT && window.ACT.TYPES[a.type] ? window.ACT.TYPES[a.type].name : 'Attività');
     const actIcon = (a) => (window.ACT && window.ACT.TYPES[a.type] ? window.ACT.TYPES[a.type].icon : '🏃');
     // righe spuntabili per un'attività registrata: una per esercizio (pesi) o una per l'attività
     const actRows = (a) => (a.sets && a.sets.length
-      ? a.sets.map((x, i) => taskHtml({ kind: 'aex', id: a.id + ':' + i, cat: plan.type === 'riposo' ? 'forza' : plan.type, done: !x.off, title: esc(x.n), sets: (x.s || 1) + '×' + (x.r || 0) + (x.kg ? ' · ' + String(x.kg).replace('.', ',') + ' kg' : ''), detail: i === 0 ? actIcon(a) + ' ' + esc(actName(a)) + (a.time ? ' · ' + esc(a.time) : '') : '' })).join('')
+      ? a.sets.map((x, i) => taskHtml({ kind: 'aex', id: a.id + ':' + i, cat: plan.type === 'riposo' ? 'forza' : plan.type, done: !x.off, title: esc(x.n), demo: x.n, demoSets: (x.s || 1) + '×' + (x.r || 0) + (x.kg ? ' · ' + String(x.kg).replace('.', ',') + ' kg' : ''), sets: (x.s || 1) + '×' + (x.r || 0) + (x.kg ? ' · ' + String(x.kg).replace('.', ',') + ' kg' : ''), detail: i === 0 ? actIcon(a) + ' ' + esc(actName(a)) + (a.time ? ' · ' + esc(a.time) : '') : '' })).join('')
       : taskHtml({ kind: 'act', id: a.id, cat: plan.type === 'riposo' ? 'corsa' : plan.type, done: !a.off, title: actIcon(a) + ' ' + esc(actName(a)), sets: (a.km ? String(a.km).replace('.', ',') + ' km · ' : '') + a.min + '\'', detail: (a.time ? esc(a.time) + ' · ' : '') + '≈ ' + a.kcal + ' kcal' }));
     const extras = (day.acts || []).filter((a) => a.id !== day.workoutReplaced);
     $('#exerciseList').innerHTML = (repAct
@@ -215,13 +215,15 @@
   }
 
   function taskHtml(o) {
-    return '<li' + (o.portions ? ' class="meal-row"' : '') + '><button class="task' + (o.done ? ' done' : '') + '" data-kind="' + o.kind + '" data-id="' + esc(o.id) + '" data-cat="' + o.cat + '" aria-pressed="' + o.done + '">' +
+    const demo = o.demo && window.EXMOVES ? window.EXMOVES.button(o.demo, o.demoSets, o.demoTip) : '';
+    return '<li' + (o.portions ? ' class="meal-row"' : demo ? ' class="ex-row"' : '') + '><button class="task' + (o.done ? ' done' : '') + '" data-kind="' + o.kind + '" data-id="' + esc(o.id) + '" data-cat="' + o.cat + '" aria-pressed="' + o.done + '">' +
       '<span class="check">' + CHECK_SVG + '</span>' +
       '<span class="task-body"><span class="task-title"><span>' + o.title + '</span>' + (o.time ? '<span class="task-time">' + o.time + '</span>' : '') + '</span>' +
       (o.detail ? '<span class="task-detail">' + o.detail + '</span>' : '') + '</span>' +
       (o.kcal ? '<span class="task-kcal">' + o.kcal.toLocaleString('it-IT') + '<small>kcal</small></span>' : '') +
       (o.sets ? '<span class="task-sets">' + o.sets + '</span>' : '') +
       '</button>' +
+      demo +
       (o.portions ? '<button class="pbtn" data-portions="' + esc(o.mealId) + '" aria-label="Porzioni e grammi"><span>⚖️</span><small>grammi</small></button>' : '') +
       '</li>';
   }
