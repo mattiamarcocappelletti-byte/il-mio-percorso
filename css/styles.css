@@ -631,3 +631,30 @@ input[type='search'] { min-height: var(--tap); width: 100%; padding: 8px 14px; b
 .base-row input { width: 80px; min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); font-size: 1rem; }
 .rep-box { padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--diet) 10%, var(--surface)); border: 1px solid var(--border); margin-bottom: 10px; }
 .fab-on .toast-wrap { bottom: calc(var(--nav-h) + var(--safe-b) + 80px); }
+
+/* ---------- Voto e umore ---------- */
+.hero { position: relative; }
+.grade {
+  position: absolute; top: 12px; right: 12px; display: grid; justify-items: center; line-height: 1;
+  min-width: 52px; padding: 6px 8px; border-radius: 14px; background: rgba(255, 255, 255, .1); color: #fff;
+}
+.grade b { font-family: 'Archivo', sans-serif; font-size: 1.45rem; font-weight: 900; margin: 2px 0; }
+.grade small { font-size: .58rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; opacity: .75; }
+.grade[data-v='top'] { background: var(--accent); color: var(--accent-ink); }
+.grade[data-v='ok'] b { color: var(--accent); }
+.grade.bump { animation: pop .45s ease; }
+.hero .hero-text { padding-right: 56px; }
+.dot-mood { background: #f5b400; }
+.mood-card { display: grid; gap: 10px; }
+.mood-q { font-size: .9rem; color: var(--muted); }
+.mood-q b { color: var(--text); }
+.mood-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.mood { display: grid; justify-items: center; gap: 2px; min-height: 60px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); transition: transform .15s; }
+.mood span { font-size: 1.6rem; filter: grayscale(.6); opacity: .7; transition: filter .2s, opacity .2s, transform .2s; }
+.mood small { font-size: .7rem; font-weight: 700; color: var(--muted); }
+.mood.on { border-color: #f5b400; background: color-mix(in srgb, #f5b400 16%, var(--surface)); }
+.mood.on span { filter: none; opacity: 1; transform: scale(1.15); }
+.mood:active { transform: scale(.94); }
+.seg.seg-4 { grid-template-columns: repeat(4, 1fr); }
+.field-label { font-size: .85rem; font-weight: 600; color: var(--muted); }
+.row-field select { min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 600; max-width: 60%; }

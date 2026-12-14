@@ -169,12 +169,14 @@
     const meals = settings.meals;
     const mealsDone = meals.filter((m) => day.meals && day.meals[m.id]).length;
     const rulesDone = (day.rules && day.rules.sweets ? 1 : 0) + (day.rules && day.rules.kitchen ? 1 : 0);
-    const water = Math.min(8, day.water || 0);
+    // obiettivo acqua: quello salvato nel giorno; i giorni vecchi avevano 8 bicchieri
+    const waterGoal = day.waterGoal || (Array.isArray(day.glasses) ? day.glasses.length : day.water ? 8 : settings.waterGoalNow || 8);
+    const water = Math.min(waterGoal, day.water || 0);
     const plan = planFor(date);
     const exDone = plan.exercises.filter((_, i) => day.exercises && day.exercises[i]).length;
     const exTotal = plan.exercises.length;
     const units = meals.length + 2 + 2 + 4;
-    const done = mealsDone + rulesDone + (water / 8) * 2 + (exDone / exTotal) * 4;
+    const done = mealsDone + rulesDone + (water / waterGoal) * 2 + (exDone / exTotal) * 4;
     const pct = Math.round((done / units) * 100);
     const workoutDone = exDone === exTotal;
     const km = parseFloat(String((day.run && day.run.km) || '').replace(',', '.')) || 0;
@@ -182,7 +184,20 @@
     const touched = mealsDone + rulesDone + water + exDone > 0 || cheat;
     // uno sgarro day riscattato salva la serie anche sotto l'80%
     const valid = pct >= 80 || cheat;
-    return { pct, mealsDone, rulesDone, water, exDone, exTotal, workoutDone, type: plan.type, km, touched, cheat, valid };
+    return { pct, grade: touched ? gradeFor(pct) : null, mood: day.mood || 0, mealsDone, rulesDone, water, waterGoal, exDone, exTotal, workoutDone, type: plan.type, km, touched, cheat, valid };
+  }
+
+  /* Voto della giornata, in decimi come a scuola (mezzi voti compresi) */
+  const MOODS = [
+    { v: 1, e: '😫', t: 'Dura' }, { v: 2, e: '😕', t: 'Così così' }, { v: 3, e: '😐', t: 'Normale' },
+    { v: 4, e: '🙂', t: 'Bene' }, { v: 5, e: '🤩', t: 'Alla grande' },
+  ];
+  function gradeFor(pct) {
+    const v = Math.max(4, Math.min(10, Math.round(pct / 5) / 2));
+    const label = pct >= 100 ? 'Lode 🏆' : v >= 9 ? 'Ottimo' : v >= 8 ? 'Distinto' : v >= 7 ? 'Buono' : v >= 6 ? 'Sufficiente' : 'Si recupera 💪';
+    const short = pct >= 100 ? 'lode' : v >= 9 ? 'ottimo' : v >= 8 ? 'distinto' : v >= 7 ? 'buono' : v >= 6 ? 'suff.' : 'dai!';
+    const txt = (Math.floor(v) + (v % 1 ? '½' : ''));
+    return { v, txt, label, short };
   }
 
   /* ---- Promemoria ---- */
@@ -252,7 +267,7 @@
 
   root.APP_DATA = {
     MANTRAS, CHEERS, WATER_CHEERS, DEFAULT_SETTINGS, PLANS, EVENT_TYPES, METRICS, DEFAULT_REWARDS,
-    pad, dateKey, parseKey, mantraFor, planFor, timeToMin, minToTime, emptyDay, dayStats,
+    MOODS, gradeFor, pad, dateKey, parseKey, mantraFor, planFor, timeToMin, minToTime, emptyDay, dayStats,
     reminderList, checkReminders,
   };
 })(typeof self !== 'undefined' ? self : window);

@@ -47,6 +47,7 @@
           </svg>
           <div class="ring-label"><span id="ringPct">0</span><small>%</small></div>
         </div>
+        <div class="grade" id="grade" aria-live="polite"></div>
         <div class="hero-text">
           <div class="eyebrow">Mantra del giorno</div>
           <p class="mantra" id="mantra"></p>
@@ -77,6 +78,9 @@
 
       <h2 class="section-title"><span class="dot dot-diet"></span>Calorie</h2>
       <div class="card kcal-card" id="kcalCard"></div>
+
+      <h2 class="section-title"><span class="dot dot-mood"></span>Com'è andata?</h2>
+      <div class="card mood-card" id="moodCard"></div>
 
       <button class="fab" id="fabScan" data-meals="scan" aria-label="Scansiona un alimento">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 9v6M10 9v6M13 9v6M16.5 9v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -168,6 +172,19 @@
         <button class="btn" data-meals="prefs">🚫 Alimenti che non mangio</button>
         <button class="btn" data-meals="products">📦 I miei prodotti scansionati</button>
         <p class="hint small">Porzioni e calorie si basano sul profilo della scheda Corpo.</p>
+      </div>
+
+      <h2 class="section-title">Acqua</h2>
+      <div class="card settings">
+        <label class="row-field"><span>Bicchieri al giorno</span><select id="waterGoal"></select></label>
+        <span class="field-label">Capienza del bicchiere</span>
+        <div class="seg seg-4" id="waterSize" role="radiogroup" aria-label="Capienza">
+          <button data-size="200" role="radio">200 ml</button>
+          <button data-size="250" role="radio">250 ml</button>
+          <button data-size="330" role="radio">330 ml</button>
+          <button data-size="500" role="radio">500 ml</button>
+        </div>
+        <p class="hint small" id="waterInfo"></p>
       </div>
 
       <h2 class="section-title">Aspetto</h2>

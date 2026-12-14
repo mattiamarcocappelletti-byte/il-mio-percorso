@@ -66,7 +66,7 @@
     return DB.put('days', day);
   }
 
-  function statsFor(date) { return D.dayStats(state.days.get(D.dateKey(date)), state.settings, date); }
+  function statsFor(date) { state.settings.waterGoalNow = currentWaterGoal(); return D.dayStats(state.days.get(D.dateKey(date)), state.settings, date); }
 
   /* ---------------- Serie ---------------- */
   function computeStreaks() {
@@ -148,6 +148,7 @@
 
     // Acqua
     renderWater(day);
+    renderMood(day);
 
     // Allenamento
     const color = TYPE_COLOR[plan.type];
@@ -199,15 +200,36 @@
       '<path class="glare" d="M13 12 L16 12 L14.5 66 L12.8 66 Z"/>' +
       '</svg><span class="gl-n">' + (i + 1) + '</span>';
   }
+  /* Obiettivo acqua: dal peso (35 ml/kg) diviso per la capienza del bicchiere, oppure scelto a mano */
+  function waterSize() { return Number(state.settings.waterSize) || 250; }
+  function autoWaterGoal() {
+    const p = window.BODY && window.BODY.getProfile();
+    const w = (state.weights.length && state.weights[state.weights.length - 1].kg) || (p && parseNum(p.weight));
+    return w ? Math.max(4, Math.min(16, Math.round((w * 35) / waterSize()))) : Math.round(2000 / waterSize());
+  }
+  function currentWaterGoal() { return Number(state.settings.waterGoal) || autoWaterGoal(); }
+  function waterGoalFor(day) {
+    if (isToday(state.viewDate)) return currentWaterGoal();
+    return day.waterGoal || (Array.isArray(day.glasses) ? day.glasses.length : day.water ? 8 : currentWaterGoal());
+  }
+
   function renderWater(day) {
-    $('#water').innerHTML = Array.from({ length: 8 }, (_, i) =>
+    const goal = waterGoalFor(day);
+    if (isToday(state.viewDate) && day.waterGoal && day.waterGoal !== goal) {
+      day.glasses = glassesOf(day); day.waterGoal = goal; day.water = day.glasses.filter(Boolean).length; saveDay(day);
+    }
+    $('#water').innerHTML = Array.from({ length: goal }, (_, i) =>
       '<button class="glass" data-glass="' + i + '" aria-label="Bicchiere ' + (i + 1) + '">' + glassSvg(i) + '</button>').join('');
     updateWater(day, false);
   }
   // stato di ogni bicchiere; i dati vecchi (solo il numero) diventano i primi N pieni
   function glassesOf(day) {
-    if (Array.isArray(day.glasses) && day.glasses.length === 8) return day.glasses;
-    return Array.from({ length: 8 }, (_, i) => i < (day.water || 0));
+    const goal = waterGoalFor(day);
+    const old = Array.isArray(day.glasses) ? day.glasses : Array.from({ length: day.water || 0 }, () => true);
+    if (old.length === goal) return old;
+    // obiettivo cambiato: tengo i bicchieri pieni, al massimo fino al nuovo numero
+    const n = Math.min(goal, old.filter(Boolean).length);
+    return Array.from({ length: goal }, (_, i) => i < n);
   }
 
   function updateWater(day, animate) {
@@ -220,7 +242,9 @@
       g.setAttribute('aria-pressed', String(full));
       if (animate && full !== was) { g.classList.remove('pour'); void g.offsetWidth; g.classList.add('pour'); }
     });
-    $('#waterCount').textContent = n + '/8 · ' + (n * 0.25).toLocaleString('it-IT') + ' L';
+    const goal = gl.length;
+    const L = (x) => (Math.round((x * waterSize()) / 100) / 10).toLocaleString('it-IT');
+    $('#waterCount').textContent = n + '/' + goal + ' · ' + L(n) + ' di ' + L(goal) + ' L';
   }
 
   let lastPct = null;
@@ -230,6 +254,7 @@
     $('#ringFg').style.strokeDashoffset = String(C - (C * s.pct) / 100);
     $('#ringPct').textContent = s.pct;
     $('.ring-wrap').classList.toggle('full', s.pct >= 100);
+    renderGrade(s);
     const badge = $('#exBadge');
     if (badge) badge.textContent = s.exDone + '/' + s.exTotal;
     if (window.MEALS) window.MEALS.renderCard(getDay(D.dateKey(state.viewDate)));
@@ -289,6 +314,39 @@
     }
   }
 
+  /* ---------------- Voto e umore della giornata ---------------- */
+  function renderGrade(s) {
+    const el = $('#grade'); if (!el) return;
+    if (s.cheat && s.pct < 80) { el.innerHTML = '<b>🍕</b><small>sgarro</small>'; el.dataset.v = ''; return; }
+    const g = s.grade;
+    el.innerHTML = g ? '<small>voto</small><b>' + g.txt + '</b><small>' + g.short + '</small>' : '<small>voto</small><b>–</b>';
+    el.dataset.v = g ? (g.v >= 9 ? 'top' : g.v >= 6 ? 'ok' : 'low') : '';
+    const prev = el.dataset.last;
+    el.dataset.last = g ? g.txt : '';
+    if (g && prev && prev !== g.txt) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  }
+
+  function renderMood(day) {
+    const el = $('#moodCard'); if (!el) return;
+    const m = day.mood || 0;
+    const sel = D.MOODS.find((x) => x.v === m);
+    el.innerHTML = '<div class="mood-q">' + (sel ? 'Oggi: <b>' + sel.e + ' ' + sel.t + '</b>' : 'Il tuo voto alla giornata, da 1 a 5') + '</div>' +
+      '<div class="mood-row" role="radiogroup" aria-label="Come è andata">' + D.MOODS.map((x) =>
+        '<button type="button" class="mood' + (x.v === m ? ' on' : '') + '" data-mood="' + x.v + '" role="radio" aria-checked="' + (x.v === m) + '" aria-label="' + x.t + '"><span>' + x.e + '</span><small>' + x.v + '</small></button>').join('') + '</div>';
+  }
+
+  function onMood(btn) {
+    const day = getDay(D.dateKey(state.viewDate));
+    const v = Number(btn.dataset.mood);
+    day.mood = day.mood === v ? 0 : v;
+    saveDay(day); renderMood(day); haptic();
+    if (day.mood) {
+      Sound.check('diet');
+      const msg = { 1: 'Le giornate dure contano doppio. Domani si riparte 💪', 2: 'Anche così così è un passo avanti 👣', 3: 'Costanza batte perfezione 👍', 4: 'Bene così! Continua 🔥', 5: 'Giornata da incorniciare! 🤩' }[day.mood];
+      toast(msg, 'var(--accent)', 2400);
+    }
+  }
+
   /* ---------------- Segreti / consigli ---------------- */
   const tipState = { key: null, off: 0, bonus: null };
 
@@ -334,16 +392,17 @@
     const gl = glassesOf(day).slice();
     gl[i] = !gl[i];
     day.glasses = gl;
+    day.waterGoal = gl.length;
     day.water = gl.filter(Boolean).length;
     saveDay(day);
     updateWater(day, true);
-    if (gl[i]) Sound.pour(day.water === 8); else Sound.empty();
+    if (gl[i]) Sound.pour(day.water === gl.length); else Sound.empty();
     const before = lastPct;
     const after = updateProgress(true);
     if (day.water > prev) {
       haptic();
       const milestone = (after.pct >= 80 && before < 80) || (after.pct >= 100 && before < 100);
-      if (!milestone) toast(day.water === 8 ? 'Obiettivo acqua raggiunto! 💧🏆' : rand(D.WATER_CHEERS), 'var(--water)', 1600);
+      if (!milestone) toast(day.water === gl.length ? 'Obiettivo acqua raggiunto! 💧🏆' : rand(D.WATER_CHEERS), 'var(--water)', 1600);
     }
   }
 
@@ -458,7 +517,7 @@
     const cheatSt = cheatR ? rewardStatus(cheatR, metrics()) : null;
     const types = Object.keys(D.EVENT_TYPES).filter((k) => k !== 'sgarro');
     const status = future ? 'Giorno futuro · puoi programmare eventi'
-      : s.touched ? s.pct + '% completato' + (s.pct >= 100 ? ' · perfetto ✨' : s.pct >= 80 ? ' · valido ✅' : '') : 'Nessun dato';
+      : s.touched ? s.pct + '% · voto ' + s.grade.txt + (s.pct >= 100 ? ' · perfetto ✨' : s.pct >= 80 ? ' · valido ✅' : '') + (s.mood ? ' · ' + D.MOODS[s.mood - 1].e : '') : 'Nessun dato';
 
     let cheatHtml = '';
     if (s.cheat) cheatHtml = '<div class="cheat-box on"><span>🍕 <strong>Sgarro day</strong> attivo: la serie è salva.</span><button class="btn btn-small" data-act="uncheat">Annulla</button></div>';
@@ -687,7 +746,7 @@
       stat(s.valid, '', 'Giorni validi (≥80%)') +
       stat(workouts, '', 'Allenamenti totali 💪') +
       stat(kmStr, 'km', 'Km totali · ' + runs + ' cors' + (runs === 1 ? 'a' : 'e') + ' 🏃') +
-      stat(Math.round(last7 / 7), '%', 'Media ultimi 7 giorni');
+      stat(D.gradeFor(last7 / 7).txt, '', 'Voto medio 7 giorni · ' + Math.round(last7 / 7) + '%');
     renderChart14();
     renderWeights();
   }
@@ -808,6 +867,13 @@
       '<button class="btn btn-small" id="resetMeals">Ripristina pasti predefiniti</button>';
     $$('#themeSeg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.theme === st.theme)));
     $('#soundOn').checked = st.sound !== false;
+    const auto = autoWaterGoal();
+    $('#waterGoal').innerHTML = '<option value="">Auto (peso) · ' + auto + '</option>' +
+      Array.from({ length: 13 }, (_, i) => i + 4).map((n) => '<option value="' + n + '">' + n + '</option>').join('');
+    $('#waterGoal').value = st.waterGoal ? String(st.waterGoal) : '';
+    $$('#waterSize button').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.size) === waterSize())));
+    const g = currentWaterGoal();
+    $('#waterInfo').textContent = g + ' × ' + waterSize() + ' ml = ' + (Math.round((g * waterSize()) / 100) / 10).toLocaleString('it-IT') + ' L al giorno. Consiglio: circa 35 ml per kg di peso, mezzo litro in più quando ti alleni.';
   }
 
   function updateNotifStatus() {
@@ -1147,6 +1213,7 @@
       if (e.target.closest('[data-meals]') && window.MEALS) return window.MEALS.onClick(e);
       const t = e.target.closest('.task'); if (t) return onTaskClick(t);
       const g = e.target.closest('.glass'); if (g) return onGlassClick(g);
+      const md = e.target.closest('[data-mood]'); if (md) return onMood(md);
     });
     $('#runKm').addEventListener('input', onRunInput);
     $('#runMin').addEventListener('input', onRunInput);
@@ -1203,6 +1270,20 @@
       if (!confirm('Ripristinare nomi, orari e dettagli predefiniti dei pasti?')) return;
       state.settings.meals = clone(D.DEFAULT_SETTINGS.meals);
       state.settings.kitchenClose = D.DEFAULT_SETTINGS.kitchenClose;
+      saveSettings(); renderSettings();
+    });
+    $('#waterGoal').addEventListener('change', (e) => { state.settings.waterGoal = e.target.value ? Number(e.target.value) : null; saveSettings(); renderSettings(); });
+    $('#waterSize').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-size]'); if (!b) return;
+      // l'acqua già bevuta oggi resta la stessa in litri
+      const oldSize = waterSize();
+      const day = state.days.get(D.dateKey(today()));
+      state.settings.waterSize = Number(b.dataset.size);
+      if (day && day.water) {
+        const goal = currentWaterGoal();
+        const n = Math.min(goal, Math.round((day.water * oldSize) / waterSize()));
+        day.glasses = Array.from({ length: goal }, (_, i) => i < n); day.waterGoal = goal; day.water = n; saveDay(day);
+      }
       saveSettings(); renderSettings();
     });
     $('#soundOn').addEventListener('change', (e) => {
