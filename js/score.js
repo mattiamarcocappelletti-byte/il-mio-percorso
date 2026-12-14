@@ -76,7 +76,7 @@
     if (recs) add('Record personali 🏆 (' + recs + ')', recs * P.record);
     if (day.steps) {
       add('Passi (' + fmt(day.steps) + ')', Math.floor(day.steps / 1000) * P.steps1k);
-      if (window.ACT && day.steps >= window.ACT.stepGoal()) add('Obiettivo passi 👣', P.stepGoal);
+      if (window.ACT && day.steps >= window.ACT.stepGoal()) add('Obiettivo passi 🎯', P.stepGoal);
     }
     const k = kcalStatus(key, day);
     if (k && k.ok && k.closed) add('Calorie nel range 🎯', P.kcalOk);
@@ -131,7 +131,7 @@
     } else parts.push(['Calorie non registrate', '·']);
     // 3) movimento extra: passi e attività
     let mv = 0;
-    if (window.ACT && day && day.steps >= window.ACT.stepGoal()) { mv += 0.5; parts.push(['Obiettivo passi 👣', '+½']); }
+    if (window.ACT && day && day.steps >= window.ACT.stepGoal()) { mv += 0.5; parts.push(['Obiettivo passi 🎯', '+½']); }
     if (day && (day.acts || []).some((a) => a.id !== day.workoutReplaced)) { mv += 0.5; parts.push(['Attività extra 🏃', '+½']); }
     if (day && (day.acts || []).some((a) => a.prs)) { mv += 0.5; parts.push(['Record personale 🏆', '+½']); }
     v += mv;

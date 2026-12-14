@@ -149,7 +149,7 @@
     const b = burned(day);
     const pct = Math.min(100, (steps / goal) * 100);
     el.innerHTML =
-      '<div class="mv-steps"><button class="mv-num" data-ax="steps"><span>👣</span><b' + (steps >= goal ? ' class="goal"' : '') + '>' + fmt(steps) + '</b><small>/ ' + fmt(goal) + ' passi</small></button>' +
+      '<div class="mv-steps"><button class="mv-num" data-ax="steps"><b' + (steps >= goal ? ' class="goal"' : '') + '>' + fmt(steps) + '</b><small>/ ' + fmt(goal) + ' passi</small></button>' +
       '<div class="mv-quick"><button class="qchip" data-ax="step-add" data-n="1000">+1.000</button><button class="qchip" data-ax="step-add" data-n="5000">+5.000</button></div></div>' +
       '<div class="mv-bar' + (steps >= goal ? ' done' : '') + '"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
       (steps >= goal ? '<p class="mv-over">🎯 Obiettivo superato' + (steps > goal ? ' di <b>+' + fmt(steps - goal) + '</b> passi' : '') + '</p>' : '') +
@@ -158,7 +158,7 @@
         return '<li style="--c:' + t.color + '"><span class="mv-ico">' + t.icon + '</span><span class="mv-body"><strong>' + esc(x.name || t.name) + '</strong><small>' + (x.sets ? esc(setsSummary(x)) : fmt(x.min) + ' min' + (x.km ? ' · ' + fmt(x.km, 1) + ' km' : '')) + (x.replace ? ' · al posto dell\'allenamento' : '') + '</small></span><b>' + fmt(x.kcal) + ' kcal</b><button class="x" data-ax="del" data-id="' + esc(x.id) + '" aria-label="Elimina">×</button></li>';
       }).join('') + '</ul>' : '') +
       (b.total ? '<p class="mv-burn">🔥 Bruciate con il movimento ≈ <b>' + fmt(b.total) + ' kcal</b>' + (b.bonus ? ' · +' + fmt(b.bonus) + ' kcal nel conto' : '') + '</p>' : '') +
-      (b.inActs >= 200 ? '<p class="hint small">👣 Dei ' + fmt(steps) + ' passi, ≈ ' + fmt(b.inActs) + ' sono della corsa/camminata registrata: li conto una volta sola (restano ' + fmt(b.free) + ' passi ≈ ' + fmt(b.steps) + ' kcal).</p>' : '') +
+      (b.inActs >= 200 ? '<p class="hint small">Dei ' + fmt(steps) + ' passi, ≈ ' + fmt(b.inActs) + ' sono della corsa/camminata registrata: li conto una volta sola (restano ' + fmt(b.free) + ' passi ≈ ' + fmt(b.steps) + ' kcal).</p>' : '') +
       '<button class="btn btn-block" data-ax="open">➕ Ho fatto altro</button>';
   }
 
@@ -250,7 +250,7 @@
   }
 
   function stepsBox(day) {
-    return '<h4>👣 Passi di oggi</h4><form class="scan-manual" id="stepForm"><input type="number" inputmode="numeric" min="0" step="1" id="stepIn" value="' + (day.steps || '') + '" placeholder="Passi da Salute o dall\'orologio" aria-label="Passi"><button class="btn" type="submit">Salva</button></form>' +
+    return '<h4>Passi di oggi</h4><form class="scan-manual" id="stepForm"><input type="number" inputmode="numeric" min="0" step="1" id="stepIn" value="' + (day.steps || '') + '" placeholder="Passi da Salute o dall\'orologio" aria-label="Passi"><button class="btn" type="submit">Salva</button></form>' +
       '<p class="hint small">Scrivi il totale dell\'app Salute (o di Strava/orologio), corsa compresa: i passi della corsa li tolgo io, così le calorie non contano due volte. Obiettivo: ' + fmt(stepGoal()) + ' passi (lo cambi in Impostazioni).</p>';
   }
 
@@ -276,11 +276,11 @@
     const rec = Object.values(records()).filter((r) => r.kg > 0).sort((a, b) => b.kg - a.kg).slice(0, 12);
     return (window.RUN && window.RUN.runs().length ? '<button class="btn btn-block run-open" data-run-open>🏃 Progressi nella corsa ›</button>' : '') + '<div class="act-tots">' + tot('7 giorni', wMin, wKcal, wKm) + tot('30 giorni', mMin, mKcal, mKm) + '</div>' +
       (rec.length ? '<h4>🏆 Record personali</h4><ul class="rec-list">' + rec.map((r) => '<li><span>' + esc(r.n) + '</span><b>' + fmt(r.kg, r.kg % 1 ? 1 : 0) + ' kg × ' + r.r + '</b><small>' + esc(new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short' }).format(D.parseKey(r.date))) + '</small></li>').join('') + '</ul>' : '') +
-      '<p class="hint small">👣 Passi negli ultimi 7 giorni: <b>' + fmt(wSteps) + '</b> (≈ ' + fmt(stepKm(wSteps), 1) + ' km)</p>' +
+      '<p class="hint small">Passi negli ultimi 7 giorni: <b>' + fmt(wSteps) + '</b> (≈ ' + fmt(stepKm(wSteps), 1) + ' km)</p>' +
       (days.length ? '<ul class="ev-list">' + days.map((g) => g.acts.map((x) => {
         const t2 = TYPES[x.type] || TYPES.altro;
         return '<li><span class="up-emoji">' + t2.icon + '</span><span class="up-body"><strong>' + esc(x.name || t2.name) + '</strong><small>' + esc(df.format(g.d)) + ' · ' + fmt(x.min) + ' min' + (x.km ? ' · ' + fmt(x.km, 1) + ' km' : '') + ' · ' + fmt(x.kcal) + ' kcal' + (x.sets ? '<br>' + esc(x.sets.map((y) => y.n + ' ' + y.s + '×' + y.r + (y.kg ? ' ' + fmt(y.kg, y.kg % 1 ? 1 : 0) + 'kg' : '')).join(' · ')) : '') + '</small></span></li>';
-      }).join('') + (g.steps ? '<li><span class="up-emoji">👣</span><span class="up-body"><strong>' + fmt(g.steps) + ' passi</strong><small>' + esc(df.format(g.d)) + ' · ≈ ' + fmt(stepKcal(g.steps)) + ' kcal</small></span></li>' : '')).join('') + '</ul>'
+      }).join('') + (g.steps ? '<li><span class="up-emoji">🚶</span><span class="up-body"><strong>' + fmt(g.steps) + ' passi</strong><small>' + esc(df.format(g.d)) + ' · ≈ ' + fmt(stepKcal(g.steps)) + ' kcal</small></span></li>' : '')).join('') + '</ul>'
         : '<p class="hint">Ancora niente qui: registra la tua prima attività extra! 💪</p>');
   }
 
@@ -330,8 +330,8 @@
     day.steps = Math.max(0, Math.round(n));
     A().saveDay(day);
     const goal = stepGoal();
-    if (before < goal && day.steps >= goal) A().celebrate('👣 Obiettivo passi raggiunto! ' + fmt(day.steps) + ' passi', true);
-    else if (day.steps > before) { A().playCheck(); A().toast('👣 ' + fmt(day.steps) + ' passi · ≈ ' + fmt(stepKcal(day.steps)) + ' kcal', 'var(--riposo)', 1800); }
+    if (before < goal && day.steps >= goal) A().celebrate('🎯 Obiettivo passi raggiunto! ' + fmt(day.steps) + ' passi', true);
+    else if (day.steps > before) { A().playCheck(); A().toast(fmt(day.steps) + ' passi · ≈ ' + fmt(stepKcal(day.steps)) + ' kcal', 'var(--riposo)', 1800); }
   }
 
   /* ---------------- Eventi ---------------- */

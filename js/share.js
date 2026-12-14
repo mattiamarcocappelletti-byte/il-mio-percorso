@@ -144,7 +144,7 @@
     const extra = d.acts.filter((a) => a.id !== d.day.workoutReplaced);
     if (d.km) tiles.push(['🏃', fmt(d.km, 1) + ' km', 'di corsa', C.sky]);
     else if (extra.length) tiles.push(['🏃', fmt(extra.reduce((t, a) => t + a.min, 0)) + '\'', 'di attività extra', C.sky]);
-    if (d.day.steps) tiles.push(['👣', fmt(d.day.steps), 'passi', C.green]);
+    if (d.day.steps) tiles.push(['🚶', fmt(d.day.steps), 'passi', C.green]);
     if (d.day.abs && d.day.abs.ok && window.ABS) { const p = window.ABS.progress(); tiles.push(['🛡️', 'Fatto!', 'addominali · mancano ' + Math.max(0, Math.ceil(365 - p)) + ' giorni', C.lime]); }
     if (st.kcal && d.eaten && d.T) tiles.push(['🍽️', fmt(d.eaten.kcal), 'kcal su ' + fmt(d.T.kcal), C.orange]);
     const cols = 2, gap = 24, tw = (W - 120 - gap) / cols, th = 150;
@@ -191,7 +191,7 @@
     if (w.km) tiles.push(['🏃', fmt(w.km, 1) + ' km', 'di corsa', C.sky]);
     if (w.kg) tiles.push(['🏋️', fmt(w.kg) + ' kg', 'sollevati', C.violet]);
     if (w.mins) tiles.push(['⏱️', fmt(w.mins) + '\'', 'di attività extra', C.orange]);
-    if (w.steps) tiles.push(['👣', fmt(w.steps), 'passi', C.green]);
+    if (w.steps) tiles.push(['🚶', fmt(w.steps), 'passi', C.green]);
     tiles.push(['🔥', String(w.streak), 'giorni di serie', C.orange]);
     const cols = 2, gap = 24, tw = (W - 120 - gap) / cols, th = 140;
     tiles.slice(0, story ? 8 : 4).forEach((t, i) => tile(c, 60 + (i % cols) * (tw + gap), y + Math.floor(i / cols) * (th + gap), tw, th, t[0], t[1], t[2], t[3]));
