@@ -60,8 +60,8 @@
     dip: { f: [P({ t: -80, lu: 10, ll: 80, mu: 12, ml: 82, au: 100, al: 100, bu: 98, bl: 98 }), P({ t: -82, lu: -20, ll: 64, mu: -18, ml: 66, au: 160, al: 60, bu: 158, bl: 60 })], anchor: 'h1', yfix: ['h1', 92], prop: 'chair', hl: ['ua'], mus: 'Tricipiti e spalle' },
     plank: { f: [plankElbow, P(Object.assign({}, plankElbow, { t: -9.5, lu: 170.5, ll: 170.5, mu: 170.5, ml: 170.5 }))], anchor: 'e1', hl: ['torso'], mus: 'Addominali e core', dur: 1400 },
     plankHigh: { f: [plankHigh, P(Object.assign({}, plankHigh, { bu: -60, bl: -95 }))], anchor: 'h1', hl: ['torso'], mus: 'Core, spalle e stabilità', dur: 1100 },
-    sideplank: { f: [P({ t: -14, lu: 166, ll: 166, mu: 166, ml: 166, au: 90, al: 0, bu: -95, bl: -90 }), P({ t: -20, lu: 160, ll: 160, mu: 160, ml: 160, au: 90, al: 0, bu: -95, bl: -90 })], anchor: 'e1', hl: ['torso'], mus: 'Obliqui e fianchi', dur: 1300 },
-    sideplankRot: { f: [P({ t: -16, lu: 164, ll: 164, mu: 164, ml: 164, au: 90, al: 0, bu: -95, bl: -90 }), P({ t: -14, lu: 166, ll: 166, mu: 166, ml: 166, au: 90, al: 0, bu: 110, bl: 160 })], anchor: 'e1', hl: ['torso'], mus: 'Obliqui e core' },
+    sideplank: { f: [P({ t: -19, lu: 166, ll: 166, mu: 166, ml: 166, au: -88, al: -88, bu: 90, bl: 2 }), P({ t: -27, lu: 153, ll: 153, mu: 153, ml: 153, au: -92, al: -92, bu: 90, bl: 2 })], anchor: 'e2', armsBold: true, hl: ['torso', 'ua', 'fa'], mus: 'Obliqui e fianchi: tieni il corpo dritto, bacino alto', dur: 1300 },
+    sideplankRot: { f: [P({ t: -24, lu: 156, ll: 156, mu: 156, ml: 156, au: -90, al: -90, bu: 90, bl: 2 }), P({ t: -20, lu: 160, ll: 160, mu: 160, ml: 160, au: 120, al: 160, bu: 90, bl: 2 })], anchor: 'e2', armsBold: true, hl: ['torso'], mus: 'Obliqui e core' },
     mountain: { f: [P(Object.assign({}, plankHigh, { lu: 40, ll: 125 })), P(Object.assign({}, plankHigh, { mu: 40, ml: 125 }))], loop: true, anchor: 'h1', hl: ['torso', 'thigh'], mus: 'Core e fiato', dur: 380, hold: 60 },
     deadbug: { f: [back({ lu: -88, ll: 180, mu: -88, ml: 180, au: -90, al: -90, bu: -90, bl: -90, lf: 0, mf: 0 }), back({ lu: -88, ll: 180, mu: 186, ml: 184, au: -12, al: -8, bu: -90, bl: -90, lf: 0, mf: 180 })], loopSwap: true, hl: ['torso'], mus: 'Addominali profondi' },
     hollow: { f: [back({ t: -14, h: -6, lu: 196, ll: 196, mu: 196, ml: 196, au: -18, al: -14, bu: -20, bl: -16 }), back({ t: -22, h: -6, lu: 204, ll: 204, mu: 204, ml: 204, au: -26, al: -22, bu: -28, bl: -24 })], hl: ['torso'], mus: 'Addominali', dur: 1100 },
@@ -208,7 +208,8 @@
     s += '<ellipse class="exm-shadow" cx="' + j.hip[0].toFixed(1) + '" cy="' + (FLOOR + 2) + '" rx="34" ry="3"/>';
     // arti lontani
     s += seg(j.hip, j.k2, 'far') + seg(j.k2, j.a2, 'far') + seg(j.a2, j.t2, 'far foot');
-    s += seg(j.sh, j.e2, 'far') + seg(j.e2, j.h2, 'far');
+    const fa = def.armsBold ? 'near' : 'far';
+    s += seg(j.sh, j.e2, fa) + seg(j.e2, j.h2, fa);
     // busto e testa
     s += seg(j.hip, j.sh, 'torso' + c('torso'));
     s += '<circle class="head" cx="' + j.head[0].toFixed(1) + '" cy="' + j.head[1].toFixed(1) + '" r="' + L.R + '"/>';
