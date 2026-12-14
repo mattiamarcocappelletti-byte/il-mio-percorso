@@ -717,3 +717,23 @@ input[type='search'] { min-height: var(--tap); width: 100%; padding: 8px 14px; b
 .checks-head .hint { margin: -4px 0 4px; }
 .dot-check { background: var(--forza); }
 .kc-more { width: 100%; min-height: 40px; border: 0; border-top: 1px solid var(--border); background: none; color: var(--forza); font-weight: 700; font-size: .85rem; }
+
+/* ---------- Libreria allenamenti ---------- */
+.wo-cats { display: flex; gap: 6px; overflow-x: auto; max-width: 100%; margin: 4px 0 6px; padding: 2px 0 6px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.sheet-panel { overflow-x: hidden; }
+.wo-list, .wo { min-width: 0; }
+.wo-body { min-width: 0; }
+.wo-cats::-webkit-scrollbar { display: none; }
+.wo-cat { flex: none; min-height: 38px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: .85rem; font-weight: 700; white-space: nowrap; }
+.wo-cat.on { background: var(--forza); border-color: var(--forza); color: #fff; }
+.wo-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .75rem; color: var(--muted); margin-top: 2px; }
+.lv { font-style: normal; font-size: .65rem; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; padding: 2px 7px; border-radius: 999px; }
+.lv0 { background: color-mix(in srgb, var(--riposo) 22%, transparent); color: #4d7c0f; }
+.lv1 { background: color-mix(in srgb, var(--diet) 22%, transparent); color: #c2410c; }
+.lv2 { background: color-mix(in srgb, var(--danger, #e11d48) 18%, transparent); color: #be123c; }
+:root[data-theme='dark'] .lv0 { color: #a3e635; }
+:root[data-theme='dark'] .lv1 { color: #fdba74; }
+:root[data-theme='dark'] .lv2 { color: #fda4af; }
+#actSheet .task-sets { max-width: 48%; text-align: right; white-space: normal; }
+#sheetBody, #sheetBody > div { min-width: 0; }
+#actSheet { display: grid; gap: 12px; min-width: 0; }
