@@ -126,13 +126,15 @@
   /* ---------------- Card calorie in Oggi ---------------- */
   function renderCard(day) {
     const el = $('#kcalCard'); if (!el) return;
-    const T = window.BODY && window.BODY.targets();
+    let T = window.BODY && window.BODY.targets();
     if (!T) {
       el.innerHTML = '<div class="kc-empty"><strong>🔥 Calorie e porzioni</strong><p>Completa età, altezza e peso nella scheda <b>Corpo</b>: calcolo i grammi di ogni pasto e il conto delle calorie.</p><button class="btn btn-accent btn-block" data-meals="go-body">Completa il profilo</button></div>';
       return;
     }
     if (A().isTodayView() && refreshSnapshots(day)) A().saveDay(day);
     const e = eatenTotals(day);
+    const mv = window.ACT ? window.ACT.burned(day) : { bonus: 0, total: 0 };
+    T = Object.assign({}, T, { kcal: T.kcal + mv.bonus });
     const pct = Math.min(1.15, e.kcal / T.kcal);
     const left = Math.round(T.kcal - e.kcal);
     const over = left < -T.kcal * 0.05;
@@ -140,6 +142,7 @@
     el.innerHTML =
       '<div class="kc-top"><div><div class="eyebrow">Calorie di oggi</div><div class="kc-num"><b>' + fmt(e.kcal) + '</b> / ' + fmt(T.kcal) + ' kcal</div></div>' +
       '<div class="kc-left' + (over ? ' over' : '') + '">' + (left >= 0 ? 'ne restano<br><b>' + fmt(left) + '</b>' : 'oltre di<br><b>' + fmt(-left) + '</b>') + '</div></div>' +
+      (mv.total ? '<p class="kc-move">🔥 Movimento: ≈ ' + fmt(mv.total) + ' kcal bruciate' + (mv.bonus ? ' · <b>+' + fmt(mv.bonus) + '</b> nel conto (metà, per non annullare il deficit)' : '') + '</p>' : '') +
       '<div class="kc-bar' + (over ? ' over' : '') + '"><i style="width:' + Math.min(100, pct * 100).toFixed(1) + '%"></i></div>' +
       '<div class="kc-macros">' + bar('Proteine', e.p, T.p, 'var(--forza)') + bar('Carboidrati', e.c, T.c, 'var(--diet)') + bar('Grassi', e.f, T.f, 'var(--water)') + '</div>' +
       ((day.extras || []).length ? '<ul class="kc-extras">' + day.extras.map((x) => {

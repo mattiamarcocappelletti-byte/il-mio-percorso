@@ -1,0 +1,284 @@
+/* Attività libere, allenamenti consigliati, passi e calorie bruciate. */
+(function () {
+  'use strict';
+  const $ = (s, el = document) => el.querySelector(s);
+  const A = () => window.APP;
+  const D = window.APP_DATA;
+  const fmt = (n, d = 0) => Number(n || 0).toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const num = (v) => parseFloat(String(v == null ? '' : v).replace(',', '.')) || 0;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // MET per intensità [leggera, media, intensa] (Compendium of Physical Activities, valori arrotondati)
+  const TYPES = {
+    corsa: { name: 'Corsa', icon: '🏃', met: [7, 9.8, 11.5], dist: true, color: 'var(--corsa)' },
+    camminata: { name: 'Camminata', icon: '🚶', met: [3, 3.8, 5], dist: true, color: 'var(--riposo)' },
+    bici: { name: 'Bici', icon: '🚴', met: [5.8, 7.5, 10], dist: true, color: 'var(--corsa)' },
+    nuoto: { name: 'Nuoto', icon: '🏊', met: [6, 8.3, 10], dist: true, color: 'var(--corsa)' },
+    palestra: { name: 'Palestra / pesi', icon: '🏋️', met: [3.5, 5, 6], color: 'var(--forza)' },
+    hiit: { name: 'HIIT / circuito', icon: '⚡', met: [6, 8, 10], color: 'var(--forza)' },
+    corpo: { name: 'Corpo libero', icon: '🤸', met: [3, 4, 5.5], color: 'var(--forza)' },
+    yoga: { name: 'Yoga / mobilità', icon: '🧘', met: [2.3, 2.8, 3.3], color: 'var(--riposo)' },
+    calcio: { name: 'Calcio / calcetto', icon: '⚽', met: [6, 7, 9], color: 'var(--diet)' },
+    racchetta: { name: 'Padel / tennis', icon: '🎾', met: [5, 7, 8], color: 'var(--diet)' },
+    escursione: { name: 'Escursione', icon: '🥾', met: [5.3, 6.5, 7.8], dist: true, color: 'var(--riposo)' },
+    ballo: { name: 'Ballo', icon: '💃', met: [4.5, 5.5, 7.3], color: 'var(--diet)' },
+    scale: { name: 'Scale', icon: '🪜', met: [4, 6, 8.8], color: 'var(--diet)' },
+    altro: { name: 'Altro', icon: '✨', met: [3, 5, 7], color: 'var(--diet)' },
+  };
+  const LEVELS = ['Leggera', 'Media', 'Intensa'];
+
+  // Allenamenti consigliati: brevi, senza attrezzi
+  const WORKOUTS = [
+    { id: 'core10', icon: '🔥', name: 'Core 10\'', sub: 'Addominali e postura', type: 'corpo', min: 10, lvl: 1, for: ['forza', 'riposo'], ex: [
+      ['Plank', '3×30"'], ['Dead bug', '3×10 per lato'], ['Crunch inverso', '3×12'], ['Plank laterale', '2×20" per lato'], ['Hollow hold', '3×20"'] ] },
+    { id: 'hiit15', icon: '⚡', name: 'HIIT 15\'', sub: '3 giri · 40" lavoro, 20" pausa', type: 'hiit', min: 15, lvl: 2, for: ['forza', 'corsa'], ex: [
+      ['Jumping jack', '3×40"'], ['Squat jump', '3×40"'], ['Mountain climber', '3×40"'], ['Burpee', '3×40"'], ['Affondi alternati', '3×40"'] ] },
+    { id: 'gambe20', icon: '🍑', name: 'Gambe e glutei 20\'', sub: 'Forza per correre meglio', type: 'corpo', min: 20, lvl: 1, for: ['corsa', 'forza'], ex: [
+      ['Squat', '4×15'], ['Affondi', '3×10 per gamba'], ['Ponte glutei', '3×15'], ['Sumo squat', '3×15'], ['Calf raise', '3×20'], ['Wall sit', '2×40"'] ] },
+    { id: 'mob10', icon: '🧘', name: 'Mobilità 10\'', sub: 'Recupero, mattina o sera', type: 'yoga', min: 10, lvl: 0, for: ['riposo', 'corsa', 'forza'], ex: [
+      ['Gatto-mucca', '10'], ['Rotazioni delle anche', '10 per lato'], ['Affondo con torsione', '5 per lato'], ['Cane a testa in giù', '45"'], ['Piegamento in avanti', '45"'], ['Respirazione lenta', '1\''] ] },
+    { id: 'walk30', icon: '🚶', name: 'Camminata veloce 30\'', sub: 'Brucia senza stancare', type: 'camminata', min: 30, lvl: 2, for: ['riposo', 'forza'], ex: [
+      ['Camminata tranquilla', '5\''], ['Camminata veloce', '20\''], ['Defaticamento e stretching', '5\''] ] },
+    { id: 'run5k', icon: '🏃', name: 'Verso i 5 km', sub: 'Corsa e camminata alternate', type: 'corsa', min: 34, lvl: 0, for: ['corsa', 'riposo'], ex: [
+      ['Camminata di riscaldamento', '5\''], ['6 × (3\' corsa + 1\' camminata)', '24\''], ['Camminata di defaticamento', '5\''] ] },
+  ];
+
+  /* ---------------- Calcoli ---------------- */
+  function weight() {
+    const w = A().latestWeight();
+    if (w) return w;
+    const p = window.BODY && window.BODY.getProfile();
+    return (p && num(p.weight)) || 75;
+  }
+  function estimate(type, min, km, lvl) {
+    const t = TYPES[type] || TYPES.altro;
+    const kg = weight();
+    // per corsa e camminata la distanza è più precisa dei minuti
+    if (type === 'corsa' && km > 0) return Math.round(kg * km * 1.0);
+    if (type === 'camminata' && km > 0) return Math.round(kg * km * 0.5);
+    return Math.round((t.met[lvl] * kg * min) / 60);
+  }
+  const stepGoal = () => Number(A().settings().stepGoal) || 8000;
+  const stepKcal = (steps) => Math.round(steps * 0.0005 * weight());
+  const stepKm = (steps) => steps * 0.00075;
+
+  // Calorie bruciate in più e quota restituita al budget (metà, per non annullare il deficit)
+  function burned(day) {
+    if (!day) return { acts: 0, steps: 0, total: 0, bonus: 0 };
+    const acts = (day.acts || []).reduce((a, x) => a + (x.kcal || 0), 0);
+    const extraActs = (day.acts || []).filter((x) => !x.replace).reduce((a, x) => a + (x.kcal || 0), 0);
+    const steps = stepKcal(day.steps || 0);
+    const overSteps = stepKcal(Math.max(0, (day.steps || 0) - stepGoal()));
+    return { acts, steps, total: acts + steps, bonus: Math.round((extraActs + overSteps) * 0.5) };
+  }
+
+  /* ---------------- Card "Movimento" in Oggi ---------------- */
+  function renderCard(day) {
+    const el = $('#moveCard'); if (!el) return;
+    const steps = day.steps || 0, goal = stepGoal();
+    const b = burned(day);
+    const pct = Math.min(100, (steps / goal) * 100);
+    el.innerHTML =
+      '<div class="mv-steps"><button class="mv-num" data-ax="steps"><span>👣</span><b>' + fmt(steps) + '</b><small>/ ' + fmt(goal) + ' passi</small></button>' +
+      '<div class="mv-quick"><button class="qchip" data-ax="step-add" data-n="1000">+1.000</button><button class="qchip" data-ax="step-add" data-n="5000">+5.000</button></div></div>' +
+      '<div class="mv-bar' + (steps >= goal ? ' done' : '') + '"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+      ((day.acts || []).length ? '<ul class="mv-acts">' + day.acts.map((x) => {
+        const t = TYPES[x.type] || TYPES.altro;
+        return '<li style="--c:' + t.color + '"><span class="mv-ico">' + t.icon + '</span><span class="mv-body"><strong>' + esc(x.name || t.name) + '</strong><small>' + fmt(x.min) + ' min' + (x.km ? ' · ' + fmt(x.km, 1) + ' km' : '') + (x.replace ? ' · al posto dell\'allenamento' : '') + '</small></span><b>' + fmt(x.kcal) + ' kcal</b><button class="x" data-ax="del" data-id="' + esc(x.id) + '" aria-label="Elimina">×</button></li>';
+      }).join('') + '</ul>' : '') +
+      (b.total ? '<p class="mv-burn">🔥 Bruciate con il movimento ≈ <b>' + fmt(b.total) + ' kcal</b>' + (b.bonus ? ' · +' + fmt(b.bonus) + ' kcal nel conto' : '') + '</p>' : '') +
+      '<button class="btn btn-block" data-ax="open">➕ Ho fatto altro</button>';
+  }
+
+  /* ---------------- Foglio Attività ---------------- */
+  let cur = null;
+
+  function open(view, preset) {
+    cur = Object.assign({ view: view || 'log', type: null, lvl: 1, wo: null, done: {} }, preset || {});
+    A().openSheet('<div id="actSheet"></div>', () => { cur = null; A().refreshToday(); });
+    render();
+  }
+
+  function tabs() {
+    return '<div class="seg act-tabs" role="tablist">' + [['log', 'Registra'], ['sug', 'Consigliati'], ['hist', 'Storico']].map(([k, l]) =>
+      '<button role="tab" data-ax="tab" data-v="' + k + '" aria-checked="' + (cur.view === k || (k === 'log' && cur.view === 'form') || (k === 'sug' && cur.view === 'wo')) + '">' + l + '</button>').join('') + '</div>';
+  }
+
+  function render() {
+    const box = $('#actSheet'); if (!box || !cur) return;
+    const head = '<div class="sheet-head"><div><h3>🏃 Attività</h3><p class="muted">Corsa extra, sport, palestra o un allenamento consigliato</p></div><button class="icon-btn" data-close aria-label="Chiudi">×</button></div>';
+    const day = A().getDay(A().viewKey());
+
+    if (cur.view === 'log') {
+      box.innerHTML = head + tabs() + '<h4>Cosa hai fatto?</h4><div class="est-grid">' + Object.keys(TYPES).map((k) =>
+        '<button class="est" data-ax="type" data-t="' + k + '"><span>' + TYPES[k].icon + '</span><small>' + esc(TYPES[k].name) + '</small></button>').join('') + '</div>' + stepsBox(day);
+      return;
+    }
+    if (cur.view === 'form') {
+      const t = TYPES[cur.type];
+      const plan = D.planFor(D.parseKey(A().viewKey()));
+      const canReplace = plan.type !== 'riposo' && !day.workoutReplaced;
+      box.innerHTML = head + tabs() +
+        '<form class="ev-form" id="actForm"><div class="act-title"><span>' + t.icon + '</span><strong>' + esc(t.name) + '</strong></div>' +
+        (cur.type === 'altro' ? '<input type="text" id="aName" placeholder="Cosa hai fatto? (es. arrampicata)" maxlength="40" required aria-label="Nome attività">' : '') +
+        '<div class="form-grid fg-2">' +
+        '<label class="field"><span>Minuti</span><input type="number" inputmode="decimal" min="1" step="1" id="aMin" value="' + (cur.min || '') + '" required></label>' +
+        (t.dist ? '<label class="field"><span>Km <small>facoltativo</small></span><input type="number" inputmode="decimal" min="0" step="0.01" id="aKm" value="' + (cur.km || '') + '"></label>' : '') +
+        '<label class="field' + (t.dist ? ' fg-full' : '') + '"><span>Ora</span><input type="time" id="aTime" value="' + (cur.time || nowTime()) + '"></label></div>' +
+        '<span class="field-label">Intensità</span><div class="seg" id="aLvl">' + LEVELS.map((l, i) => '<button type="button" data-ax="lvl" data-v="' + i + '" aria-checked="' + (cur.lvl === i) + '">' + l + '</button>').join('') + '</div>' +
+        '<div class="act-est" id="aEst"></div>' +
+        (canReplace ? '<label class="r-repeat"><input type="checkbox" id="aReplace"' + (cur.replace ? ' checked' : '') + '> Al posto dell\'allenamento di oggi (' + esc(plan.title) + '): la giornata conta come allenata</label>' : '') +
+        '<button class="btn btn-accent btn-block" type="submit">✓ Salva attività</button></form>' +
+        '<button class="btn btn-small" data-ax="tab" data-v="log">‹ Cambia attività</button>';
+      updateEstimate();
+      return;
+    }
+    if (cur.view === 'sug') {
+      const type = D.planFor(D.parseKey(A().viewKey())).type;
+      const list = WORKOUTS.slice().sort((a, b) => (a.for.indexOf(type) + 1 || 9) - (b.for.indexOf(type) + 1 || 9));
+      box.innerHTML = head + tabs() + '<p class="hint small">Brevi, senza attrezzi, da fare ovunque. In alto i più adatti a oggi.</p><ul class="wo-list">' + list.map((w, i) =>
+        '<li><button class="wo" data-ax="wo" data-id="' + w.id + '"><span class="wo-ico">' + w.icon + '</span><span class="wo-body"><strong>' + esc(w.name) + (i === 0 ? ' <em>consigliato oggi</em>' : '') + '</strong><small>' + esc(w.sub) + ' · ≈ ' + fmt(estimate(w.type, w.min, 0, w.lvl)) + ' kcal</small></span><b>›</b></button></li>').join('') + '</ul>';
+      return;
+    }
+    if (cur.view === 'wo') {
+      const w = WORKOUTS.find((x) => x.id === cur.wo);
+      const n = w.ex.filter((_, i) => cur.done[i]).length;
+      box.innerHTML = head + tabs() +
+        '<div class="wo-head"><span>' + w.icon + '</span><div><strong>' + esc(w.name) + '</strong><small>' + esc(w.sub) + '</small></div><b>' + n + '/' + w.ex.length + '</b></div>' +
+        '<ul class="task-list">' + w.ex.map((e, i) =>
+          '<li><button class="task' + (cur.done[i] ? ' done' : '') + '" data-ax="wo-ex" data-i="' + i + '" data-cat="' + (w.type === 'corsa' || w.type === 'camminata' ? 'corsa' : w.type === 'yoga' ? 'riposo' : 'forza') + '" aria-pressed="' + !!cur.done[i] + '"><span class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="task-body"><span class="task-title"><span>' + esc(e[0]) + '</span></span></span><span class="task-sets">' + esc(e[1]) + '</span></button></li>').join('') + '</ul>' +
+        '<button class="btn btn-accent btn-block" data-ax="wo-finish"' + (n ? '' : ' disabled') + '>' + (n === w.ex.length ? '🏁 Finito! Registra ' + w.min + ' min' : '✓ Registra (' + n + '/' + w.ex.length + ' esercizi)') + '</button>' +
+        '<button class="btn btn-small" data-ax="tab" data-v="sug">‹ Altri allenamenti</button>';
+      return;
+    }
+    if (cur.view === 'hist') { box.innerHTML = head + tabs() + history(); }
+  }
+
+  function stepsBox(day) {
+    return '<h4>👣 Passi di oggi</h4><form class="scan-manual" id="stepForm"><input type="number" inputmode="numeric" min="0" step="1" id="stepIn" value="' + (day.steps || '') + '" placeholder="Passi da Salute o dall\'orologio" aria-label="Passi"><button class="btn" type="submit">Salva</button></form>' +
+      '<p class="hint small">Li trovi nell\'app Salute dell\'iPhone. Obiettivo: ' + fmt(stepGoal()) + ' passi (lo cambi in Impostazioni).</p>';
+  }
+
+  function history() {
+    const days = [];
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    let wMin = 0, wKcal = 0, wKm = 0, mMin = 0, mKcal = 0, mKm = 0, wSteps = 0;
+    for (let i = 0; i < 30; i++) {
+      const d = new Date(t); d.setDate(d.getDate() - i);
+      const key = D.dateKey(d);
+      const day = A().peekDay(key);
+      if (!day) continue;
+      const acts = day.acts || [];
+      acts.forEach((x) => {
+        if (i < 7) { wMin += x.min; wKcal += x.kcal; wKm += num(x.km); }
+        mMin += x.min; mKcal += x.kcal; mKm += num(x.km);
+      });
+      if (i < 7) wSteps += day.steps || 0;
+      if (acts.length || day.steps) days.push({ d, acts, steps: day.steps || 0 });
+    }
+    const df = new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
+    const tot = (l, m, k, km) => '<div class="act-tot"><span class="eyebrow">' + l + '</span><b>' + fmt(m) + '</b><small>min</small><b>' + fmt(k) + '</b><small>kcal</small>' + (km ? '<b>' + fmt(km, 1) + '</b><small>km</small>' : '') + '</div>';
+    return '<div class="act-tots">' + tot('7 giorni', wMin, wKcal, wKm) + tot('30 giorni', mMin, mKcal, mKm) + '</div>' +
+      '<p class="hint small">👣 Passi negli ultimi 7 giorni: <b>' + fmt(wSteps) + '</b> (≈ ' + fmt(stepKm(wSteps), 1) + ' km)</p>' +
+      (days.length ? '<ul class="ev-list">' + days.map((g) => g.acts.map((x) => {
+        const t2 = TYPES[x.type] || TYPES.altro;
+        return '<li><span class="up-emoji">' + t2.icon + '</span><span class="up-body"><strong>' + esc(x.name || t2.name) + '</strong><small>' + esc(df.format(g.d)) + ' · ' + fmt(x.min) + ' min' + (x.km ? ' · ' + fmt(x.km, 1) + ' km' : '') + ' · ' + fmt(x.kcal) + ' kcal</small></span></li>';
+      }).join('') + (g.steps ? '<li><span class="up-emoji">👣</span><span class="up-body"><strong>' + fmt(g.steps) + ' passi</strong><small>' + esc(df.format(g.d)) + ' · ≈ ' + fmt(stepKcal(g.steps)) + ' kcal</small></span></li>' : '')).join('') + '</ul>'
+        : '<p class="hint">Ancora niente qui: registra la tua prima attività extra! 💪</p>');
+  }
+
+  function nowTime() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+
+  function updateEstimate() {
+    const el = $('#aEst'); if (!el) return;
+    const min = num($('#aMin') && $('#aMin').value), km = num($('#aKm') && $('#aKm').value);
+    const k = min ? estimate(cur.type, min, km, cur.lvl) : 0;
+    const pace = cur.type === 'corsa' && min && km ? (() => { const p = min / km; return Math.floor(p) + ':' + String(Math.round((p % 1) * 60)).padStart(2, '0') + ' min/km'; })() : '';
+    el.innerHTML = k ? '🔥 ≈ <b>' + fmt(k) + ' kcal</b>' + (pace ? ' · passo ' + pace : '') + '<small>stima con il tuo peso (' + fmt(weight(), 1) + ' kg)</small>' : '<small>Scrivi i minuti per la stima delle calorie</small>';
+  }
+
+  function saveAct(a) {
+    const day = A().getDay(A().viewKey());
+    day.acts = day.acts || [];
+    a.id = Date.now().toString(36);
+    day.acts.push(a);
+    if (a.replace) day.workoutReplaced = a.id;
+    A().saveDay(day);
+    A().closeSheet();
+    A().celebrate(a.replace ? 'Allenamento di oggi fatto a modo tuo! 💪 ' + a.kcal + ' kcal' : (TYPES[a.type] || TYPES.altro).icon + ' Grande! ' + fmt(a.min) + ' min · ' + fmt(a.kcal) + ' kcal bruciate', !!a.replace);
+  }
+
+  function setSteps(n) {
+    const day = A().getDay(A().viewKey());
+    const before = day.steps || 0;
+    day.steps = Math.max(0, Math.round(n));
+    A().saveDay(day);
+    const goal = stepGoal();
+    if (before < goal && day.steps >= goal) A().celebrate('👣 Obiettivo passi raggiunto! ' + fmt(day.steps) + ' passi', true);
+    else if (day.steps > before) { A().playCheck(); A().toast('👣 ' + fmt(day.steps) + ' passi · ≈ ' + fmt(stepKcal(day.steps)) + ' kcal', 'var(--riposo)', 1800); }
+  }
+
+  /* ---------------- Eventi ---------------- */
+  function onClick(e) {
+    const b = e.target.closest('[data-ax]');
+    if (!b) return false;
+    const a = b.dataset.ax;
+    if (a === 'open') { open('log'); return true; }
+    if (a === 'steps') { open('log'); setTimeout(() => { const i = $('#stepIn'); if (i) i.focus(); }, 300); return true; }
+    if (a === 'step-add') { const d = A().getDay(A().viewKey()); setSteps((d.steps || 0) + Number(b.dataset.n)); A().refreshToday(); return true; }
+    if (a === 'del') {
+      const d = A().getDay(A().viewKey());
+      d.acts = (d.acts || []).filter((x) => x.id !== b.dataset.id);
+      if (d.workoutReplaced === b.dataset.id) delete d.workoutReplaced;
+      A().saveDay(d); A().refreshToday(); return true;
+    }
+    if (!cur) return false;
+    if (a === 'tab') { cur.view = b.dataset.v; render(); return true; }
+    if (a === 'type') { cur.type = b.dataset.t; cur.view = 'form'; cur.lvl = 1; render(); return true; }
+    if (a === 'lvl') {
+      cur.lvl = Number(b.dataset.v);
+      document.querySelectorAll('#aLvl button').forEach((x) => x.setAttribute('aria-checked', String(Number(x.dataset.v) === cur.lvl)));
+      updateEstimate(); return true;
+    }
+    if (a === 'wo') { cur.wo = b.dataset.id; cur.done = {}; cur.view = 'wo'; render(); return true; }
+    if (a === 'wo-ex') {
+      const i = Number(b.dataset.i); cur.done[i] = !cur.done[i];
+      if (cur.done[i]) A().playCheck(b.dataset.cat); render(); return true;
+    }
+    if (a === 'wo-finish') {
+      const w = WORKOUTS.find((x) => x.id === cur.wo);
+      const n = w.ex.filter((_, i) => cur.done[i]).length; if (!n) return true;
+      const min = Math.round((w.min * n) / w.ex.length);
+      saveAct({ type: w.type, name: w.name, min, km: 0, lvl: w.lvl, kcal: estimate(w.type, min, 0, w.lvl), time: nowTime(), wo: w.id });
+      return true;
+    }
+    return false;
+  }
+
+  function onInput(e) {
+    const t = e.target;
+    if (t.id === 'aMin' || t.id === 'aKm') { updateEstimate(); return true; }
+    if (t.id === 'stepIn') return true;
+    return false;
+  }
+
+  function onSubmit(e) {
+    if (e.target.id === 'actForm') {
+      e.preventDefault();
+      const min = num($('#aMin').value); if (!min) return true;
+      const km = $('#aKm') ? num($('#aKm').value) : 0;
+      const name = $('#aName') ? $('#aName').value.trim() : '';
+      saveAct({ type: cur.type, name: name || undefined, min, km: km || 0, lvl: cur.lvl, kcal: estimate(cur.type, min, km, cur.lvl), time: $('#aTime').value, replace: !!($('#aReplace') && $('#aReplace').checked) || undefined });
+      return true;
+    }
+    if (e.target.id === 'stepForm') {
+      e.preventDefault();
+      setSteps(num($('#stepIn').value));
+      A().closeSheet();
+      return true;
+    }
+    return false;
+  }
+
+  window.ACT = { TYPES, renderCard, open, onClick, onInput, onSubmit, burned, stepGoal };
+})();

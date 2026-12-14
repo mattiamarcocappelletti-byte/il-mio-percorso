@@ -93,7 +93,7 @@
 
   function metrics() {
     const s = computeStreaks();
-    let workouts = 0, km = 0, runs = 0;
+    let workouts = 0, km = 0, runs = 0, acts = 0, steps = 0;
     const t = today();
     state.days.forEach((day, key) => {
       const date = D.parseKey(key);
@@ -101,8 +101,9 @@
       const st = D.dayStats(day, state.settings, date);
       if (st.workoutDone && st.type !== 'riposo') workouts++;
       if (st.km > 0) { km += st.km; runs++; }
+      acts += st.acts; steps += st.steps;
     });
-    return Object.assign(s, { workouts, km, runs, streak: s.best });
+    return Object.assign(s, { workouts, km, runs, acts, steps, streak: s.best });
   }
 
   /* ---------------- Header ---------------- */
@@ -149,6 +150,7 @@
     // Acqua
     renderWater(day);
     renderMood(day);
+    if (window.ACT) window.ACT.renderCard(day);
 
     // Allenamento
     const color = TYPE_COLOR[plan.type];
@@ -156,7 +158,8 @@
     $('#workoutHeading').textContent = 'Allenamento · ' + TYPE_LABEL[plan.type];
     const head = $('#workoutHead');
     head.style.setProperty('--c', color);
-    head.innerHTML = '<div><h3>' + esc(plan.title) + '</h3><p>' + esc(plan.subtitle) + '</p></div><span class="badge" id="exBadge"></span>';
+    const repAct = day.workoutReplaced && (day.acts || []).find((a) => a.id === day.workoutReplaced);
+    head.innerHTML = '<div><h3>' + esc(plan.title) + '</h3><p>' + (repAct ? '✓ Sostituito da ' + esc(repAct.name || (window.ACT ? window.ACT.TYPES[repAct.type].name : '')) + ' · ' + repAct.min + ' min' : esc(plan.subtitle)) + '</p></div><span class="badge" id="exBadge"></span>';
     $('#exerciseList').innerHTML = plan.exercises.map((e, i) => taskHtml({
       kind: 'ex', id: String(i), cat: plan.type, done: !!day.exercises[i], title: esc(e.name), sets: esc(e.sets),
     })).join('');
@@ -449,7 +452,8 @@
       if (!future && s.pct >= 100) cls.push('perfect');
       if (s.cheat) cls.push('cheat');
       if (p >= 0.5) cls.push('hi');
-      const dot = !future && s.workoutDone ? '<span class="wdot" style="background:' + TYPE_COLOR[s.type] + '"></span>' : '';
+      const dot = (!future && s.workoutDone ? '<span class="wdot" style="background:' + TYPE_COLOR[s.type] + '"></span>' : '') +
+        (!future && s.acts && !s.replaced ? '<span class="adot" title="attività extra"></span>' : '');
       const evs = eventsOn(key);
       const mark = s.cheat ? '🍕' : evs.length ? (D.EVENT_TYPES[evs[0].type] || D.EVENT_TYPES.altro).emoji : '';
       html += '<button class="' + cls.join(' ') + '" style="--p:' + p.toFixed(2) + '" data-date="' + key + '"' +
@@ -549,6 +553,7 @@
   function onSheetClick(e) {
     if (e.target.closest('[data-close]')) return closeSheet();
     if (window.MEALS && window.MEALS.onClick(e)) return;
+    if (window.ACT && window.ACT.onClick(e)) return;
     const act = e.target.closest('[data-act]');
     if (act && sheetDate) {
       const key = sheetDate;
@@ -585,6 +590,7 @@
 
   function onSheetSubmit(e) {
     if (window.MEALS && window.MEALS.onSubmit(e)) return;
+    if (window.ACT && window.ACT.onSubmit(e)) return;
     if (e.target.id !== 'evForm') return;
     e.preventDefault();
     const title = $('#evTitle').value.trim();
@@ -721,6 +727,7 @@
 
   function onSheetInput(e) {
     if (window.MEALS && window.MEALS.onInput(e)) return;
+    if (window.ACT && window.ACT.onInput(e)) return;
     const row = e.target.closest('[data-rid]');
     if (!row) return;
     const r = state.rewards.find((x) => x.id === row.dataset.rid);
@@ -871,6 +878,8 @@
     $('#waterGoal').innerHTML = '<option value="">Auto (peso) · ' + auto + '</option>' +
       Array.from({ length: 13 }, (_, i) => i + 4).map((n) => '<option value="' + n + '">' + n + '</option>').join('');
     $('#waterGoal').value = st.waterGoal ? String(st.waterGoal) : '';
+    $('#stepGoal').innerHTML = [5000, 6000, 7000, 8000, 10000, 12000, 15000].map((n) => '<option value="' + n + '">' + n.toLocaleString('it-IT') + '</option>').join('');
+    $('#stepGoal').value = String(st.stepGoal || 8000);
     $$('#waterSize button').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.size) === waterSize())));
     const g = currentWaterGoal();
     $('#waterInfo').textContent = g + ' × ' + waterSize() + ' ml = ' + (Math.round((g * waterSize()) / 100) / 10).toLocaleString('it-IT') + ' L al giorno. Consiglio: circa 35 ml per kg di peso, mezzo litro in più quando ti alleni.';
@@ -1214,6 +1223,7 @@
       const t = e.target.closest('.task'); if (t) return onTaskClick(t);
       const g = e.target.closest('.glass'); if (g) return onGlassClick(g);
       const md = e.target.closest('[data-mood]'); if (md) return onMood(md);
+      if (e.target.closest('[data-ax]') && window.ACT) return window.ACT.onClick(e);
     });
     $('#runKm').addEventListener('input', onRunInput);
     $('#runMin').addEventListener('input', onRunInput);
@@ -1272,6 +1282,7 @@
       state.settings.kitchenClose = D.DEFAULT_SETTINGS.kitchenClose;
       saveSettings(); renderSettings();
     });
+    $('#stepGoal').addEventListener('change', (e) => { state.settings.stepGoal = Number(e.target.value); saveSettings(); });
     $('#waterGoal').addEventListener('change', (e) => { state.settings.waterGoal = e.target.value ? Number(e.target.value) : null; saveSettings(); renderSettings(); });
     $('#waterSize').addEventListener('click', (e) => {
       const b = e.target.closest('[data-size]'); if (!b) return;
@@ -1370,7 +1381,14 @@
       viewKey: () => D.dateKey(state.viewDate),
       isTodayView: () => isToday(state.viewDate),
       enableNotifications,
-      playCheck: () => { haptic(); Sound.check('diet'); },
+      playCheck: (cat) => { haptic(); Sound.check(cat || 'diet'); },
+      peekDay: (key) => state.days.get(key) || null,
+      celebrate: (msg, big) => {
+        haptic(); renderAll();
+        if (big) { confetti(); Sound.reward(); } else Sound.check('forza');
+        toast(msg, 'var(--accent)', 3000);
+        checkRewardUnlocks();
+      },
       addWeight: async (date, kg) => {
         const entry = { date, kg: Math.round(kg * 10) / 10 };
         await DB.put('weights', entry);

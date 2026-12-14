@@ -125,6 +125,8 @@
     perfect: 'giorni perfetti',
     workouts: 'allenamenti',
     km: 'km corsi',
+    acts: 'attività extra',
+    steps: 'passi',
   };
 
   const DEFAULT_REWARDS = [
@@ -173,18 +175,21 @@
     const waterGoal = day.waterGoal || (Array.isArray(day.glasses) ? day.glasses.length : day.water ? 8 : settings.waterGoalNow || 8);
     const water = Math.min(waterGoal, day.water || 0);
     const plan = planFor(date);
-    const exDone = plan.exercises.filter((_, i) => day.exercises && day.exercises[i]).length;
     const exTotal = plan.exercises.length;
+    // un'attività registrata "al posto dell'allenamento" vale come allenamento completo
+    const replaced = !!(day.workoutReplaced && (day.acts || []).some((a) => a.id === day.workoutReplaced));
+    const exDone = replaced ? exTotal : plan.exercises.filter((_, i) => day.exercises && day.exercises[i]).length;
     const units = meals.length + 2 + 2 + 4;
     const done = mealsDone + rulesDone + (water / waterGoal) * 2 + (exDone / exTotal) * 4;
     const pct = Math.round((done / units) * 100);
     const workoutDone = exDone === exTotal;
-    const km = parseFloat(String((day.run && day.run.km) || '').replace(',', '.')) || 0;
+    const actKm = (day.acts || []).filter((a) => a.type === 'corsa').reduce((t, a) => t + (Number(a.km) || 0), 0);
+    const km = (parseFloat(String((day.run && day.run.km) || '').replace(',', '.')) || 0) + actKm;
     const cheat = !!day.cheat;
-    const touched = mealsDone + rulesDone + water + exDone > 0 || cheat;
+    const touched = mealsDone + rulesDone + water + exDone > 0 || cheat || (day.acts || []).length > 0 || (day.steps || 0) > 0;
     // uno sgarro day riscattato salva la serie anche sotto l'80%
     const valid = pct >= 80 || cheat;
-    return { pct, grade: touched ? gradeFor(pct) : null, mood: day.mood || 0, mealsDone, rulesDone, water, waterGoal, exDone, exTotal, workoutDone, type: plan.type, km, touched, cheat, valid };
+    return { replaced, acts: (day.acts || []).length, steps: day.steps || 0, pct, grade: touched ? gradeFor(pct) : null, mood: day.mood || 0, mealsDone, rulesDone, water, waterGoal, exDone, exTotal, workoutDone, type: plan.type, km, touched, cheat, valid };
   }
 
   /* Voto della giornata, in decimi come a scuola (mezzi voti compresi) */
