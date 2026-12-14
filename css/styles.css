@@ -771,3 +771,18 @@ button.grade { border: 0; cursor: pointer; font: inherit; }
 .pts-how summary { min-height: var(--tap); display: flex; align-items: center; font-weight: 700; cursor: pointer; }
 .pts-feature { text-align: left; border: 0; font: inherit; color: inherit; }
 .pts-feature .lvl-bar { background: rgba(255, 255, 255, .15); }
+
+/* ---------- Pulsante + unico: cibo, attività, passi ---------- */
+.hub-move { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hub-move .btn { background: color-mix(in srgb, var(--forza) 12%, var(--surface)); }
+#foodQ { min-height: 48px; font-size: 1rem; }
+.recent-box { display: grid; gap: 6px; }
+.recent-box:empty { display: none; }
+.rec-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rec-chip { display: grid; text-align: left; gap: 1px; max-width: 100%; min-height: 48px; padding: 6px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); }
+.rec-chip strong { font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.rec-chip small { font-size: .72rem; color: var(--diet); font-weight: 700; }
+.rec-chip:active { transform: scale(.96); }
+#addSheet { display: grid; gap: 10px; min-width: 0; }
+.kc-actions.kc-3 .btn { font-size: .85rem; padding: 0 6px; white-space: nowrap; }
+.hub-move .btn { min-height: 44px; }

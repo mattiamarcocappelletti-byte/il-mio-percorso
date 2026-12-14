@@ -272,9 +272,11 @@
     const back = '<button class="btn btn-small" data-meals="add-back">‹ Indietro</button>';
 
     if (cur.view === 'search') {
-      box.innerHTML = head(cur.dest ? 'Cosa hai mangiato?' : 'Aggiungi alimento', cur.dest ? esc(destName().replace(/^a/, 'A')) : 'Fuori piano, sgarro o spuntino in più') +
+      box.innerHTML = head(cur.dest ? 'Cosa hai mangiato?' : cur.hub ? '➕ Aggiungi' : 'Aggiungi alimento', cur.dest ? esc(destName().replace(/^a/, 'A')) : cur.hub ? 'Cibo, attività o passi' : 'Fuori piano, sgarro o spuntino in più') +
+        (cur.hub ? '<div class="hub-move"><button class="btn" data-meals="hub-act">🏃 Attività</button><button class="btn" data-meals="hub-steps">👣 Passi</button></div>' : '') +
+        '<input type="search" id="foodQ" placeholder="🔎 Cerca cibo: pizza, birra, mandorle…" value="' + esc(cur.q) + '" aria-label="Cerca alimento" autocomplete="off">' +
         '<div class="kc-actions kc-3"><button class="btn" data-meals="to-scan">📷 Scansiona</button><button class="btn" data-meals="to-est">✨ Stima</button><button class="btn" data-meals="to-manual">✍️ A mano</button></div>' +
-        '<input type="search" id="foodQ" placeholder="Cerca: pizza, birra, mandorle…" value="' + esc(cur.q) + '" aria-label="Cerca alimento" autocomplete="off">' +
+        '<div id="recentBox" class="recent-box"></div>' +
         '<ul class="swap-list" id="foodRes"></ul>';
       renderResults();
       return;
@@ -331,7 +333,31 @@
     return '<label class="field"><span>' + label + ' <small>' + unit + '</small></span><input type="number" inputmode="decimal" step="0.1" min="0" id="' + id + '" value="' + (v === undefined || v === null ? '' : v) + '"' + (req ? ' required' : '') + '></label>';
   }
 
+  /* Cibi recenti: gli ultimi alimenti aggiunti, uno per nome, con l'ultima quantità */
+  function recentFoods(limit) {
+    const days = (A().allDays() || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+    const out = [], seen = new Set();
+    for (const d of days) {
+      for (const x of (d.extras || []).slice().reverse()) {
+        const k = x.name.trim().toLowerCase();
+        if (seen.has(k) || !x.grams) continue;
+        seen.add(k);
+        const per = x.per100 || { kcal: (x.kcal / x.grams) * 100, p: (x.p / x.grams) * 100, c: (x.c / x.grams) * 100, f: (x.f / x.grams) * 100 };
+        out.push({ id: 'rec:' + out.length, name: x.name, barcode: x.barcode, est: x.est, grams: x.grams, kcal: Math.round(per.kcal), p: Math.round(per.p * 10) / 10, c: Math.round(per.c * 10) / 10, f: Math.round(per.f * 10) / 10, tag: 'recente' });
+        if (out.length >= (limit || 8)) return out;
+      }
+    }
+    return out;
+  }
+
   function renderResults() {
+    const box = $('#recentBox');
+    if (box) {
+      const rec = cur.q ? [] : recentFoods(8);
+      cur.recent = rec;
+      box.innerHTML = rec.length ? '<span class="eyebrow">🔁 Mangiati di recente · tocca per riaggiungere</span><div class="rec-chips">' + rec.map((f, i) =>
+        '<button class="rec-chip" data-meals="recent" data-i="' + i + '"><strong>' + esc(f.name) + '</strong><small>' + fmt(f.grams) + ' g · ' + fmt((f.kcal * f.grams) / 100) + ' kcal</small></button>').join('') + '</div>' : '';
+    }
     const res = F.search(cur.q, myProductList());
     $('#foodRes').innerHTML = res.length ? res.map((f) =>
       '<li><button class="swap-item" data-meals="sel" data-food="' + esc(f.id) + '"><span><strong>' + esc(f.name) + '</strong><small>' + (f.tag === 'mio' ? '📦 ' + esc(f.brand || 'I miei prodotti') + ' · ' : esc(F.TAG_LABEL[f.tag] || '') + ' · ') + fmt(f.kcal) + ' kcal/100 g</small></span><b>›</b></button></li>').join('')
@@ -547,6 +573,13 @@
     if (a === 'go-body') { A().showTab('corpo'); return true; }
     if (a === 'add') { openAdd('search'); return true; }
     if (a === 'scan') { openAdd('scan'); return true; }
+    if (a === 'quick') { openAdd('search'); cur.hub = true; renderAdd(); return true; }
+    if (a === 'recent') { const f = cur.recent && cur.recent[Number(b.dataset.i)]; if (f) { cur.sel = f; cur.g0 = f.grams; cur.view = 'qty'; renderAdd(); } return true; }
+    if (a === 'hub-act' || a === 'hub-steps') {
+      A().closeSheet();
+      setTimeout(() => { if (window.ACT) { window.ACT.open('log'); if (a === 'hub-steps') setTimeout(() => { const i = $('#stepIn'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 250); } }, 260);
+      return true;
+    }
     if (a === 'eat-other') { const id = cur.mealId; A().closeSheet(); setTimeout(() => openAdd('search', id), 260); return true; }
     if (a === 'unreplace') {
       const { meal, day: d } = mealCtx();
