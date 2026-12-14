@@ -737,3 +737,23 @@ input[type='search'] { min-height: var(--tap); width: 100%; padding: 8px 14px; b
 #actSheet .task-sets { max-width: 48%; text-align: right; white-space: normal; }
 #sheetBody, #sheetBody > div { min-width: 0; }
 #actSheet { display: grid; gap: 12px; min-width: 0; }
+
+/* ---------- Serie, ripetizioni e kg ---------- */
+.sets { display: grid; gap: 6px; }
+.sets-head, .set-row { display: grid; grid-template-columns: minmax(0, 1fr) 42px 42px 64px 28px; gap: 5px; align-items: center; }
+.set-row input[type='number'] { -moz-appearance: textfield; appearance: textfield; padding: 6px 4px; }
+.set-row input::-webkit-outer-spin-button, .set-row input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.sets-head span { font-size: .72rem; font-weight: 700; color: var(--muted); text-align: center; }
+.sets-head .field-label { text-align: left; }
+#setRows { display: grid; gap: 8px; }
+.set-row input { min-width: 0; width: 100%; min-height: 42px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); font-size: .95rem; color: var(--text); text-align: center; }
+.set-row input[data-sf='n'] { text-align: left; font-weight: 600; }
+.set-row .x { width: 28px; min-height: 42px; }
+.set-hint { grid-column: 1 / -1; margin-top: -4px; font-size: .74rem; color: var(--forza); min-height: 0; }
+.set-hint:empty { display: none; }
+.sets-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.field-big input { font-size: 1.3rem; font-weight: 800; }
+.rec-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.rec-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); }
+.rec-list b { font-family: 'Archivo', sans-serif; color: var(--forza); }
+.rec-list small { color: var(--muted); font-size: .75rem; }

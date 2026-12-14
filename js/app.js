@@ -1383,6 +1383,7 @@
       enableNotifications,
       playCheck: (cat) => { haptic(); Sound.check(cat || 'diet'); },
       peekDay: (key) => state.days.get(key) || null,
+      allDays: () => Array.from(state.days.values()),
       celebrate: (msg, big) => {
         haptic(); renderAll();
         if (big) { confetti(); Sound.reward(); } else Sound.check('forza');

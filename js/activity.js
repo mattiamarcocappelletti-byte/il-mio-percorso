@@ -31,6 +31,70 @@
   const findWo = (id) => L().LIST.find((x) => x.id === id);
   function age() { const p = window.BODY && window.BODY.getProfile(); return p ? num(p.age) : 0; }
 
+  /* ---------------- Pesi: esercizi, serie, ripetizioni, kg e record ---------------- */
+  const STRENGTH = ['palestra', 'corpo'];
+  const EX_NAMES = ['Panca piana', 'Panca inclinata', 'Croci con manubri', 'Chest press', 'Dip', 'Flessioni', 'Lento avanti', 'Shoulder press', 'Alzate laterali', 'Face pull',
+    'Trazioni', 'Lat machine', 'Rematore con bilanciere', 'Rematore con manubrio', 'Pulley basso', 'Stacco da terra', 'Stacco rumeno', 'Squat', 'Goblet squat', 'Pressa',
+    'Affondi', 'Squat bulgaro', 'Hip thrust', 'Leg extension', 'Leg curl', 'Polpacci', 'Curl con bilanciere', 'Curl con manubri', 'Hammer curl', 'French press',
+    'Push-down ai cavi', 'Crunch ai cavi', 'Plank', 'Kettlebell swing'];
+  const key = (n) => String(n || '').trim().toLowerCase();
+  const e1rm = (kg, r) => kg * (1 + Math.min(r, 12) / 30); // Epley: massimale stimato
+
+  // Tutte le serie registrate, dalla più vecchia alla più recente
+  function allSets(exceptId) {
+    const out = [];
+    (A().allDays() || []).slice().sort((a, b) => a.date.localeCompare(b.date)).forEach((d) => (d.acts || []).forEach((a) => {
+      if (a.id === exceptId || !a.sets) return;
+      a.sets.forEach((x) => out.push({ date: d.date, id: a.id, n: x.n, s: num(x.s), r: num(x.r), kg: num(x.kg) }));
+    }));
+    return out;
+  }
+  function records() {
+    const best = {};
+    allSets().forEach((x) => {
+      const k = key(x.n); if (!k) return;
+      const b = best[k];
+      if (!b || x.kg > b.kg || (x.kg === b.kg && x.r > b.r)) best[k] = { n: x.n, kg: x.kg, r: x.r, date: x.date };
+    });
+    return best;
+  }
+  function lastFor(name) {
+    const k = key(name); if (!k) return null;
+    const list = allSets().filter((x) => key(x.n) === k);
+    return list.length ? list[list.length - 1] : null;
+  }
+  function suggestion(last) {
+    if (!last) return '';
+    const txt = 'Ultima volta ' + (last.s ? last.s + '×' : '') + (last.r || '?') + (last.kg ? ' · ' + fmt(last.kg, last.kg % 1 ? 1 : 0) + ' kg' : '');
+    if (!last.kg) return txt + ' → prova 1-2 ripetizioni in più';
+    const next = last.r >= 12 ? fmt(last.kg + 2.5, 1) + ' kg' : (last.r + 1) + ' ripetizioni';
+    return txt + ' → prova ' + next;
+  }
+  function setsSummary(a) {
+    if (!a.sets || !a.sets.length) return '';
+    const ser = a.sets.reduce((t, x) => t + (num(x.s) || 1), 0);
+    const vol = a.sets.reduce((t, x) => t + (num(x.s) || 1) * num(x.r) * num(x.kg), 0);
+    return a.sets.length + ' eserciz' + (a.sets.length === 1 ? 'io' : 'i') + ' · ' + ser + ' serie' + (vol ? ' · ' + fmt(vol) + ' kg sollevati' : '');
+  }
+  function setRow(x, i) {
+    return '<div class="set-row" data-i="' + i + '">' +
+      '<input type="text" list="exList" data-sf="n" value="' + esc(x.n || '') + '" placeholder="Esercizio" aria-label="Esercizio" autocomplete="off">' +
+      '<input type="number" inputmode="numeric" min="1" data-sf="s" value="' + esc(x.s || '') + '" placeholder="3" aria-label="Serie">' +
+      '<input type="number" inputmode="numeric" min="1" data-sf="r" value="' + esc(x.r || '') + '" placeholder="10" aria-label="Ripetizioni">' +
+      '<input type="number" inputmode="decimal" min="0" step="0.5" data-sf="kg" value="' + esc(x.kg || '') + '" placeholder="–" aria-label="Kg">' +
+      '<button type="button" class="x" data-ax="set-del" data-i="' + i + '" aria-label="Togli esercizio">×</button>' +
+      '<small class="set-hint" id="sh' + i + '">' + esc(suggestion(lastFor(x.n))) + '</small></div>';
+  }
+  function setsBlock() {
+    const hasLast = (A().allDays() || []).some((d) => (d.acts || []).some((a) => a.type === cur.type && a.sets && a.sets.length));
+    return '<div class="sets"><div class="sets-head"><span class="field-label">Esercizi</span><span>Serie</span><span>Rip.</span><span>Kg</span><span></span></div>' +
+      '<div id="setRows">' + cur.sets.map(setRow).join('') + '</div>' +
+      '<div class="sets-actions"><button type="button" class="btn btn-small" data-ax="set-add">＋ Esercizio</button>' +
+      (hasLast ? '<button type="button" class="btn btn-small" data-ax="set-repeat">📋 Ripeti l\'ultimo</button>' : '') + '</div>' +
+      '<datalist id="exList">' + EX_NAMES.map((n) => '<option value="' + esc(n) + '">').join('') + '</datalist></div>';
+  }
+  function setsMinutes() { return Math.max(10, Math.round(cur.sets.filter((x) => x.n).reduce((t, x) => t + (num(x.s) || 1), 0) * 2.5)); }
+
   /* ---------------- Calcoli ---------------- */
   function weight() {
     const w = A().latestWeight();
@@ -72,7 +136,7 @@
       '<div class="mv-bar' + (steps >= goal ? ' done' : '') + '"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
       ((day.acts || []).length ? '<ul class="mv-acts">' + day.acts.map((x) => {
         const t = TYPES[x.type] || TYPES.altro;
-        return '<li style="--c:' + t.color + '"><span class="mv-ico">' + t.icon + '</span><span class="mv-body"><strong>' + esc(x.name || t.name) + '</strong><small>' + fmt(x.min) + ' min' + (x.km ? ' · ' + fmt(x.km, 1) + ' km' : '') + (x.replace ? ' · al posto dell\'allenamento' : '') + '</small></span><b>' + fmt(x.kcal) + ' kcal</b><button class="x" data-ax="del" data-id="' + esc(x.id) + '" aria-label="Elimina">×</button></li>';
+        return '<li style="--c:' + t.color + '"><span class="mv-ico">' + t.icon + '</span><span class="mv-body"><strong>' + esc(x.name || t.name) + '</strong><small>' + (x.sets ? esc(setsSummary(x)) : fmt(x.min) + ' min' + (x.km ? ' · ' + fmt(x.km, 1) + ' km' : '')) + (x.replace ? ' · al posto dell\'allenamento' : '') + '</small></span><b>' + fmt(x.kcal) + ' kcal</b><button class="x" data-ax="del" data-id="' + esc(x.id) + '" aria-label="Elimina">×</button></li>';
       }).join('') + '</ul>' : '') +
       (b.total ? '<p class="mv-burn">🔥 Bruciate con il movimento ≈ <b>' + fmt(b.total) + ' kcal</b>' + (b.bonus ? ' · +' + fmt(b.bonus) + ' kcal nel conto' : '') + '</p>' : '') +
       '<button class="btn btn-block" data-ax="open">➕ Ho fatto altro</button>';
@@ -106,12 +170,15 @@
       const t = TYPES[cur.type];
       const plan = D.planFor(D.parseKey(A().viewKey()));
       const canReplace = plan.type !== 'riposo' && !day.workoutReplaced;
+      const strength = STRENGTH.includes(cur.type);
+      if (strength && !cur.sets) cur.sets = [{}];
       box.innerHTML = head + tabs() +
         '<form class="ev-form" id="actForm"><div class="act-title"><span>' + t.icon + '</span><strong>' + esc(t.name) + '</strong></div>' +
         (cur.type === 'altro' ? '<input type="text" id="aName" placeholder="Cosa hai fatto? (es. arrampicata)" maxlength="40" required aria-label="Nome attività">' : '') +
+        (strength ? setsBlock() : '') +
         '<div class="form-grid fg-2">' +
-        '<label class="field"><span>Minuti</span><input type="number" inputmode="decimal" min="1" step="1" id="aMin" value="' + (cur.min || '') + '" required></label>' +
-        (t.dist ? '<label class="field"><span>Km <small>facoltativo</small></span><input type="number" inputmode="decimal" min="0" step="0.01" id="aKm" value="' + (cur.km || '') + '"></label>' : '') +
+        (t.dist ? '<label class="field field-big"><span>Km</span><input type="number" inputmode="decimal" min="0" step="0.01" id="aKm" value="' + (cur.km || '') + '" placeholder="0,0"></label>' : '') +
+        '<label class="field' + (t.dist ? ' field-big' : '') + '"><span>Minuti' + (strength ? ' <small>facoltativo</small>' : '') + '</span><input type="number" inputmode="decimal" min="1" step="1" id="aMin" value="' + (cur.min || '') + '"' + (strength ? ' placeholder="auto"' : ' required') + '></label>' +
         '<label class="field' + (t.dist ? ' fg-full' : '') + '"><span>Ora</span><input type="time" id="aTime" value="' + (cur.time || nowTime()) + '"></label></div>' +
         '<span class="field-label">Intensità</span><div class="seg" id="aLvl">' + LEVELS.map((l, i) => '<button type="button" data-ax="lvl" data-v="' + i + '" aria-checked="' + (cur.lvl === i) + '">' + l + '</button>').join('') + '</div>' +
         '<div class="act-est" id="aEst"></div>' +
@@ -184,26 +251,41 @@
     }
     const df = new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
     const tot = (l, m, k, km) => '<div class="act-tot"><span class="eyebrow">' + l + '</span><b>' + fmt(m) + '</b><small>min</small><b>' + fmt(k) + '</b><small>kcal</small>' + (km ? '<b>' + fmt(km, 1) + '</b><small>km</small>' : '') + '</div>';
+    const rec = Object.values(records()).filter((r) => r.kg > 0).sort((a, b) => b.kg - a.kg).slice(0, 12);
     return '<div class="act-tots">' + tot('7 giorni', wMin, wKcal, wKm) + tot('30 giorni', mMin, mKcal, mKm) + '</div>' +
+      (rec.length ? '<h4>🏆 Record personali</h4><ul class="rec-list">' + rec.map((r) => '<li><span>' + esc(r.n) + '</span><b>' + fmt(r.kg, r.kg % 1 ? 1 : 0) + ' kg × ' + r.r + '</b><small>' + esc(new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short' }).format(D.parseKey(r.date))) + '</small></li>').join('') + '</ul>' : '') +
       '<p class="hint small">👣 Passi negli ultimi 7 giorni: <b>' + fmt(wSteps) + '</b> (≈ ' + fmt(stepKm(wSteps), 1) + ' km)</p>' +
       (days.length ? '<ul class="ev-list">' + days.map((g) => g.acts.map((x) => {
         const t2 = TYPES[x.type] || TYPES.altro;
-        return '<li><span class="up-emoji">' + t2.icon + '</span><span class="up-body"><strong>' + esc(x.name || t2.name) + '</strong><small>' + esc(df.format(g.d)) + ' · ' + fmt(x.min) + ' min' + (x.km ? ' · ' + fmt(x.km, 1) + ' km' : '') + ' · ' + fmt(x.kcal) + ' kcal</small></span></li>';
+        return '<li><span class="up-emoji">' + t2.icon + '</span><span class="up-body"><strong>' + esc(x.name || t2.name) + '</strong><small>' + esc(df.format(g.d)) + ' · ' + fmt(x.min) + ' min' + (x.km ? ' · ' + fmt(x.km, 1) + ' km' : '') + ' · ' + fmt(x.kcal) + ' kcal' + (x.sets ? '<br>' + esc(x.sets.map((y) => y.n + ' ' + y.s + '×' + y.r + (y.kg ? ' ' + fmt(y.kg, y.kg % 1 ? 1 : 0) + 'kg' : '')).join(' · ')) : '') + '</small></span></li>';
       }).join('') + (g.steps ? '<li><span class="up-emoji">👣</span><span class="up-body"><strong>' + fmt(g.steps) + ' passi</strong><small>' + esc(df.format(g.d)) + ' · ≈ ' + fmt(stepKcal(g.steps)) + ' kcal</small></span></li>' : '')).join('') + '</ul>'
         : '<p class="hint">Ancora niente qui: registra la tua prima attività extra! 💪</p>');
+  }
+
+  function keepForm() {
+    if ($('#aMin')) cur.min = $('#aMin').value;
+    if ($('#aKm')) cur.km = $('#aKm').value;
+    if ($('#aTime')) cur.time = $('#aTime').value;
+    if ($('#aReplace')) cur.replace = $('#aReplace').checked;
   }
 
   function nowTime() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 
   function updateEstimate() {
     const el = $('#aEst'); if (!el) return;
-    const min = num($('#aMin') && $('#aMin').value), km = num($('#aKm') && $('#aKm').value);
+    let min = num($('#aMin') && $('#aMin').value);
+    const km = num($('#aKm') && $('#aKm').value);
+    const auto = !min && cur.sets && cur.sets.some((x) => x.n);
+    if (auto) min = setsMinutes();
     const k = min ? estimate(cur.type, min, km, cur.lvl) : 0;
     const pace = cur.type === 'corsa' && min && km ? (() => { const p = min / km; return Math.floor(p) + ':' + String(Math.round((p % 1) * 60)).padStart(2, '0') + ' min/km'; })() : '';
-    el.innerHTML = k ? '🔥 ≈ <b>' + fmt(k) + ' kcal</b>' + (pace ? ' · passo ' + pace : '') + '<small>stima con il tuo peso (' + fmt(weight(), 1) + ' kg)</small>' : '<small>Scrivi i minuti per la stima delle calorie</small>';
+    const vol = cur.sets ? cur.sets.reduce((t, x) => t + (num(x.s) || 1) * num(x.r) * num(x.kg), 0) : 0;
+    el.innerHTML = k ? '🔥 ≈ <b>' + fmt(k) + ' kcal</b>' + (pace ? ' · passo ' + pace : '') + (vol ? ' · ' + fmt(vol) + ' kg sollevati' : '') +
+      '<small>' + (auto ? 'circa ' + min + ' min stimati dalle serie · ' : '') + 'stima con il tuo peso (' + fmt(weight(), 1) + ' kg)</small>'
+      : '<small>' + (cur.sets ? 'Aggiungi gli esercizi o scrivi i minuti' : 'Scrivi i minuti per la stima delle calorie') + '</small>';
   }
 
-  function saveAct(a) {
+  function saveAct(a, prs) {
     const day = A().getDay(A().viewKey());
     day.acts = day.acts || [];
     a.id = Date.now().toString(36);
@@ -211,6 +293,7 @@
     if (a.replace) day.workoutReplaced = a.id;
     A().saveDay(day);
     A().closeSheet();
+    if (prs && prs.length) { A().celebrate('🏆 Nuovo record! ' + prs.join(' · '), true); return; }
     A().celebrate(a.replace ? 'Allenamento di oggi fatto a modo tuo! 💪 ' + a.kcal + ' kcal' : (TYPES[a.type] || TYPES.altro).icon + ' Grande! ' + fmt(a.min) + ' min · ' + fmt(a.kcal) + ' kcal bruciate', !!a.replace);
   }
 
@@ -240,7 +323,16 @@
     }
     if (!cur) return false;
     if (a === 'tab') { cur.view = b.dataset.v; render(); return true; }
-    if (a === 'type') { cur.type = b.dataset.t; cur.view = 'form'; cur.lvl = 1; render(); return true; }
+    if (a === 'type') { cur.type = b.dataset.t; cur.view = 'form'; cur.lvl = 1; cur.sets = null; render(); return true; }
+    if (a === 'set-add') { keepForm(); cur.sets.push({}); render(); const r = document.querySelectorAll('#setRows [data-sf="n"]'); if (r.length) r[r.length - 1].focus(); return true; }
+    if (a === 'set-del') { keepForm(); cur.sets.splice(Number(b.dataset.i), 1); if (!cur.sets.length) cur.sets.push({}); render(); return true; }
+    if (a === 'set-repeat') {
+      keepForm();
+      let last = null;
+      (A().allDays() || []).slice().sort((x, y) => x.date.localeCompare(y.date)).forEach((d) => (d.acts || []).forEach((x) => { if (x.type === cur.type && x.sets && x.sets.length) last = x; }));
+      if (last) { cur.sets = last.sets.map((x) => ({ n: x.n, s: x.s, r: x.r, kg: x.kg })); cur.lvl = last.lvl != null ? last.lvl : cur.lvl; }
+      render(); return true;
+    }
     if (a === 'lvl') {
       cur.lvl = Number(b.dataset.v);
       document.querySelectorAll('#aLvl button').forEach((x) => x.setAttribute('aria-checked', String(Number(x.dataset.v) === cur.lvl)));
@@ -266,6 +358,13 @@
   function onInput(e) {
     const t = e.target;
     if (t.id === 'aMin' || t.id === 'aKm') { updateEstimate(); return true; }
+    if (t.dataset && t.dataset.sf && cur && cur.sets) {
+      const i = Number(t.closest('.set-row').dataset.i);
+      cur.sets[i][t.dataset.sf] = t.value;
+      if (t.dataset.sf === 'n') { const h = $('#sh' + i); if (h) h.textContent = suggestion(lastFor(t.value)); }
+      updateEstimate();
+      return true;
+    }
     if (t.id === 'stepIn') return true;
     return false;
   }
@@ -273,10 +372,20 @@
   function onSubmit(e) {
     if (e.target.id === 'actForm') {
       e.preventDefault();
-      const min = num($('#aMin').value); if (!min) return true;
+      const sets = (cur.sets || []).filter((x) => String(x.n || '').trim()).map((x) => ({ n: String(x.n).trim(), s: num(x.s) || 1, r: num(x.r) || 0, kg: num(x.kg) || 0 }));
+      let min = num($('#aMin').value);
+      if (!min && sets.length) min = setsMinutes();
+      if (!min) { const f = $('#aMin'); if (f) { f.focus(); f.placeholder = 'scrivi i minuti'; } return true; }
       const km = $('#aKm') ? num($('#aKm').value) : 0;
       const name = $('#aName') ? $('#aName').value.trim() : '';
-      saveAct({ type: cur.type, name: name || undefined, min, km: km || 0, lvl: cur.lvl, kcal: estimate(cur.type, min, km, cur.lvl), time: $('#aTime').value, replace: !!($('#aReplace') && $('#aReplace').checked) || undefined });
+      // record personali battuti con questo allenamento
+      const before = records();
+      const prs = [];
+      sets.forEach((x) => {
+        const b = before[key(x.n)];
+        if (x.kg > 0 && b && (x.kg > b.kg || (x.kg === b.kg && x.r > b.r))) prs.push(x.n + ' ' + fmt(x.kg, x.kg % 1 ? 1 : 0) + ' kg × ' + x.r);
+      });
+      saveAct({ type: cur.type, name: name || undefined, min, km: km || 0, lvl: cur.lvl, kcal: estimate(cur.type, min, km, cur.lvl), time: $('#aTime').value, replace: !!($('#aReplace') && $('#aReplace').checked) || undefined, sets: sets.length ? sets : undefined }, prs);
       return true;
     }
     if (e.target.id === 'stepForm') {
