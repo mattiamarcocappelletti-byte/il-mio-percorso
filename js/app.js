@@ -580,6 +580,30 @@
   }
 
   /* ---------------- Foglio (bottom sheet) ---------------- */
+  // Tastiera iOS: il foglio segue la parte visibile dello schermo (visualViewport)
+  (function keyboardFix() {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const root = document.documentElement;
+    let raf = 0;
+    const sync = () => {
+      raf = 0;
+      root.style.setProperty('--vvh', vv.height + 'px');
+      root.style.setProperty('--vvt', vv.offsetTop + 'px');
+      document.body.classList.toggle('kb-open', window.innerHeight - vv.height > 120);
+    };
+    const queue = () => { if (!raf) raf = requestAnimationFrame(sync); };
+    vv.addEventListener('resize', queue);
+    vv.addEventListener('scroll', queue);
+    window.addEventListener('orientationchange', queue);
+    sync();
+    document.addEventListener('focusin', (e) => {
+      const t = e.target;
+      if (!t || !t.closest || !t.closest('#sheet') || !t.matches('input, textarea, select')) return;
+      setTimeout(() => { sync(); try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {} }, 320);
+    });
+    document.addEventListener('focusout', () => setTimeout(queue, 120));
+  })();
   let sheetOnClose = null;
   function openSheet(html, onClose) {
     $('#sheetBody').innerHTML = html;

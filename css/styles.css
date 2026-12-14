@@ -987,3 +987,8 @@ input[type='time']::-webkit-date-and-time-value, input[type='date']::-webkit-dat
 .cat-item strong { font-size: .82rem; line-height: 1.2; }
 .cat-item small { font-size: .7rem; color: var(--muted); }
 .cat-item.on { opacity: .55; }
+
+/* v2.8.2 — tastiera iOS: il foglio resta nella parte visibile */
+.sheet { top: var(--vvt, 0px); bottom: auto; height: var(--vvh, 100%); }
+.sheet-panel { max-height: calc(var(--vvh, 100dvh) * .88); }
+body.kb-open .sheet-panel { max-height: calc(var(--vvh, 100dvh) - 10px); padding-bottom: 14px; }

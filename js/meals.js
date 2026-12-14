@@ -70,6 +70,42 @@
     return { items, target: { kcal: T.kcal * share, p: T.p * share }, totals: F.totals(items) };
   }
 
+  /* Icona in base al cibo: carne 🥩, pesce 🐟, ecc. */
+  const FOOD_ICONS = [
+    [/gamber|scamp|cozz|vongol|calamar|polp|seppi|frutti di mare|crostac/, '🦐'],
+    [/pesce|salmon|tonno|merluzz|orata|branzin|sgombr|spigol|trot|sardin|alic|acciugh|baccal|pesce spada|sushi|sashimi|surimi|nasell|platess|halibut/, '🐟'],
+    [/pollo|tacchin|petto di pollo|cotolett|nugget|alette|anatra|faraon/, '🍗'],
+    [/hamburger|burger/, '🍔'],
+    [/manzo|carne|bistecc|tagliat|pastrami|bresaol|prosciutt|maiale|salsicc|salam|vitell|angus|filetto|roast|arrost|polpett|ragù|ragu|speck|mortadel|wurstel|würstel|lonza|agnell|kebab|pancett|guanciale|cotechin|fesa|carpaccio|braciol|spiedin|costin|cinghial|cavall/, '🥩'],
+    [/pizza|focacc/, '🍕'],
+    [/pasta|spaghett|penne|fusill|maccheron|lasagn|gnocch|tortell|ravioli|rigaton|linguin|tagliatell|farfall|lasagne/, '🍝'],
+    [/riso|risott|basmati|paella|poke/, '🍚'],
+    [/uov|frittat|omelette/, '🥚'],
+    [/insalat|verdur|zucchin|spinac|broccol|lattug|rucol|pomodor|carot|peperon|melanzan|fagiolin|cavol|finocch|asparag|minestrone/, '🥗'],
+    [/zupp|minestr|vellutat|crema di|brodo/, '🍲'],
+    [/patat|patatine|chips|fries/, '🍟'],
+    [/fagiol|ceci|lenticch|legum|pisell|edamame|hummus|tofu|soia/, '🫘'],
+    [/formagg|mozzarell|parmig|grana|ricott|pecorin|stracchin|burrat|fiocchi di latte|feta|emmental|scamorz|gorgonzol/, '🧀'],
+    [/yogurt|skyr|latte|kefir/, '🥛'],
+    [/cioccolat|nutella|cacao/, '🍫'],
+    [/gelato/, '🍨'],
+    [/biscott|torta|dolc|cornett|brioche|croissant|merend|crostat|tiramis|muffin|pancake|waffle|plumcake|ciambell|cracker|grissin|wafer/, '🍪'],
+    [/pane|panin|piadin|toast|tramezzin|fette biscott|wrap|tortill|bagel/, '🥪'],
+    [/banan/, '🍌'], [/mela|mele/, '🍎'],
+    [/frutt|aranc|pera|pere|kiwi|frago|uva|anguri|melone|ananas|pesca|pesche|albicocc|mirtill|lampon|mandarin|ciliegi|prugn/, '🍓'],
+    [/noci|mandorl|nocciol|arachid|anacard|pistacch|frutta secca|burro d/, '🥜'],
+    [/caff|espresso|cappuccin/, '☕'],
+    [/birra/, '🍺'], [/vino|spritz|aperitiv|cocktail/, '🍷'],
+    [/proteic|shake|whey|barrett|hipro|bevand|succo|coca|aranciata|tè|the |energy/, '🥤'],
+    [/olio|burro/, '🫒'],
+    [/cereal|muesli|granola|avena|porridge|fiocchi/, '🥣'],
+  ];
+  function foodIcon(name, fallback) {
+    const n = ' ' + String(name || '').toLowerCase() + ' ';
+    for (const [re, ic] of FOOD_ICONS) if (re.test(n)) return ic;
+    return fallback || '🍽️';
+  }
+
   /* Pasto sostituito ("ho mangiato altro"): cosa mostrare in Oggi */
   function replacedInfo(day, mealId) {
     if (!day || !day.replaced || !day.replaced[mealId]) return null;
@@ -148,7 +184,7 @@
       '<div class="kc-macros">' + bar('Proteine', e.p, T.p, 'var(--forza)') + bar('Carboidrati', e.c, T.c, 'var(--diet)') + bar('Grassi', e.f, T.f, 'var(--water)') + '</div>' +
       ((day.extras || []).length ? '<ul class="kc-extras">' + (showAllExtras ? day.extras : day.extras.slice(-3)).map((x) => {
         const m = x.meal && A().settings().meals.find((mm) => mm.id === x.meal);
-        return '<li><button class="kx-name" data-meals="edit-extra" data-id="' + esc(x.id) + '"><span>' + (m ? esc(m.icon) : '➕') + ' ' + esc(x.name) + ' <small>' + fmt(x.grams) + ' g' + (m ? ' · al posto di ' + esc(lower(m.name)) : '') + (x.est ? ' · stima' : '') + '</small></span></button><b>' + fmt(x.kcal) + ' kcal</b><button class="x" data-meals="del-extra" data-id="' + esc(x.id) + '" aria-label="Elimina">×</button></li>';
+        return '<li><button class="kx-name" data-meals="edit-extra" data-id="' + esc(x.id) + '"><span>' + esc(foodIcon(x.name, m ? m.icon : '➕')) + ' ' + esc(x.name) + ' <small>' + fmt(x.grams) + ' g' + (m ? ' · al posto di ' + esc(lower(m.name)) : '') + (x.est ? ' · stima' : '') + '</small></span></button><b>' + fmt(x.kcal) + ' kcal</b><button class="x" data-meals="del-extra" data-id="' + esc(x.id) + '" aria-label="Elimina">×</button></li>';
       }).join('') + '</ul>' + (day.extras.length > 3 ? '<button class="kc-more" data-meals="more-extras">' + (showAllExtras ? 'Mostra meno ▲' : 'Mostra tutti (' + day.extras.length + ') ▼') + '</button>' : '') : '') +
       '<div class="kc-actions"><button class="btn" data-meals="add">➕ Aggiungi alimento</button><button class="btn" data-meals="scan">📷 Scansiona</button></div>' +
       '<p class="hint small">Hai mangiato altro invece del pasto? Apri ⚖️ grammi → "Ho mangiato altro". Tocca un alimento per correggerlo.</p>';
@@ -679,5 +715,5 @@
     return false;
   }
 
-  window.MEALS = { load, plan, summaryLine, replacedInfo, openAdd, onMealToggle, eatenTotals, renderCard, openMeal, onClick, onInput, onSubmit, stopScan, refreshSnapshots };
+  window.MEALS = { foodIcon, load, plan, summaryLine, replacedInfo, openAdd, onMealToggle, eatenTotals, renderCard, openMeal, onClick, onInput, onSubmit, stopScan, refreshSnapshots };
 })();

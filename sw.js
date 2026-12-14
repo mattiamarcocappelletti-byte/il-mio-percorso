@@ -1,5 +1,5 @@
 /* Service worker: cache offline + promemoria locali. */
-const VERSION = 'v2.8.1';
+const VERSION = 'v2.8.2';
 const CACHE = 'percorso-' + VERSION;
 const ASSETS = [
   './',
