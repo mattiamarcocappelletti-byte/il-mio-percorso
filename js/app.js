@@ -82,7 +82,27 @@
       return 1 + (state.days.has(D.dateKey(prev)) ? streakAt(D.dateKey(prev)) : 0);
     });
   }
-  function statsFor(date) { state.settings.waterGoalNow = currentWaterGoal(); return D.dayStats(state.days.get(D.dateKey(date)), state.settings, date); }
+  function statsFor(date) {
+    state.settings.waterGoalNow = currentWaterGoal();
+    const key = D.dateKey(date), day = state.days.get(key);
+    let opts = null;
+    if (day && day.skipped && Object.keys(day.skipped).length && window.SCORE) {
+      const k = window.SCORE.kcalStatus(key, day);
+      opts = { skipFull: !!(k && k.ok && k.closed) };
+    }
+    return D.dayStats(day, state.settings, date, opts);
+  }
+  // stato di un pasto: 'done' (mangiato), 'skip' (saltato per scelta), 'none'
+  function mealState(day, id, st) {
+    day.skipped = day.skipped || {};
+    const was = !!day.meals[id];
+    if (st === 'done') { delete day.skipped[id]; if (!was) { day.meals[id] = true; if (window.MEALS) window.MEALS.onMealToggle(day, id, true); } }
+    else {
+      if (was) { day.meals[id] = false; if (window.MEALS) window.MEALS.onMealToggle(day, id, false); }
+      if (st === 'skip') day.skipped[id] = true; else delete day.skipped[id];
+    }
+    saveDay(day);
+  }
 
   /* ---------------- Serie ---------------- */
   function computeStreaks() {
@@ -160,11 +180,12 @@
     const mealsHtml = st.meals.map((m) => {
       const pl = window.MEALS && window.MEALS.plan(m, day);
       const rep = window.MEALS && window.MEALS.replacedInfo(day, m.id);
+      const skipped = !day.meals[m.id] && !!(day.skipped && day.skipped[m.id]);
       return taskHtml({
-        kind: 'meal', id: m.id, cat: 'diet', done: !!day.meals[m.id],
+        kind: 'meal', id: m.id, cat: 'diet', done: !!day.meals[m.id], skipped,
         title: esc(m.icon + ' ' + m.name), time: esc(m.time),
-        detail: rep ? esc(rep.line) : pl ? esc(window.MEALS.summaryLine(pl.items)) : esc(m.detail),
-        kcal: rep ? rep.kcal || null : pl ? Math.round(pl.totals.kcal) : null,
+        detail: skipped ? '⏭️ Saltato per scelta · se poi l\'hai mangiato tocca il cerchio' : rep ? esc(rep.line) : pl ? esc(window.MEALS.summaryLine(pl.items)) : esc(m.detail),
+        kcal: skipped ? null : rep ? rep.kcal || null : pl ? Math.round(pl.totals.kcal) : null,
         portions: !!pl, mealId: m.id,
       });
     }).join('');
@@ -179,6 +200,7 @@
     renderMood(day);
     if (window.ACT) window.ACT.renderCard(day);
     if (window.ABS) window.ABS.render();
+    if (window.DAYC) window.DAYC.render();
 
     // Allenamento
     const color = TYPE_COLOR[plan.type];
@@ -219,8 +241,8 @@
 
   function taskHtml(o) {
     const demo = o.demo && window.EXMOVES ? window.EXMOVES.button(o.demo, o.demoSets, o.demoTip) : '';
-    return '<li' + (o.portions ? ' class="meal-row"' : demo ? ' class="ex-row"' : '') + '><button class="task' + (o.done ? ' done' : '') + '" data-kind="' + o.kind + '" data-id="' + esc(o.id) + '" data-cat="' + o.cat + '" aria-pressed="' + o.done + '">' +
-      '<span class="check">' + CHECK_SVG + '</span>' +
+    return '<li' + (o.portions ? ' class="meal-row"' : demo ? ' class="ex-row"' : '') + '><button class="task' + (o.done ? ' done' : '') + (o.skipped ? ' skipped' : '') + '" data-kind="' + o.kind + '" data-id="' + esc(o.id) + '" data-cat="' + o.cat + '" aria-pressed="' + o.done + '">' +
+      '<span class="check">' + (o.skipped ? '<b class="skip-ico">⏭</b>' : CHECK_SVG) + '</span>' +
       '<span class="task-body"><span class="task-title"><span>' + o.title + '</span>' + (o.time ? '<span class="task-time">' + o.time + '</span>' : '') + '</span>' +
       (o.detail ? '<span class="task-detail">' + o.detail + '</span>' : '') + '</span>' +
       (o.kcal ? '<span class="task-kcal">' + o.kcal.toLocaleString('it-IT') + '<small>kcal</small></span>' : '') +
@@ -370,7 +392,10 @@
     const kind = btn.dataset.kind, id = btn.dataset.id;
     let now;
     const before = statsFor(state.viewDate);
-    if (kind === 'meal') { now = day.meals[id] = !day.meals[id]; if (window.MEALS) window.MEALS.onMealToggle(day, id, now); }
+    if (kind === 'meal') {
+      if (day.skipped && day.skipped[id]) { delete day.skipped[id]; btn.classList.remove('skipped'); btn.querySelector('.check').innerHTML = CHECK_SVG; }
+      now = day.meals[id] = !day.meals[id]; if (window.MEALS) window.MEALS.onMealToggle(day, id, now);
+    }
     else if (kind === 'rule') now = day.rules[id] = !day.rules[id];
     else if (kind === 'ex') now = day.exercises[id] = !day.exercises[id];
     else if (kind === 'wu') { day.wu = day.wu || {}; now = day.wu[id] = !day.wu[id]; }
@@ -673,6 +698,7 @@
 
   function onSheetClick(e) {
     if (e.target.closest('[data-close]')) return closeSheet();
+    if (window.DAYC && window.DAYC.onClick(e)) return;
     if (window.MEALS && window.MEALS.onClick(e)) return;
     if (window.ACT && window.ACT.onClick(e)) return;
     if (e.target.closest('[data-run-open]') && window.RUN) return window.RUN.openPanel();
@@ -713,6 +739,7 @@
   }
 
   function onSheetSubmit(e) {
+    if (window.DAYC && window.DAYC.onSubmit(e)) return;
     if (window.MEALS && window.MEALS.onSubmit(e)) return;
     if (window.ACT && window.ACT.onSubmit(e)) return;
     if (e.target.id !== 'evForm') return;
@@ -1362,6 +1389,7 @@
     $('#view-oggi').addEventListener('click', (e) => {
       const pb = e.target.closest('[data-portions]'); if (pb) return window.MEALS.openMeal(pb.dataset.portions);
       if (e.target.closest('[data-meals]') && window.MEALS) return window.MEALS.onClick(e);
+      if (window.DAYC && window.DAYC.onClick(e)) return;
       if (window.ABS && window.ABS.onClick(e)) return;
       const t = e.target.closest('.task'); if (t) return onTaskClick(t);
       const g = e.target.closest('.glass'); if (g) return onGlassClick(g);
@@ -1529,7 +1557,12 @@
       saveSettings,
       latestWeight: () => (state.weights.length ? state.weights[state.weights.length - 1].kg : null),
       weights: () => state.weights,
-      getDay, saveDay,
+      getDay, saveDay, mealState,
+      setWater: (day, n) => { const gl = glassesOf(day).map((_, i) => i < n); day.glasses = gl; day.waterGoal = gl.length; day.water = gl.filter(Boolean).length; saveDay(day); },
+      waterGoalFor: (day) => waterGoalFor(day),
+      sound: (k, a) => { try { Sound[k](a); } catch (_) {} },
+      confetti: () => confetti(),
+      renderAll: () => renderAll(),
       viewKey: () => D.dateKey(state.viewDate),
       isTodayView: () => isToday(state.viewDate),
       enableNotifications,

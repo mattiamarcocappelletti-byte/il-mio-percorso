@@ -255,6 +255,7 @@
       '<button class="btn btn-block ' + (eaten ? '' : 'btn-accent') + '" data-meals="toggle">' + (eaten ? '✓ Mangiato · tocca per annullare' : '✅ Segna come mangiato') + '</button>' +
       (pl.items.some((x) => x.real) ? '<button class="btn btn-small btn-block" data-meals="reset-real">Torna ai grammi del piano</button>' : '') +
       '<button class="btn btn-block" data-meals="eat-other">🍽️ Ho mangiato altro</button>' +
+      (eaten ? '' : '<button class="btn btn-block" data-dc="skip" data-id="' + esc(meal.id) + '">' + (day.skipped && day.skipped[meal.id] ? '⏭️ Saltato · tocca per annullare' : '⏭️ L\'ho saltato') + '</button>') +
       '<p class="hint small">Scansiona, cerca o stima quello che hai mangiato davvero: sostituisce il piano e il pasto conta come fatto.</p>';
     renderMealTotals(pl);
   }
@@ -437,6 +438,7 @@
     if (oldIdx >= 0) day.extras[oldIdx] = item; else day.extras.push(item);
     // pasto sostituito: conta come fatto, ma valgono le calorie di quello che hai mangiato davvero
     if (dest) {
+      if (day.skipped) delete day.skipped[dest];
       day.replaced = day.replaced || {}; day.replaced[dest] = true;
       day.meals[dest] = true;
       day.eaten = day.eaten || {}; day.eaten[dest] = { kcal: 0, p: 0, c: 0, f: 0 };

@@ -1005,3 +1005,47 @@ body.kb-open .sheet-panel { max-height: calc(var(--vvh, 100dvh) - 10px); padding
 .mv-num b.goal { color: #5fae1e; background: linear-gradient(90deg, #6cc420, #9bd92a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 6px rgba(160, 230, 60, .45)); }
 .mv-over { margin: -4px 0 0; font-size: .85rem; font-weight: 700; color: #4f9a14; }
 .mv-over b { color: inherit; }
+
+/* v2.9 — pasto saltato, "Hai fatto…?", Chiudi la giornata */
+.task.skipped .check { background: var(--surface-2); border-color: color-mix(in srgb, var(--muted) 50%, transparent); }
+.task.skipped .skip-ico { font-size: .95rem; line-height: 1; filter: grayscale(.2); }
+.task.skipped .task-title > span:first-child { color: var(--muted); }
+.day-check:empty { display: none; }
+.day-check { margin: 4px 0 18px; }
+.dc-ask, .dc-card, .dc-closed { background: var(--bg); border-radius: 20px; padding: 14px; box-shadow: 0 6px 22px rgba(40, 20, 80, .10); border: 1.5px solid color-mix(in srgb, var(--diet) 35%, transparent); }
+.dc-ask-q { display: flex; align-items: center; gap: 10px; }
+.dc-ask-q > span:nth-child(2) { flex: 1; display: grid; }
+.dc-ask-q small, .dc-body small, .dc-closed small { color: var(--muted); font-size: .82rem; }
+.dc-ask-ico { font-size: 1.7rem; }
+.dc-later { border: 0; background: none; color: var(--muted); font: inherit; font-size: .85rem; font-weight: 600; padding: 8px; }
+.dc-ask-btns, .dc-row-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.dc-ask-btns { margin-top: 10px; }
+.dc-ask-btns .dc-b { flex: 1; }
+.dc-b { border: 1.5px solid color-mix(in srgb, var(--muted) 25%, transparent); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 700; font-size: .88rem; padding: 10px 12px; border-radius: 12px; min-height: 42px; }
+.dc-b.ok { background: var(--diet); border-color: var(--diet); color: #fff; }
+.dc-card { display: flex; align-items: center; gap: 12px; border-color: color-mix(in srgb, var(--accent) 70%, transparent); background: linear-gradient(135deg, #2a1846, #3b2366); color: #fff; }
+.dc-card .dc-body { flex: 1; display: grid; gap: 2px; }
+.dc-card .dc-body small { color: rgba(255, 255, 255, .75); }
+.dc-moon { font-size: 1.9rem; }
+.dc-closed { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; color: var(--text); }
+.dc-closed > span:first-child { font-size: 1.6rem; }
+.dc-closed > span:nth-child(2) { flex: 1; display: grid; }
+.dc-closed b { color: var(--muted); font-size: 1.3rem; }
+.dc-sec { display: grid; gap: 8px; }
+.dc-sec h4 { margin: 4px 0 0; }
+.dc-row { display: grid; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); }
+.dc-row > span small { color: var(--muted); }
+.dc-row .dc-b { background: var(--bg); }
+.dc-row .dc-b.ok { background: var(--diet); }
+.dc-go { margin-top: 6px; }
+.dc-sum { display: grid; gap: 12px; }
+.dc-grade { display: grid; justify-items: center; padding: 14px; border-radius: 20px; background: linear-gradient(135deg, #2a1846, #3b2366); color: #fff; }
+.dc-grade b { font-family: 'Archivo', sans-serif; font-size: 3.2rem; font-weight: 900; line-height: 1; color: #c8f53c; }
+.dc-grade span { font-weight: 700; margin-top: 4px; }
+.dc-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.dc-tiles > div { background: var(--surface-2); border-radius: 14px; padding: 10px; display: grid; gap: 2px; text-align: center; }
+.dc-tiles b { font-family: 'Archivo', sans-serif; font-size: 1.35rem; }
+.dc-tiles em { font-style: normal; font-size: .78rem; font-weight: 700; color: var(--muted); }
+.dc-tiles em.up { color: #4f9a14; }
+.dc-tiles em.down { color: var(--danger); }
+.dc-msg { margin: 0; font-weight: 600; text-align: center; }

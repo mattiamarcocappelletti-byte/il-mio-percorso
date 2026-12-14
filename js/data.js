@@ -208,10 +208,12 @@
   }
 
   /* Percentuale di completamento: dieta 60% (pasti, regole, acqua), allenamento 40%. */
-  function dayStats(day, settings, date) {
+  function dayStats(day, settings, date, opts) {
     day = day || emptyDay(dateKey(date));
     const meals = settings.meals;
     const mealsDone = meals.filter((m) => day.meals && day.meals[m.id]).length;
+    // pasto saltato per scelta: vale mezzo, intero se a fine giornata le calorie sono nel range
+    const mealsSkipped = meals.filter((m) => day.skipped && day.skipped[m.id] && !(day.meals && day.meals[m.id])).length;
     const rulesDone = (day.rules && day.rules.sweets ? 1 : 0) + (day.rules && day.rules.kitchen ? 1 : 0);
     // obiettivo acqua: quello salvato nel giorno; i giorni vecchi avevano 8 bicchieri
     const waterGoal = day.waterGoal || (Array.isArray(day.glasses) ? day.glasses.length : day.water ? 8 : settings.waterGoalNow || 8);
@@ -222,16 +224,16 @@
     const replaced = !!(day.workoutReplaced && (day.acts || []).some((a) => a.id === day.workoutReplaced));
     const exDone = replaced ? exTotal : plan.exercises.filter((_, i) => day.exercises && day.exercises[i]).length;
     const units = meals.length + 2 + 2 + 4;
-    const done = mealsDone + rulesDone + (water / waterGoal) * 2 + (exDone / exTotal) * 4;
+    const done = mealsDone + mealsSkipped * (opts && opts.skipFull ? 1 : 0.5) + rulesDone + (water / waterGoal) * 2 + (exDone / exTotal) * 4;
     const pct = Math.round((done / units) * 100);
     const workoutDone = exDone === exTotal;
     const actKm = (day.acts || []).filter((a) => a.type === 'corsa').reduce((t, a) => t + (Number(a.km) || 0), 0);
     const km = (parseFloat(String((day.run && day.run.km) || '').replace(',', '.')) || 0) + actKm;
     const cheat = !!day.cheat;
-    const touched = mealsDone + rulesDone + water + exDone > 0 || cheat || (day.acts || []).length > 0 || (day.steps || 0) > 0;
+    const touched = mealsDone + mealsSkipped + rulesDone + water + exDone > 0 || cheat || (day.acts || []).length > 0 || (day.steps || 0) > 0;
     // uno sgarro day riscattato salva la serie anche sotto l'80%
     const valid = pct >= 80 || cheat;
-    return { replaced, acts: (day.acts || []).length, steps: day.steps || 0, pct, grade: touched ? gradeFor(pct) : null, mood: day.mood || 0, mealsDone, rulesDone, water, waterGoal, exDone, exTotal, workoutDone, type: plan.type, km, touched, cheat, valid };
+    return { replaced, acts: (day.acts || []).length, steps: day.steps || 0, pct, grade: touched ? gradeFor(pct) : null, mood: day.mood || 0, mealsDone, mealsSkipped, skipFull: !!(opts && opts.skipFull), rulesDone, water, waterGoal, exDone, exTotal, workoutDone, type: plan.type, km, touched, cheat, valid };
   }
 
   /* Voto della giornata, in decimi come a scuola (mezzi voti compresi) */
