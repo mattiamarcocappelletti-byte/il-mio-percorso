@@ -124,6 +124,7 @@
   }
 
   /* ---------------- Card calorie in Oggi ---------------- */
+  let showAllExtras = false;
   function renderCard(day) {
     const el = $('#kcalCard'); if (!el) return;
     let T = window.BODY && window.BODY.targets();
@@ -145,10 +146,10 @@
       (mv.total ? '<p class="kc-move">🔥 Movimento: ≈ ' + fmt(mv.total) + ' kcal bruciate' + (mv.bonus ? ' · <b>+' + fmt(mv.bonus) + '</b> nel conto (metà, per non annullare il deficit)' : '') + '</p>' : '') +
       '<div class="kc-bar' + (over ? ' over' : '') + '"><i style="width:' + Math.min(100, pct * 100).toFixed(1) + '%"></i></div>' +
       '<div class="kc-macros">' + bar('Proteine', e.p, T.p, 'var(--forza)') + bar('Carboidrati', e.c, T.c, 'var(--diet)') + bar('Grassi', e.f, T.f, 'var(--water)') + '</div>' +
-      ((day.extras || []).length ? '<ul class="kc-extras">' + day.extras.map((x) => {
+      ((day.extras || []).length ? '<ul class="kc-extras">' + (showAllExtras ? day.extras : day.extras.slice(-3)).map((x) => {
         const m = x.meal && A().settings().meals.find((mm) => mm.id === x.meal);
         return '<li><button class="kx-name" data-meals="edit-extra" data-id="' + esc(x.id) + '"><span>' + (m ? esc(m.icon) : '➕') + ' ' + esc(x.name) + ' <small>' + fmt(x.grams) + ' g' + (m ? ' · al posto di ' + esc(lower(m.name)) : '') + (x.est ? ' · stima' : '') + '</small></span></button><b>' + fmt(x.kcal) + ' kcal</b><button class="x" data-meals="del-extra" data-id="' + esc(x.id) + '" aria-label="Elimina">×</button></li>';
-      }).join('') + '</ul>' : '') +
+      }).join('') + '</ul>' + (day.extras.length > 3 ? '<button class="kc-more" data-meals="more-extras">' + (showAllExtras ? 'Mostra meno ▲' : 'Mostra tutti (' + day.extras.length + ') ▼') + '</button>' : '') : '') +
       '<div class="kc-actions"><button class="btn" data-meals="add">➕ Aggiungi alimento</button><button class="btn" data-meals="scan">📷 Scansiona</button></div>' +
       '<p class="hint small">Hai mangiato altro invece del pasto? Apri ⚖️ grammi → "Ho mangiato altro". Tocca un alimento per correggerlo.</p>';
   }
@@ -554,6 +555,7 @@
       d.meals[meal.id] = false; delete (d.eaten || {})[meal.id];
       A().saveDay(d); A().closeSheet(); return true;
     }
+    if (a === 'more-extras') { showAllExtras = !showAllExtras; renderCard(day()); return true; }
     if (a === 'edit-extra') { editExtra(b.dataset.id); return true; }
     if (a === 'to-est') { cur.view = 'est'; cur.manual = null; renderAdd(); return true; }
     if (a === 'est') { useEstimate(b.dataset.est); return true; }
