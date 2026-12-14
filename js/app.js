@@ -42,6 +42,7 @@
     if (window.BODY) await window.BODY.load();
     if (window.MEALS) await window.MEALS.load();
     if (window.ABS) await window.ABS.load();
+    if (window.PRIZES) await window.PRIZES.load();
     lastLevel = await DB.getKV('level', 0);
   }
   const saveEvents = () => DB.setKV('events', state.events);
@@ -684,6 +685,7 @@
     }
     const rw = e.target.closest('[data-reward-act]');
     if (rw) return onRewardAction(rw);
+    if (window.PRIZES && window.PRIZES.onClick(e)) return;
   }
 
   function onSheetSubmit(e) {
@@ -746,6 +748,8 @@
       if (st.available > 0) { el.innerHTML = '🎁 Premio da riscattare: <strong>' + esc(r.emoji + ' ' + r.name) + '</strong>'; el.dataset.go = 'progressi'; el.hidden = false; return; }
       if (st.remaining > 0 && (!best || st.progress > best.st.progress)) best = { r, st };
     }
+    const spins = window.PRIZES ? window.PRIZES.spinsLeft() : 0;
+    if (spins) { el.innerHTML = '🎡 Hai <strong>' + spins + '</strong> ' + (spins === 1 ? 'giro' : 'giri') + ' della ruota dei premi · <u>gira</u>'; el.dataset.go = 'progressi'; el.hidden = false; return; }
     if (best) {
       el.innerHTML = '<span class="nr-bar"><i style="width:' + Math.round(best.st.progress * 100) + '%"></i></span>' + esc(best.r.emoji) + ' <strong>' + esc(best.r.name) + '</strong> tra ' + best.st.remaining + ' ' + D.METRICS[best.r.metric];
       el.dataset.go = 'progressi'; el.hidden = false;
@@ -817,6 +821,7 @@
         '<select data-rf="metric" aria-label="Misura">' + mopts(r.metric) + '</select>' +
         '<label class="r-repeat"><input type="checkbox" data-rf="repeat"' + (r.repeat ? ' checked' : '') + '> ripetibile' + (r.cheat ? ' · <b>sgarro day</b>' : '') + '</label>' +
         '</div>').join('') + '</div>' +
+      '<button class="btn btn-block btn-accent" data-prize-catalog>💡 Scegli dalle idee premi</button>' +
       '<button class="btn btn-block" data-reward-act="add">➕ Aggiungi un premio</button>' +
       '<button class="btn btn-small btn-block" data-reward-act="defaults">Ripristina premi predefiniti</button>',
       () => { if (state.tab === 'progressi') renderProgress(); }
@@ -843,6 +848,7 @@
     let last7 = 0;
     const t = today();
     renderRewards(s);
+    if (window.PRIZES) window.PRIZES.render();
     for (let i = 0; i < 7; i++) { const d = new Date(t); d.setDate(d.getDate() - i); last7 += statsFor(d).pct; }
     const kmStr = km.toLocaleString('it-IT', { maximumFractionDigits: 1 });
     $('#stats').innerHTML =
@@ -1359,7 +1365,7 @@
     $('#sheet').addEventListener('input', onSheetInput);
     $('#sheet').addEventListener('change', onSheetInput);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
-    $('#view-progressi').addEventListener('click', (e) => { const b = e.target.closest('[data-reward-act]'); if (b) onRewardAction(b); });
+    $('#view-progressi').addEventListener('click', (e) => { const b = e.target.closest('[data-reward-act]'); if (b) return onRewardAction(b); if (window.PRIZES) window.PRIZES.onClick(e); });
     $('#ptsPill').addEventListener('click', () => window.SCORE && window.SCORE.open());
     $('#grade').addEventListener('click', () => window.SCORE && window.SCORE.open('voto'));
     $('#stats').addEventListener('click', (e) => {
@@ -1527,6 +1533,10 @@
       },
       eatenOn: (key) => (state.days.has(key) && window.MEALS ? window.MEALS.eatenTotals(state.days.get(key)) : null),
       openSheet, closeSheet, toast, showTab,
+      rewardList: () => state.rewards,
+      addReward: (r) => { state.rewards.push(r); saveRewards(); checkRewardUnlocks(); if (state.tab === 'progressi') renderProgress(); },
+      metricsNow: () => metrics(),
+      refreshProgress: () => { if (state.tab === 'progressi') { const y = window.scrollY; renderProgress(); window.scrollTo(0, y); } },
       refreshToday: () => { if (state.tab === 'oggi') { const y = window.scrollY; renderToday(); window.scrollTo(0, y); } },
     };
     await load();
