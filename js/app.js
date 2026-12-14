@@ -265,10 +265,39 @@
     if (isToday(state.viewDate) && day.waterGoal && day.waterGoal !== goal) {
       day.glasses = glassesOf(day); day.waterGoal = goal; day.water = day.glasses.filter(Boolean).length; saveDay(day);
     }
-    $('#water').innerHTML = Array.from({ length: goal }, (_, i) =>
-      '<button class="glass" data-glass="' + i + '" aria-label="Bicchiere ' + (i + 1) + '">' + glassSvg(i) + '</button>').join('');
+    const gl = glassesOf(day);
+    const pages = Math.ceil(goal / WATER_PAGE);
+    // pagina automatica: il primo gruppo da 8 non ancora completo
+    let auto = 0;
+    while (auto < pages - 1 && gl.slice(auto * WATER_PAGE, (auto + 1) * WATER_PAGE).every(Boolean)) auto++;
+    const page = waterPage != null && waterPageKey === day.date && waterPage < pages && waterPage <= auto ? waterPage : auto;
+    const from = page * WATER_PAGE, to = Math.min(goal, from + WATER_PAGE);
+    let html = '';
+    for (let i = from; i < to; i++) html += '<button class="glass" data-glass="' + i + '" aria-label="Bicchiere ' + (i + 1) + '">' + glassSvg(i) + '</button>';
+    $('#water').innerHTML = html + (pages > 1 ? waterPager(gl, page, auto) : '');
+    $('#water').dataset.page = page;
     updateWater(day, false);
   }
+  function waterAuto(gl) {
+    const pages = Math.ceil(gl.length / WATER_PAGE);
+    let auto = 0;
+    while (auto < pages - 1 && gl.slice(auto * WATER_PAGE, (auto + 1) * WATER_PAGE).every(Boolean)) auto++;
+    return auto;
+  }
+  function waterPager(gl, page, auto) {
+    const goal = gl.length, pages = Math.ceil(goal / WATER_PAGE);
+    const from = page * WATER_PAGE, to = Math.min(goal, from + WATER_PAGE);
+    {
+      const left = goal - to;
+      return '<div class="water-pager">' + Array.from({ length: pages }, (_, p) => {
+        const done = gl.slice(p * WATER_PAGE, (p + 1) * WATER_PAGE).every(Boolean);
+        const locked = p > auto;
+        return '<button type="button" class="wp' + (p === page ? ' on' : '') + (done ? ' done' : '') + '" data-wpage="' + p + '"' + (locked ? ' disabled aria-label="Bloccato"' : ' aria-label="Bicchieri ' + (p * WATER_PAGE + 1) + '–' + Math.min(goal, (p + 1) * WATER_PAGE) + '"') + '>' + (locked ? '🔒' : done ? '✓' : p + 1) + '</button>';
+      }).join('') + '<span>' + (left > 0 ? 'Completa questi per sbloccarne altri ' + left : 'Ultimo giro: ' + (from + 1) + '–' + to) + '</span></div>';
+    }
+  }
+  const WATER_PAGE = 8;
+  let waterPage = null, waterPageKey = null;
   // stato di ogni bicchiere; i dati vecchi (solo il numero) diventano i primi N pieni
   function glassesOf(day) {
     const goal = waterGoalFor(day);
@@ -282,14 +311,16 @@
   function updateWater(day, animate) {
     const gl = glassesOf(day);
     const n = gl.filter(Boolean).length;
-    $$('#water .glass').forEach((g, i) => {
-      const full = !!gl[i];
+    $$('#water .glass').forEach((g) => {
+      const full = !!gl[Number(g.dataset.glass)];
       const was = g.classList.contains('full');
       g.classList.toggle('full', full);
       g.setAttribute('aria-pressed', String(full));
       if (animate && full !== was) { g.classList.remove('pour'); void g.offsetWidth; g.classList.add('pour'); }
     });
     const goal = gl.length;
+    const pg = $('#water .water-pager');
+    if (pg) pg.outerHTML = waterPager(gl, Number($('#water').dataset.page) || 0, waterAuto(gl));
     const L = (x) => (Math.round((x * waterSize()) / 100) / 10).toLocaleString('it-IT');
     $('#waterCount').textContent = n + '/' + goal + ' · ' + L(n) + ' di ' + L(goal) + ' L';
   }
@@ -453,6 +484,18 @@
     saveDay(day);
     updateWater(day, true);
     if (gl[i]) Sound.pour(day.water === gl.length); else Sound.empty();
+    // gruppo da 8 completato: dopo un attimo si sbloccano i successivi
+    const pg = Math.floor(i / WATER_PAGE);
+    if (gl[i] && (pg + 1) * WATER_PAGE < gl.length && gl.slice(pg * WATER_PAGE, (pg + 1) * WATER_PAGE).every(Boolean)) {
+      waterPage = null;
+      setTimeout(() => {
+        renderWater(getDay(key));
+        $('#water').classList.remove('unlock'); void $('#water').offsetWidth; $('#water').classList.add('unlock');
+        toast('Sbloccati altri ' + Math.min(WATER_PAGE, gl.length - (pg + 1) * WATER_PAGE) + ' bicchieri 💧🔓', 'var(--water)', 1800);
+      }, 650);
+      updateProgress(true); haptic();
+      return;
+    }
     const before = lastPct;
     const after = updateProgress(true);
     if (day.water > prev) {
@@ -1290,6 +1333,7 @@
       if (window.ABS && window.ABS.onClick(e)) return;
       const t = e.target.closest('.task'); if (t) return onTaskClick(t);
       const g = e.target.closest('.glass'); if (g) return onGlassClick(g);
+      const wp = e.target.closest('[data-wpage]'); if (wp) { waterPage = Number(wp.dataset.wpage); waterPageKey = D.dateKey(state.viewDate); return renderWater(getDay(waterPageKey)); }
       const md = e.target.closest('[data-mood]'); if (md) return onMood(md);
       if (e.target.closest('[data-ax]') && window.ACT) return window.ACT.onClick(e);
       const sh = e.target.closest('[data-share]'); if (sh && window.SHARE) return window.SHARE.open(sh.dataset.share);
