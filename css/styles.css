@@ -1583,3 +1583,16 @@ body.fab-on .run-pill { bottom: calc(var(--nav-h) + var(--safe-b) + 84px); }
 [data-theme='dark'] .kc-m.lv-ok em { color: #4ade80; }
 [data-theme='dark'] .kc-m.lv-over em, [data-theme='dark'] .kc-m.lv-over b { color: #fb923c; }
 [data-theme='dark'] .kc-m.lv-hi em, [data-theme='dark'] .kc-m.lv-hi b { color: #f87171; }
+
+/* ---------- v2.19 illustrazioni 3D ---------- */
+.pic { display: block; object-fit: contain; }
+.fthumb.has-pic .pic { width: 86%; height: 86%; filter: drop-shadow(0 2px 3px rgba(42, 19, 66, .18)); }
+.fthumb-sm { width: 38px; height: 38px; border-radius: 11px; }
+.swap-item.has-thumb { justify-content: flex-start; }
+.swap-item .swap-t { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.est-pic { width: 40px; height: 40px; margin: 0 auto; filter: drop-shadow(0 2px 3px rgba(42, 19, 66, .18)); }
+.est span:has(.est-pic) { font-size: 0; line-height: 0; }
+.sec-pic { width: 28px; height: 28px; object-fit: contain; flex: none; margin: -4px 0; filter: drop-shadow(0 2px 3px rgba(42, 19, 66, .2)); }
+.section-title:has(.sec-pic) { display: flex; align-items: center; gap: 8px; }
+.p-recico-pic { background: color-mix(in srgb, var(--forza) 10%, var(--surface-2)); }
+.p-recico-pic img { width: 34px; height: 34px; object-fit: contain; }

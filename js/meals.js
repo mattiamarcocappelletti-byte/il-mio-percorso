@@ -79,7 +79,12 @@
   function thumb(x, fallback, cls) {
     const src = imgOf(x);
     const em = '<span class="fthumb-em" aria-hidden="true">' + esc(fallback) + '</span>';
-    if (!/^https:\/\/[a-z.]*openfoodfacts\.org\//.test(src)) return '<span class="fthumb ' + (cls || '') + '">' + em + '</span>';
+    if (!/^https:\/\/[a-z.]*openfoodfacts\.org\//.test(src)) {
+      // illustrazione 3D del tipo di cibo, se c'è
+      const k = window.PICS ? window.PICS.forFood(x && x.name) : '';
+      if (k) return '<span class="fthumb has-pic ' + (cls || '') + '">' + window.PICS.img(k, 46) + '</span>';
+      return '<span class="fthumb ' + (cls || '') + '">' + em + '</span>';
+    }
     return '<span class="fthumb has-img ' + (cls || '') + '"><img src="' + esc(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove(\'has-img\');this.remove()">' + em + '</span>';
   }
   // prodotti salvati prima della v2.17.1: recupero la foto in silenzio, pochi alla volta
@@ -296,7 +301,7 @@
         '<ul class="swap-list">' + opts.map((f) => {
           const ch = chosenNow.slice(); ch[cur.swap] = f.id;
           const alt = F.portions(meal, pl.target.kcal, pl.target.p, ch, ex)[cur.swap];
-          return '<li><button class="swap-item' + (f.id === it.food.id ? ' on' : '') + '" data-meals="pick" data-food="' + f.id + '"><span><strong>' + esc(f.name) + '</strong><small>' + fmt(f.kcal) + ' kcal · ' + fmt(f.p, 0) + ' g prot. per 100 g</small></span><b>' + alt.g + ' g</b></button></li>';
+          return '<li><button class="swap-item has-thumb' + (f.id === it.food.id ? ' on' : '') + '" data-meals="pick" data-food="' + f.id + '">' + thumb(f, foodIcon(f.name), 'fthumb-sm') + '<span class="swap-t"><strong>' + esc(f.name) + '</strong><small>' + fmt(f.kcal) + ' kcal · ' + fmt(f.p, 0) + ' g prot. per 100 g</small></span><b>' + alt.g + ' g</b></button></li>';
         }).join('') + '</ul>';
       return;
     }
@@ -372,7 +377,7 @@
   }
 
   function estimateGrid() {
-    return '<div class="est-grid">' + ESTIMATES.map((e) => '<button class="est" data-meals="est" data-est="' + e.id + '"><span>' + e.icon + '</span><small>' + esc(e.name) + '</small></button>').join('') + '</div>';
+    return '<div class="est-grid">' + ESTIMATES.map((e) => '<button class="est" data-meals="est" data-est="' + e.id + '"><span>' + ((window.PICS && window.PICS.img(window.PICS.forFood(e.name), 40, 'est-pic')) || e.icon) + '</span><small>' + esc(e.name) + '</small></button>').join('') + '</div>';
   }
 
   const ico = (n, s, c) => (window.ICO ? window.ICO.svg(n, s, c) : '');
@@ -482,7 +487,7 @@
     }
     const res = F.search(cur.q, myProductList());
     $('#foodRes').innerHTML = res.length ? res.map((f) =>
-      '<li><button class="swap-item" data-meals="sel" data-food="' + esc(f.id) + '"><span><strong>' + esc(f.name) + '</strong><small>' + (f.tag === 'mio' ? ico('box', 13, 'ico-inl') + ' ' + esc(f.brand || 'I miei prodotti') + ' · ' : esc(F.TAG_LABEL[f.tag] || '') + ' · ') + fmt(f.kcal) + ' kcal/100 g</small></span><b>›</b></button></li>').join('')
+      '<li><button class="swap-item has-thumb" data-meals="sel" data-food="' + esc(f.id) + '">' + thumb(f, foodIcon(f.name, f.tag === 'mio' ? '📦' : '🍽️'), 'fthumb-sm') + '<span class="swap-t"><strong>' + esc(f.name) + '</strong><small>' + (f.tag === 'mio' ? ico('box', 13, 'ico-inl') + ' ' + esc(f.brand || 'I miei prodotti') + ' · ' : esc(F.TAG_LABEL[f.tag] || '') + ' · ') + fmt(f.kcal) + ' kcal/100 g</small></span><b>›</b></button></li>').join('')
       : '<li class="hint">Nessun risultato. Prova "Inserisci a mano" o lo scanner.</li>';
   }
 
