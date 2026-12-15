@@ -64,3 +64,9 @@ test('formato del recupero', () => {
   assert.equal(C.fmtRest(90), '1:30 min');
   assert.equal(C.fmtRest(150), '2:30 min');
 });
+
+test('ricerca: trattini e spazi sono equivalenti', () => {
+  for (const q of ['push-down', 'push down', 'PUSH–DOWN']) {
+    assert.ok(C.filterExercises(LIB, { q }).some((e) => e.id === 'pushdown-cavi'), q);
+  }
+});
