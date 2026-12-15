@@ -309,16 +309,19 @@
     return '<div class="est-grid">' + ESTIMATES.map((e) => '<button class="est" data-meals="est" data-est="' + e.id + '"><span>' + e.icon + '</span><small>' + esc(e.name) + '</small></button>').join('') + '</div>';
   }
 
+  const ico = (n, s, c) => (window.ICO ? window.ICO.svg(n, s, c) : '');
+
   function renderAdd() {
     const box = $('#addSheet'); if (!box || !cur) return;
     const head = (t, sub) => '<div class="sheet-head"><div><h3>' + t + '</h3>' + (sub ? '<p class="muted">' + sub + '</p>' : '') + '</div><button class="icon-btn" data-close aria-label="Chiudi">×</button></div>';
     const back = '<button class="btn btn-small" data-meals="add-back">‹ Indietro</button>';
 
     if (cur.view === 'search') {
-      box.innerHTML = head(cur.dest ? 'Cosa hai mangiato?' : cur.hub ? '➕ Aggiungi' : 'Aggiungi alimento', cur.dest ? esc(destName().replace(/^a/, 'A')) : cur.hub ? 'Cibo, attività o passi' : 'Fuori piano, sgarro o spuntino in più') +
-        (cur.hub ? '<div class="hub-move"><button class="btn" data-meals="hub-act">🏃 Attività</button><button class="btn" data-meals="hub-one">💪 Esercizio</button><button class="btn" data-meals="hub-abs">🛡️ Addominali</button><button class="btn" data-meals="hub-schede">📋 Schede</button><button class="btn" data-meals="hub-steps">Passi</button></div>' : '') +
-        '<input type="search" id="foodQ" placeholder="🔎 Cerca cibo: pizza, birra, mandorle…" value="' + esc(cur.q) + '" aria-label="Cerca alimento" autocomplete="off">' +
-        '<div class="kc-actions kc-3"><button class="btn" data-meals="to-scan">📷 Scansiona</button><button class="btn" data-meals="to-est">✨ Stima</button><button class="btn" data-meals="to-manual">✍️ A mano</button></div>' +
+      box.innerHTML = head(cur.dest ? 'Cosa hai mangiato?' : cur.hub ? 'Aggiungi' : 'Aggiungi alimento', cur.dest ? esc(destName().replace(/^a/, 'A')) : cur.hub ? 'Cibo, attività o passi' : 'Fuori piano, sgarro o spuntino in più') +
+        (cur.hub ? '<div class="hub-move hub-pro">' + [['hub-act', 'pulse', 'Attività', 'c-run'], ['hub-one', 'dumbbell', 'Esercizio', 'c-str'], ['hub-abs', 'core', 'Addominali', 'c-abs'], ['hub-schede', 'clipboard', 'Schede', 'c-plan'], ['hub-steps', 'route', 'Passi', 'c-step']]
+          .map((h) => '<button class="hub-tile ' + h[3] + '" data-meals="' + h[0] + '"><span class="hub-ico">' + ico(h[1], 22) + '</span><span class="hub-lbl">' + h[2] + '</span></button>').join('') + '</div>' : '') +
+        '<label class="food-search">' + ico('search', 19) + '<input type="search" id="foodQ" placeholder="Cerca cibo: pizza, birra, mandorle…" value="' + esc(cur.q) + '" aria-label="Cerca alimento" autocomplete="off"></label>' +
+        '<div class="kc-actions kc-3 food-modes"><button class="btn fm-btn c-scan" data-meals="to-scan">' + ico('scan', 19) + 'Scansiona</button><button class="btn fm-btn c-est" data-meals="to-est">' + ico('sparkle', 19) + 'Stima</button><button class="btn fm-btn c-man" data-meals="to-manual">' + ico('pen', 19) + 'A mano</button></div>' +
         '<div id="recentBox" class="recent-box"></div>' +
         '<ul class="swap-list" id="foodRes"></ul>';
       renderResults();
@@ -408,12 +411,12 @@
     if (box) {
       const rec = cur.q ? [] : recentFoods(8);
       cur.recent = rec;
-      box.innerHTML = rec.length ? '<span class="eyebrow">🔁 Mangiati di recente · tocca per riaggiungere</span><div class="rec-chips">' + rec.map((f, i) =>
+      box.innerHTML = rec.length ? '<span class="eyebrow eb-ico">' + ico('recent', 14) + 'Mangiati di recente · tocca per riaggiungere</span><div class="rec-chips">' + rec.map((f, i) =>
         '<button class="rec-chip" data-meals="recent" data-i="' + i + '"><strong>' + esc(f.name) + '</strong><small>' + fmt(f.grams) + ' ' + umOf(f) + ' · ' + fmt((f.kcal * f.grams) / 100) + ' kcal</small></button>').join('') + '</div>' : '';
     }
     const res = F.search(cur.q, myProductList());
     $('#foodRes').innerHTML = res.length ? res.map((f) =>
-      '<li><button class="swap-item" data-meals="sel" data-food="' + esc(f.id) + '"><span><strong>' + esc(f.name) + '</strong><small>' + (f.tag === 'mio' ? '📦 ' + esc(f.brand || 'I miei prodotti') + ' · ' : esc(F.TAG_LABEL[f.tag] || '') + ' · ') + fmt(f.kcal) + ' kcal/100 g</small></span><b>›</b></button></li>').join('')
+      '<li><button class="swap-item" data-meals="sel" data-food="' + esc(f.id) + '"><span><strong>' + esc(f.name) + '</strong><small>' + (f.tag === 'mio' ? ico('box', 13, 'ico-inl') + ' ' + esc(f.brand || 'I miei prodotti') + ' · ' : esc(F.TAG_LABEL[f.tag] || '') + ' · ') + fmt(f.kcal) + ' kcal/100 g</small></span><b>›</b></button></li>').join('')
       : '<li class="hint">Nessun risultato. Prova "Inserisci a mano" o lo scanner.</li>';
   }
 

@@ -1,0 +1,23 @@
+/* Icone vettoriali dell'app (tratto uniforme 1.8, angoli arrotondati). Uso: ICO.svg('dumbbell', 22) */
+(function () {
+  'use strict';
+  const P = {
+    pulse: '<path d="M2.5 12h3.8l2.4-6.5 4.6 13 2.6-6.5h5.6"/>',
+    dumbbell: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
+    core: '<path d="M12 3.2l7 2.6v5.7c0 4.4-2.9 7.6-7 9.3-4.1-1.7-7-4.9-7-9.3V5.8z"/><path d="M12 7.5v9M8.6 10h6.8M8.9 13.5h6.2"/>',
+    clipboard: '<rect x="5" y="4.5" width="14" height="16.5" rx="2.6"/><path d="M9 4.5V3.8c0-.7.5-1.3 1.2-1.3h3.6c.7 0 1.2.6 1.2 1.3v.7"/><path d="M8.8 10.2h6.4M8.8 13.6h6.4M8.8 17h3.8"/>',
+    route: '<circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="5.5" r="2.5"/><path d="M8.5 18.5h8a3.3 3.3 0 0 0 0-6.6h-9a3.3 3.3 0 0 1 0-6.6h8"/>',
+    scan: '<path d="M3.5 8V6a2.5 2.5 0 0 1 2.5-2.5h2M16 3.5h2A2.5 2.5 0 0 1 20.5 6v2M20.5 16v2a2.5 2.5 0 0 1-2.5 2.5h-2M8 20.5H6A2.5 2.5 0 0 1 3.5 18v-2"/><path d="M8 8.5v7M11 8.5v7M13.5 8.5v7M16 8.5v7"/>',
+    sparkle: '<path d="M11 3.5l1.7 4.8 4.8 1.7-4.8 1.7L11 16.5l-1.7-4.8L4.5 10l4.8-1.7z"/><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+    pen: '<path d="M4 20l1-4.2L15.6 5.2a2.2 2.2 0 0 1 3.1 0l.1.1a2.2 2.2 0 0 1 0 3.1L8.2 19 4 20z"/><path d="M13.8 7l3.2 3.2M13 20h7"/>',
+    search: '<circle cx="10.8" cy="10.8" r="6.3"/><path d="M20 20l-4.6-4.6"/>',
+    recent: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 8v4.3l2.8 1.7"/>',
+    box: '<path d="M12 2.8l8 4.4v9.6l-8 4.4-8-4.4V7.2z"/><path d="M4 7.2l8 4.4 8-4.4M12 11.6v9.6M8 5l8 4.4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+  };
+  function svg(name, size, extra) {
+    const s = size || 22;
+    return '<svg class="ico ' + (extra || '') + '" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[name] || '') + '</svg>';
+  }
+  window.ICO = { svg, has: (n) => !!P[n] };
+})();

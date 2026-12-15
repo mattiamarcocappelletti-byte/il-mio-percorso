@@ -1223,3 +1223,33 @@ body.kb-open .sheet-panel { max-height: calc(var(--vvh, 100dvh) - 10px); padding
 .sch-errs li { position: relative; padding-left: 26px; }
 .sch-errs li::before { content: '✕'; position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); font-size: .65rem; font-weight: 800; display: grid; place-items: center; margin-top: 2px; }
 .hub-move .btn { min-height: 48px; }
+
+/* ---------- v2.14.1 Icone vettoriali nel pannello "Aggiungi" ---------- */
+.ico { display: block; flex: none; }
+.ico-inl { display: inline-block; vertical-align: -2px; }
+.hub-pro { grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.hub-tile { grid-column: span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 92px; padding: 12px 6px 10px; border-radius: 18px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 1px 2px rgba(42, 19, 66, .05); color: var(--text); font: inherit; cursor: pointer; transition: transform .12s ease, box-shadow .2s; }
+.hub-tile:nth-child(n+4) { grid-column: span 3; flex-direction: row; min-height: 64px; gap: 12px; }
+.hub-tile:active { transform: scale(.97); }
+.hub-ico { --c1: #8b5cf6; --c2: #6d28d9; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(145deg, var(--c1), var(--c2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -2px 6px rgba(0, 0, 0, .12), 0 6px 14px -6px var(--c2); }
+.hub-lbl { font-size: .9rem; font-weight: 700; letter-spacing: -.01em; }
+.c-run .hub-ico { --c1: #38bdf8; --c2: #0284c7; }
+.c-str .hub-ico { --c1: #a78bfa; --c2: #7c3aed; }
+.c-abs .hub-ico { --c1: #7aa2cf; --c2: #3f6593; }
+.c-plan .hub-ico { --c1: #f472b6; --c2: #db2777; }
+.c-step .hub-ico { --c1: #4ade80; --c2: #15803d; }
+
+.food-search { position: relative; display: block; }
+.food-search .ico { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.food-search #foodQ { width: 100%; padding-left: 42px; }
+.food-modes .fm-btn { gap: 7px; min-height: 48px; font-weight: 700; font-size: .9rem; padding: 0 8px; }
+.fm-btn .ico { color: var(--fc, var(--forza)); }
+.c-scan { --fc: #0284c7; }
+.c-est { --fc: #d97706; }
+.c-man { --fc: #7c3aed; }
+:root[data-theme='dark'] .c-scan { --fc: #38bdf8; }
+:root[data-theme='dark'] .c-est { --fc: #fbbf24; }
+:root[data-theme='dark'] .c-man { --fc: #a78bfa; }
+.eb-ico { display: flex; align-items: center; gap: 6px; }
