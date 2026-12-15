@@ -46,7 +46,8 @@
   const svgArrow = (d) => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
 
   function bar(title, sub, right) {
-    return '<div class="sch-bar"><button class="sch-back" type="button" data-sch="back" aria-label="Indietro">' + svgArrow('M15 5l-7 7 7 7') + '</button>' +
+    const root = nav.stack.length === 1 && nav.from === 'tab'; // aperta dalla barra in basso: niente "indietro"
+    return '<div class="sch-bar' + (root ? ' sch-bar-root' : '') + '">' + (root ? '' : '<button class="sch-back" type="button" data-sch="back" aria-label="Indietro">' + svgArrow('M15 5l-7 7 7 7') + '</button>') +
       '<div class="sch-bar-t"><h2>' + esc(title) + '</h2>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>' + (right || '') + '</div>';
   }
 
@@ -109,7 +110,7 @@
 
   function homeHtml() {
     const lib = L();
-    let h = bar('Schede di allenamento', lib.EXERCISES.length + ' esercizi in 8 gruppi muscolari');
+    let h = bar(nav.from === 'tab' ? 'Allenamento' : 'Schede di allenamento', 'Le tue schede e ' + lib.EXERCISES.length + ' esercizi in 8 gruppi muscolari');
     h += searchBox('Cerca un esercizio o un muscolo');
     if (nav.q) return h + '<div id="schList">' + list(C().filterExercises(lib, { q: nav.q }), true) + '</div>';
     h += plansHtml();
@@ -454,6 +455,9 @@
     const sb = $('#sheetBody');
     if (sb) { sb.addEventListener('click', onSheetClick); sb.addEventListener('submit', onSheetSubmit); }
     document.addEventListener('click', (e) => { if (e.target.closest('[data-schede-open]')) open('move'); });
+    // scheda "Allenamento" nella barra in basso: riparte sempre dalla pagina iniziale
+    const tab = document.querySelector('.tab[data-tab="schede"]');
+    if (tab) tab.addEventListener('click', () => { nav.stack = [{ v: 'home' }]; nav.q = ''; nav.eq = ''; nav.pg = ''; nav.from = 'tab'; }, true);
     loadStore();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

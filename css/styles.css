@@ -1383,3 +1383,9 @@ body.kb-open .sheet-panel { max-height: calc(var(--vvh, 100dvh) - 10px); padding
 .exd-err li::marker { color: var(--danger); }
 .exd-card .btn-block { min-height: 52px; font-weight: 800; }
 .exd-card .exd-sets { color: var(--gc, var(--forza)); background: color-mix(in srgb, var(--gc, var(--forza)) 14%, transparent); }
+
+/* ---------- v2.16 Allenamento nella barra, calendario dentro Progressi ---------- */
+.cal-section { margin-bottom: 8px; }
+.cal-section .cal-head { margin-top: 0; }
+.sch-bar-root { margin-top: 8px; }
+.sch-bar-root .sch-bar-t h2 { font-size: 1.5rem; }

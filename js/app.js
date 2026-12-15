@@ -728,7 +728,7 @@
       '<div class="quick">' + QUICK_EVENTS.map((q) => '<button type="button" class="qchip" data-qtype="' + q[0] + '" data-qtitle="' + esc(q[1]) + '">' + D.EVENT_TYPES[q[0]].emoji + ' ' + esc(q[1]) + '</button>').join('') + '</div>' +
       '<button class="btn btn-accent btn-block" type="submit">➕ Aggiungi evento</button></form>' +
       '<p class="hint small">Con le notifiche attive ti avviso un\'ora prima (o alle 8:00 se non metti l\'ora).</p>',
-      () => { sheetDate = null; if (state.tab === 'calendario') renderCalendar(); }
+      () => { sheetDate = null; if (state.tab === 'progressi') renderCalendar(); }
     );
   }
 
@@ -1391,18 +1391,21 @@
 
   /* ---------------- Navigazione ---------------- */
   function showTab(tab) {
+    // il calendario ora sta dentro Progressi
+    const toCal = tab === 'calendario';
+    if (toCal) tab = 'progressi';
     state.tab = tab;
     $$('.view').forEach((v) => { v.hidden = v.dataset.view !== tab; });
     $$('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
     document.body.classList.toggle('fab-on', tab === 'oggi');
     if (tab === 'oggi') { lastPct = null; renderToday(); }
-    if (tab === 'calendario') renderCalendar();
-    if (tab === 'progressi') renderProgress();
+    if (tab === 'progressi') { renderProgress(); renderCalendar(); }
     if (tab === 'impostazioni') renderSettings();
     if (tab === 'corpo' && window.BODY) window.BODY.render();
     if (tab === 'schede' && window.SCHEDE) window.SCHEDE.render();
     if (tab === 'oggi') renderNextReward();
     window.scrollTo({ top: 0 });
+    if (toCal) { const c = $('#calSection'); if (c) setTimeout(() => c.scrollIntoView({ block: 'start' }), 30); }
   }
 
   function renderAll() {
