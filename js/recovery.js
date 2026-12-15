@@ -122,27 +122,58 @@
     return 'pronto tra ~' + d + (d === 1 ? ' giorno' : ' giorni');
   }
 
-  const DEFS = '<defs>' +
-    '<linearGradient id="rcvBody" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#5b4785"/><stop offset=".55" stop-color="#34265a"/><stop offset="1" stop-color="#1f163a"/></linearGradient>' +
-    // rilievo 3D: luce dall'alto a sinistra sui bordi di ogni forma
-    '<filter id="rcv3d" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">' +
-      '<feGaussianBlur in="SourceAlpha" stdDeviation="1.1" result="b"/>' +
-      '<feSpecularLighting in="b" surfaceScale="3.2" specularConstant=".95" specularExponent="16" lighting-color="#ffffff" result="s"><fePointLight x="-30" y="-60" z="90"/></feSpecularLighting>' +
-      '<feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>' +
-      '<feDiffuseLighting in="b" surfaceScale="2.4" diffuseConstant="1" lighting-color="#ffffff" result="d"><feDistantLight azimuth="235" elevation="55"/></feDiffuseLighting>' +
-      '<feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1.05" k2="0" k3="0" k4="0" result="lit"/>' +
-      '<feComposite in="lit" in2="s2" operator="arithmetic" k1="0" k2="1" k3=".5" k4="0"/>' +
-    '</filter>' +
-    '<filter id="rcvGlow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.4" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
-    '</defs>';
-
+  /* Omino geometrico a segmenti (fronte o retro): metà sinistra specchiata */
+  const FIG_BASE = [
+    'M100 44 L112 51 L131 58 L134 70 L128 92 L121 132 L124 150 L76 150 L79 132 L72 92 L66 70 L69 58 L88 51 Z',
+    'M68 60 L79 62 L79 86 L73 112 L66 138 L58 158 L50 170 L43 165 L48 140 L56 112 L59 88 L61 70 Z',
+    'M77 148 L99 152 L98 190 L95 214 L92 232 L92 272 L90 288 L75 288 L76 262 L76 232 L78 214 L74 182 Z',
+  ];
+  const FIG_HEAD = 'M100 6 L109 10 L112 23 L108 36 L100 42 L92 36 L88 23 L91 10 Z';
+  const FOREARM = ['M59 118 L68 121 L61 144 L52 160 L48 157 L52 137 Z', 'M68 125 L70 129 L64 146 L58 153 L61 141 Z'];
+  const FIG = {
+    front: {
+      trapezio: ['M94 46 L86 55 L97 54 Z'],
+      deltAnt: ['M70 60 L84 58 L82 72 L74 86 L65 80 L65 68 Z'],
+      petto: ['M86 59 L99 61 L99 84 L90 89 L79 84 L83 72 Z'],
+      bicipiti: ['M64 84 L76 89 L74 104 L66 117 L60 113 L61 96 Z'],
+      avambracci: FOREARM,
+      obliqui: ['M79 88 L89 92 L90 131 L83 127 L79 108 Z'],
+      addome: ['M91 90 L99 90 L99 103 L91 103 Z', 'M91 106 L99 106 L99 119 L91 119 Z', 'M91 122 L99 122 L99 136 L94 138 L91 134 Z'],
+      quadricipiti: ['M78 156 L86 158 L84 207 L78 199 L75 176 Z', 'M88 158 L96 161 L95 190 L90 210 L86 206 L87 180 Z'],
+      adduttori: ['M97 162 L98.5 163 L98 186 L96.5 180 Z'],
+      polpacci: ['M79 232 L87 230 L86 266 L80 274 L77 252 Z', 'M89 232 L91.5 234 L90 262 L87 268 Z'],
+    },
+    back: {
+      trapezio: ['M100 44 L111 52 L127 59 L112 64 L104 84 L100 96 L96 84 L88 64 L73 59 L89 52 Z'],
+      deltLat: ['M66 64 L71 60 L72 64 L66 82 L63 76 Z'],
+      deltPost: ['M73 62 L85 65 L84 74 L75 85 L69 82 Z'],
+      tricipiti: ['M64 85 L76 89 L74 106 L66 117 L60 112 L61 96 Z'],
+      avambracci: FOREARM,
+      dorsali: ['M87 67 L97 92 L96 116 L86 124 L78 104 L76 84 Z'],
+      lombari: ['M93 112 L99 108 L99 142 L93 138 Z'],
+      glutei: ['M78 146 L99 147 L99 172 L88 177 L78 168 Z'],
+      femorali: ['M78 179 L88 181 L86 210 L80 212 L76 196 Z', 'M90 181 L98 179 L96 206 L90 212 Z'],
+      polpacci: ['M78 230 L90 230 L92 246 L86 262 L78 256 L76 242 Z'],
+    },
+  };
+  const MIR = 'matrix(-1 0 0 1 200 0)';
+  let side = 'front';
+  function figure(st, which) {
+    const P = FIG[which];
+    const path = (d) => '<path d="' + d + '"/>';
+    let s = '<g class="bf-base">' + path(FIG_HEAD) + FIG_BASE.map(path).join('') + '<g transform="' + MIR + '">' + FIG_BASE.slice(1).map(path).join('') + '</g></g>';
+    Object.keys(P).forEach((m) => {
+      const d = st.muscles[m];
+      const c = d ? heatColor(d.rec) : '';
+      const g = P[m].map(path).join('');
+      const whole = which === 'back' && m === 'trapezio';
+      s += '<g data-m="' + m + '" class="' + (c ? 'bf-h' : 'bf-m') + '"' + (c ? ' style="fill:' + c + '"' : '') + '>' + g + (whole ? '' : '<g transform="' + MIR + '">' + g + '</g>') + '</g>';
+    });
+    return '<svg class="bf" viewBox="30 0 140 294" role="img" aria-label="Mappa del recupero muscolare, ' + (which === 'back' ? 'retro' : 'fronte') + '">' + s + '</svg>';
+  }
   function mapHtml(st) {
-    const heat = {};
-    Object.keys(st.muscles).forEach((m) => { heat[m] = heatColor(st.muscles[m].rec); });
-    let s = window.MUSCLEMAP.svg({ heat, cls: 'rcv-mm', label: 'Mappa del recupero muscolare' });
-    // definizioni (gradiente, rilievo, bagliore) dentro l'SVG
-    s = s.replace(/(<svg[^>]*>(?:<title>[^<]*<\/title>)?)/, '$1' + DEFS);
-    return s;
+    return '<div class="rcv-seg" role="tablist">' + [['front', 'Fronte'], ['back', 'Retro']].map((o) => '<button type="button" role="tab" data-rcv="side" data-v="' + o[0] + '" aria-selected="' + (side === o[0]) + '">' + o[1] + '</button>').join('') + '</div>' +
+      '<div class="rcv-fig" id="rcvFig">' + figure(st, side) + '</div>';
   }
 
   function groupRow(g, now) {
@@ -154,7 +185,7 @@
   }
 
   async function render() {
-    const el = document.getElementById('recoveryCard'); if (!el || !window.MUSCLEMAP || !L()) return;
+    const el = document.getElementById('recoveryCard'); if (!el || !L()) return;
     if (window.ALLENA && window.ALLENA.load) { try { await window.ALLENA.load(); } catch (_) { /* storico non disponibile */ } }
     const hist = window.ALLENA && window.ALLENA.history ? window.ALLENA.history() : [];
     const now = Date.now();
@@ -168,9 +199,9 @@
     el.innerHTML =
       '<div class="rcv-stage">' +
         '<div class="rcv-top"><span class="rcv-eb">Recupero muscolare</span><span class="rcv-sub">ultimi ' + WINDOW_DAYS + ' giorni · ' + st.sessions + (st.sessions === 1 ? ' allenamento' : ' allenamenti') + '</span></div>' +
-        '<div class="rcv-map">' + mapHtml(st) + '<span class="rcv-side l">Fronte</span><span class="rcv-side r">Retro</span></div>' +
+        '<div class="rcv-map">' + mapHtml(st) + '</div>' +
         '<p class="rcv-tip" id="rcvTip" aria-live="polite">' + (st.sessions ? 'Tocca un muscolo per i dettagli' : 'Completa un allenamento con una scheda: qui vedrai quali muscoli sono pronti') + '</p>' +
-        '<div class="rcv-legend"><span>In recupero</span><i></i><span>Pronto</span><b><s></s>Non allenato</b></div>' +
+        '<div class="rcv-legend"><span>Allenato da poco</span><i><u></u><u></u><u></u><u></u></i><span>Pronto</span><b><s></s>Non allenato</b></div>' +
       '</div>' +
       (st.sessions ? '<div class="rcv-ideal"><span class="rcv-ideal-ico" aria-hidden="true">✦</span><div><small>Oggi ideale</small><b>' + (st.ideal.length ? esc(names(st.ideal)) : 'Riposo o cardio leggero') + '</b>' +
         (st.ideal.length ? '' : '<span>I gruppi grandi sono ancora in recupero</span>') + '</div>' +
@@ -194,10 +225,24 @@
 
   document.addEventListener('click', (e) => {
     const card = e.target.closest && e.target.closest('#recoveryCard'); if (!card) return;
+    const sd = e.target.closest('[data-rcv="side"]');
+    if (sd) {
+      side = sd.dataset.v;
+      card.querySelectorAll('[data-rcv="side"]').forEach((b) => b.setAttribute('aria-selected', String(b === sd)));
+      const f = document.getElementById('rcvFig'); if (f && last) f.innerHTML = figure(last, side);
+      return;
+    }
     const m = e.target.closest('[data-m]');
     if (m) { showMuscle(m.dataset.m); return; }
     const g = e.target.closest('[data-rcv-g]');
-    if (g && L().GROUPS[g.dataset.rcvG]) { showMuscle(L().GROUPS[g.dataset.rcvG].muscles.slice().sort((a, b) => ((last.muscles[a] || { rec: 2 }).rec - (last.muscles[b] || { rec: 2 }).rec))[0]); return; }
+    if (g && L().GROUPS[g.dataset.rcvG]) {
+      const mm = L().GROUPS[g.dataset.rcvG].muscles.slice().sort((a, b) => ((last.muscles[a] || { rec: 2 }).rec - (last.muscles[b] || { rec: 2 }).rec))[0];
+      const want = FIG[side][mm] ? side : FIG.front[mm] ? 'front' : 'back';
+      if (want !== side) { const b = card.querySelector('[data-rcv="side"][data-v="' + want + '"]'); if (b) b.click(); }
+      showMuscle(mm);
+      const f = document.getElementById('rcvFig'); if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return;
+    }
     const go = e.target.closest('[data-rcv="start"]');
     if (go && window.ALLENA) window.ALLENA.start(go.dataset.id);
     if (e.target.closest('[data-rcv="train"]') && window.APP && window.APP.showTab) window.APP.showTab('schede');
