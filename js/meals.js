@@ -228,15 +228,6 @@
     return t;
   }
 
-  /* Fibre: 14 g ogni 1000 kcal (tra 25 e 35 g al giorno). Di più non è un problema: niente arancio o rosso. */
-  function fibTarget(T) { return Math.max(25, Math.min(35, Math.round((T.kcal * 14) / 1000))); }
-  function fibBar(v, t) {
-    const r = t ? v / t : 0, ok = r >= 0.85;
-    return '<div class="kc-m kc-fib' + (ok ? ' lv-ok' : '') + '"><div><span>Fibre</span><b>' + fmt(v) + '</b>/' + fmt(t) + ' g</div>' +
-      '<i><u style="width:' + Math.min(100, r * 100).toFixed(0) + '%' + (ok ? '' : ';background:var(--riposo)') + '"></u></i>' +
-      '<em>' + (ok ? 'in target' : 'verdure, legumi, frutta, integrali') + '</em></div>';
-  }
-
   /* ---------------- Card calorie in Oggi ---------------- */
   let showAllExtras = false;
   function renderCard(day) {
@@ -268,7 +259,8 @@
       '<div class="kc-left' + (over ? ' over' : '') + '">' + (left >= 0 ? 'ne restano<br><b>' + fmt(left) + '</b>' : 'oltre di<br><b>' + fmt(-left) + '</b>') + '</div></div>' +
       (mv.total ? '<p class="kc-move">🔥 Movimento: ≈ ' + fmt(mv.total) + ' kcal bruciate' + (mv.bonus ? ' · <b>+' + fmt(mv.bonus) + '</b> nel conto (metà, per non annullare il deficit)' : '') + '</p>' : '') +
       '<div class="kc-bar' + (over ? ' over' : '') + '"><i style="width:' + Math.min(100, pct * 100).toFixed(1) + '%"></i></div>' +
-      '<div class="kc-macros">' + bar('Proteine', e.p, T.p, 'var(--forza)') + bar('Carboidrati', e.c, T.c, 'var(--diet)') + bar('Grassi', e.f, T.f, 'var(--water)') + fibBar(e.fib, fibTarget(T)) + '</div>' +
+      '<div class="kc-macros">' + bar('Proteine', e.p, T.p, 'var(--forza)') + bar('Carboidrati', e.c, T.c, 'var(--diet)') + bar('Grassi', e.f, T.f, 'var(--water)') + '</div>' +
+      (e.fib >= 0.5 ? '<p class="kc-fib">Fibre <b>' + fmt(e.fib) + ' g</b></p>' : '') +
       ((day.extras || []).length ? '<ul class="kc-extras">' + (showAllExtras ? day.extras : day.extras.slice(-3)).map((x) => {
         const m = x.meal && A().settings().meals.find((mm) => mm.id === x.meal);
         return '<li><button class="kx-name" data-meals="edit-extra" data-id="' + esc(x.id) + '">' + thumb(x, foodIcon(x.name, m ? m.icon : '➕')) + '<span class="kx-t"><span class="kx-n">' + esc(prettyName(x.name)) + '</span><small>' + fmt(x.grams) + ' ' + umOf(x) + (m ? ' · al posto di ' + esc(lower(m.name)) : '') + (x.est ? ' · stima' : '') + '</small></span></button><b>' + fmt(x.kcal) + ' kcal</b><button class="x" data-meals="del-extra" data-id="' + esc(x.id) + '" aria-label="Elimina">×</button></li>';
