@@ -286,12 +286,54 @@
     return out;
   }
 
+  // confronto: ultimi `days` giorni contro i `days` precedenti
+  // vol = volume totale; load = media delle variazioni del carico massimo per esercizio
+  // (a corpo libero senza zavorra: ripetizioni massime; gli esercizi a tempo non contano)
+  function periodCompare(history, now, days) {
+    days = days || 28; now = now || Date.now();
+    const D = 86400000; const t1 = now - days * D; const t0 = now - 2 * days * D;
+    const fin = (history || []).filter((s) => s && s.end && Array.isArray(s.items));
+    const cur = fin.filter((s) => s.start > t1 && s.start <= now);
+    const prev = fin.filter((s) => s.start > t0 && s.start <= t1);
+    const vol = (arr) => Math.round(arr.reduce((t, s) => t + sessionVolume(s), 0) * 100) / 100;
+    const pct = (a, b) => (b > 0 ? Math.round(((a - b) / b) * 1000) / 10 : null);
+    const best = (arr) => {
+      const m = {};
+      arr.forEach((s) => s.items.forEach((it) => {
+        if (it.t) return;
+        it.sets.forEach((x) => {
+          if (x.st !== 'done') return;
+          const e = m[it.exId] || (m[it.exId] = { kg: 0, reps: 0 });
+          e.kg = Math.max(e.kg, x.kg || 0); e.reps = Math.max(e.reps, x.reps || 0);
+        });
+      }));
+      return m;
+    };
+    const bc = best(cur); const bp = best(prev);
+    const ch = [];
+    Object.keys(bc).forEach((id) => {
+      const a = bc[id]; const b = bp[id]; if (!b) return;
+      if (a.kg > 0 && b.kg > 0) ch.push((a.kg - b.kg) / b.kg);
+      else if (!a.kg && !b.kg && b.reps > 0) ch.push((a.reps - b.reps) / b.reps);
+    });
+    const first = fin.reduce((m, s) => Math.min(m, s.start), Infinity);
+    const vc = vol(cur); const vp = vol(prev);
+    return {
+      days, cur: { n: cur.length, vol: vc }, prev: { n: prev.length, vol: vp },
+      vol: pct(vc, vp),
+      load: ch.length ? Math.round((ch.reduce((t, x) => t + x, 0) / ch.length) * 1000) / 10 : null,
+      loadN: ch.length,
+      // giorni dal primo allenamento (per dire quando arriva il confronto)
+      since: isFinite(first) ? Math.floor((now - first) / D) : null,
+    };
+  }
+
   const api = {
     cleanKg, cleanReps, firstNum, lastSets, startSession,
     editSet, completeSet, skipSet, reopenSet, isLastOpen, nextOpen, goTo,
     restLeft, pauseRest, resumeRest, addRest, skipRest, fmtClock,
     itemVolume, sessionVolume, counts, summary, finishSession, toActSets, createSessionStore,
-    exerciseLog, records, exercisesDone, weekStart, weekly, prsOf,
+    exerciseLog, records, exercisesDone, weekStart, weekly, prsOf, periodCompare,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ALLENA_CALC = api;

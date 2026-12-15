@@ -111,6 +111,52 @@
         : '<button type="button" class="btn btn-accent btn-block sch-cta" data-prog="newplan">' + ico('plus', 18) + 'Crea la prima scheda</button>') + '</div>';
   }
 
+  /* ---------- braccio di vetro che si riempie (ultime 4 settimane) ---------- */
+  // sagoma del braccio piegato: gomito in basso a sinistra, pugno in alto, bicipite a destra
+  const ARM = 'M32 182C14 168 14 140 28 112L62 62C54 48 56 28 70 17C86 5 116 3 134 9C151 14 158 30 154 45C151 57 141 64 128 66L112 69C104 74 99 80 95 88L84 114C92 94 116 78 146 79C184 81 208 108 206 144C205 172 182 188 150 190L64 191C48 191 38 188 32 182Z';
+  const AY0 = 189; const AY1 = 10; // 0% e 100% in verticale
+  const sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + nf(Math.abs(v), 1) + '%';
+  function armHero(c) {
+    const has = c.vol != null;
+    const main = has ? c.vol : null;
+    // livello: % di crescita (0–100); se manca il confronto, quanto manca alle 4 settimane
+    const lvl = has ? Math.max(3, Math.min(100, main)) : Math.max(3, Math.min(100, ((c.since || 0) / c.days) * 100));
+    const y = AY0 - (lvl / 100) * (AY0 - AY1);
+    const up = has && main > 0; const down = has && main < 0;
+    const uid = 'arm' + Math.random().toString(36).slice(2, 7);
+    const bubbles = [[70, 172, 3, 0], [96, 164, 2.2, 1.2], [128, 176, 3.4, .6], [158, 168, 2.4, 2], [182, 158, 2, 1.6], [112, 150, 1.8, 2.6], [52, 150, 2.2, 3]]
+      .filter((b) => b[1] > y + 6)
+      .map((b) => '<circle class="arm-bub" cx="' + b[0] + '" cy="' + b[1] + '" r="' + b[2] + '" style="animation-delay:-' + b[3] + 's"/>').join('');
+    const ticks = [];
+    for (let p = 0; p <= 100; p += 20) {
+      const ty = AY0 - (p / 100) * (AY0 - AY1);
+      ticks.push('<line x1="232" x2="242" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"/><text x="248" y="' + (ty + 3.5).toFixed(1) + '">' + p + '%</text>');
+    }
+    const svg = '<svg class="arm-svg" viewBox="0 0 280 200" role="img" aria-label="' + esc(has ? 'Volume totale ' + sgn(main) + ' rispetto alle 4 settimane prima' : 'Confronto disponibile dopo 4 settimane') + '">' +
+      '<defs><clipPath id="' + uid + 'c"><path d="' + ARM + '"/></clipPath>' +
+      '<linearGradient id="' + uid + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b57bff"/><stop offset=".25" stop-color="#8b3cf0"/><stop offset=".7" stop-color="#5b1bc2"/><stop offset="1" stop-color="#3b0a86"/></linearGradient>' +
+      '<linearGradient id="' + uid + 'b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a1745" stop-opacity=".95"/><stop offset="1" stop-color="#120a1f" stop-opacity=".95"/></linearGradient>' +
+      '<radialGradient id="' + uid + 'h" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
+      '<filter id="' + uid + 'f" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter></defs>' +
+      '<ellipse cx="118" cy="192" rx="92" ry="7" fill="#8b5cf6" opacity=".35" filter="url(#' + uid + 'f)"/>' +
+      '<path d="' + ARM + '" fill="url(#' + uid + 'b)"/>' +
+      '<g clip-path="url(#' + uid + 'c)"><g class="arm-liq" style="--y:' + y.toFixed(1) + 'px">' +
+      '<path class="arm-wave arm-wave2" d="M-60 0Q-40 -7 -20 0T20 0T60 0T100 0T140 0T180 0T220 0T260 0T300 0V200H-60Z" fill="#c084fc" opacity=".45"/>' +
+      '<path class="arm-wave" d="M-60 2Q-40 -5 -20 2T20 2T60 2T100 2T140 2T180 2T220 2T260 2T300 2V200H-60Z" fill="url(#' + uid + 'g)"/>' +
+      '</g>' + bubbles + '<path d="' + ARM + '" fill="url(#' + uid + 'h)"/></g>' +
+      '<path class="arm-glow" d="' + ARM + '" filter="url(#' + uid + 'f)"/>' +
+      '<path class="arm-edge" d="' + ARM + '"/>' +
+      '<path class="arm-fingers" d="M74 20C72 32 75 44 84 54M95 12C93 24 96 36 103 46M116 9C114 21 117 32 124 41M136 14C136 24 139 32 145 38M64 58C80 62 100 62 116 58"/><path class="arm-shine" d="M40 160C30 142 34 124 44 108M80 22C90 12 104 8 118 8M160 90C180 96 194 110 198 128"/>' +
+      '<g class="arm-scale"><line x1="232" x2="232" y1="' + AY1 + '" y2="' + AY0 + '"/>' + ticks.join('') +
+      '<line class="arm-mark" x1="226" x2="246" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/></g></svg>';
+    const big = has ? '<span class="arm-arrow ' + (up ? 'up' : down ? 'down' : '') + '" aria-hidden="true">' + (up ? '▲' : down ? '▼' : '•') + '</span><b>' + sgn(main) + '</b><small>Volume totale</small>'
+      : '<b class="arm-wait">' + Math.max(0, c.days - (c.since || 0)) + ' giorni</b><small>al primo confronto</small>';
+    const tile = (icon, label, v, n) => '<div class="arm-tile">' + ico(icon, 22) + '<span><small>' + label + '</small><b class="' + (v == null ? 'na' : v > 0 ? 'pos' : v < 0 ? 'neg' : '') + '">' + (v == null ? '—' : sgn(v)) + '</b>' + (n ? '<em>' + n + '</em>' : '') + '</span></div>';
+    return '<section class="arm-card" aria-label="Crescita delle ultime 4 settimane"><div class="arm-stage">' + svg + '<div class="arm-over">' + big + '</div></div>' +
+      '<div class="arm-tiles">' + tile('dumbbell', 'Carico', c.load, c.loadN ? 'media su ' + plural(c.loadN, 'esercizio', 'esercizi') : '') + tile('layers', 'Volume totale', c.vol, has ? nf(c.cur.vol, 0) + ' kg vs ' + nf(c.prev.vol, 0) : '') + '</div>' +
+      '<p class="arm-note">' + (has ? 'Ultime 4 settimane rispetto alle 4 precedenti' : 'Il confronto parte quando hai allenamenti in due periodi di 4 settimane') + '</p></section>';
+  }
+
   /* ---------- panoramica ---------- */
   let showAll = false;
   function progHtml() {
@@ -120,6 +166,7 @@
     const wk = W().weekly(H, now, 10);
     const done = H.reduce((t, s) => t + W().counts(s).done, 0);
     let h = S().bar('Progressi', 'Storico, record e grafici');
+    h += armHero(W().periodCompare(H, now, 28));
     h += tiles([['Allenamenti', nf(H.length, 0)], ['Questa settimana', nf(wk[wk.length - 1].n, 0)], ['Serie fatte', nf(done, 0)]]);
     h += barChart('pcWeek', 'Allenamenti a settimana', wk.map((w, i) => ({
       label: dShort(w.start), v: w.n,

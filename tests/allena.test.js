@@ -249,3 +249,23 @@ test('modificare o eliminare la scheda non cambia lo storico; eliminare una sess
   const h2 = await W.createSessionStore(kv).loadHistory();
   assert.deepEqual(h2.map((x) => x.id), ['a']);
 });
+
+test('confronto ultime 4 settimane: volume totale e carico', () => {
+  const NOW = MON + 20 * DAY;
+  const old = sessAt(NOW - 40 * DAY, [[60, 10], [60, 10]], [10], 'o'); // periodo precedente: 1200 kg
+  const nw = sessAt(NOW - 5 * DAY, [[75, 10], [75, 10]], [12], 'n'); // attuale: 1500 kg
+  const nw2 = sessAt(NOW - 2 * DAY, [[60, 5]], [], 'n2'); // attuale: 300 kg
+  const tooOld = sessAt(NOW - 80 * DAY, [[10, 10]], [], 'x');
+  const c = W.periodCompare([nw2, nw, old, tooOld], NOW, 28);
+  assert.equal(c.cur.n, 2); assert.equal(c.prev.n, 1);
+  assert.equal(c.cur.vol, 1800); assert.equal(c.prev.vol, 1200);
+  assert.equal(c.vol, 50);
+  // panca 60 → 75 kg = +25%; piegamenti 10 → 12 rip = +20% → media 22,5%
+  assert.equal(c.load, 22.5);
+  assert.equal(c.loadN, 2);
+  assert.equal(c.since, 80);
+  // senza periodo precedente niente percentuali
+  const d = W.periodCompare([nw], NOW, 28);
+  assert.equal(d.vol, null); assert.equal(d.load, null); assert.equal(d.since, 5);
+  assert.equal(W.periodCompare([], NOW).since, null);
+});

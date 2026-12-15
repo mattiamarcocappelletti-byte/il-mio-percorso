@@ -176,7 +176,11 @@
     const pct = Math.min(100, (steps / goal) * 100);
     el.innerHTML =
       '<div class="mv-steps"><button class="mv-num" data-ax="steps"><b' + (steps >= goal ? ' class="goal"' : '') + '>' + fmt(steps) + '</b><small>/ ' + fmt(goal) + ' passi</small></button>' +
-      '<div class="mv-quick"><button class="qchip" data-ax="step-add" data-n="1000">+1.000</button><button class="qchip" data-ax="step-add" data-n="5000">+5.000</button></div></div>' +
+      '</div>' +
+      '<div class="mv-quick mv-quick4"><button class="qchip" data-ax="step-add" data-n="-500" aria-label="Togli 500 passi"' + (steps ? '' : ' disabled') + '>−500</button>' +
+      '<button class="qchip" data-ax="step-add" data-n="500">+500</button><button class="qchip" data-ax="step-add" data-n="1000">+1.000</button><button class="qchip" data-ax="step-add" data-n="2000">+2.000</button></div>' +
+      '<div class="mv-exact"><input type="number" inputmode="numeric" min="0" max="200000" step="1" id="stepQuick" placeholder="Numero esatto, es. 7432" aria-label="Passi di oggi, numero esatto" enterkeyhint="done">' +
+      '<button class="btn" type="button" data-ax="step-set">Salva</button></div>' +
       '<div class="mv-bar' + (steps >= goal ? ' done' : '') + '"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
       (steps >= goal ? '<p class="mv-over">🎯 Obiettivo superato' + (steps > goal ? ' di <b>+' + fmt(steps - goal) + '</b> passi' : '') + '</p>' : '') +
       ((day.acts || []).length ? '<ul class="mv-acts">' + day.acts.map((x) => {
@@ -388,6 +392,11 @@
     if (a === 'sug' && !document.querySelector('#actSheet')) { open('sug'); return true; }
     if (a === 'steps') { open('log'); setTimeout(() => { const i = $('#stepIn'); if (i) i.focus(); }, 300); return true; }
     if (a === 'step-add') { const d = A().getDay(A().viewKey()); setSteps((d.steps || 0) + Number(b.dataset.n)); A().refreshToday(); return true; }
+    if (a === 'step-set') {
+      const i = $('#stepQuick'); const v = num(i && i.value);
+      if (!i || i.value === '' || !(v >= 0) || v > 200000) { A().toast('Scrivi i passi, ad esempio 7432', 'var(--danger)'); if (i) i.focus(); return true; }
+      setSteps(v); A().refreshToday(); return true;
+    }
     if (a === 'del') {
       const d = A().getDay(A().viewKey());
       d.acts = (d.acts || []).filter((x) => x.id !== b.dataset.id);
@@ -673,5 +682,11 @@
     else { A().playCheck('forza'); A().toast('💪 ' + n + ' ' + setTxt(set) + ' aggiunto', 'var(--forza)', 2200); }
   }
 
+  // Invio nel campo "numero esatto" dei passi = Salva
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.target || e.target.id !== 'stepQuick') return;
+    e.preventDefault();
+    const b = document.querySelector('[data-ax="step-set"]'); if (b) b.click();
+  });
   window.ACT = { TYPES, ACT_TIPS, renderCard, open, onClick, onInput, onSubmit, burned, stepGoal, estimate };
 })();
