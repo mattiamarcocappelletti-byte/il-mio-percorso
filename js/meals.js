@@ -96,7 +96,7 @@
     [/noci|mandorl|nocciol|arachid|anacard|pistacch|frutta secca|burro d/, '🥜'],
     [/caff|espresso|cappuccin/, '☕'],
     [/birra/, '🍺'], [/vino|spritz|aperitiv|cocktail/, '🍷'],
-    [/proteic|shake|whey|barrett|hipro|bevand|succo|coca|aranciata|tè|the |energy/, '🥤'],
+    [/proteic|shake|whey|barrett|hipro|bevand|succo|coca|cola|pepsi|fanta|sprite|aranciata|tè|the |energy|red ?bull|monster|gatorade|powerade|acqua|bibit|drink/, '🥤'],
     [/olio|burro/, '🫒'],
     [/cereal|muesli|granola|avena|porridge|fiocchi/, '🥣'],
   ];

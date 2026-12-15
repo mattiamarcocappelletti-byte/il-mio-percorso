@@ -64,17 +64,25 @@
       const due = overdueMeals(d).filter((m) => !later.has(d.date + m.id));
       if (due.length) {
         const m = due[0];
-        html = '<div class="dc-ask"><div class="dc-ask-q"><span class="dc-ask-ico">' + esc(m.icon) + '</span><span><strong>Hai fatto ' + esc(m.name.toLowerCase()) + '?</strong><small>Erano le ' + esc(m.time) + (due.length > 1 ? ' · poi c\'è ' + (due.length - 1 === 1 ? 'un altro pasto' : 'altri ' + (due.length - 1) + ' pasti') : '') + '</small></span>' +
+        html = '<div class="dc-ask"><div class="dc-ask-q"><span class="dc-ask-ico"><span>' + esc(m.icon) + '</span></span><span><strong>Hai fatto ' + esc(m.name.toLowerCase()) + '?</strong><small>Erano le ' + esc(m.time) + (due.length > 1 ? ' · poi c\'è ' + (due.length - 1 === 1 ? 'un altro pasto' : 'altri ' + (due.length - 1) + ' pasti') : '') + '</small></span>' +
           '<button class="dc-later" data-dc="later" data-id="' + esc(m.id) + '" aria-label="Dopo">Dopo</button></div>' +
           '<div class="dc-ask-btns">' + mealBtns(m.id) + '</div></div>';
       }
     }
     el.innerHTML = html;
   }
+  // icone disegnate (al posto delle emoji) per tasti più puliti
+  const ICO = {
+    check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    swap: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg>',
+    skip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6-7 6M12 6l7 6-7 6"/></svg>',
+    no: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+  };
+  const btn = (cls, attrs, ico, label) => '<button class="dc-b ' + cls + '" ' + attrs + '>' + (ico ? '<i class="dc-i">' + ICO[ico] + '</i>' : '') + '<span>' + label + '</span></button>';
   function mealBtns(id) {
-    return '<button class="dc-b ok" data-dc="meal" data-st="done" data-id="' + esc(id) + '">✓ Fatto</button>' +
-      '<button class="dc-b" data-dc="other" data-id="' + esc(id) + '">🔄 Altro</button>' +
-      '<button class="dc-b" data-dc="meal" data-st="skip" data-id="' + esc(id) + '">⏭️ Saltato</button>';
+    return btn('ok', 'data-dc="meal" data-st="done" data-id="' + esc(id) + '"', 'check', 'Fatto') +
+      btn('alt', 'data-dc="other" data-id="' + esc(id) + '"', 'swap', 'Altro') +
+      btn('skip', 'data-dc="meal" data-st="skip" data-id="' + esc(id) + '"', 'skip', 'Saltato');
   }
 
   /* ---------------- Foglio "Chiudi la giornata" ---------------- */
@@ -95,16 +103,16 @@
     const sec = (t, body) => '<div class="dc-sec"><h4>' + t + '</h4>' + body + '</div>';
     let html = head('🌙 Chiudi la giornata', p.count ? 'Sistema quello che manca: ci vogliono pochi secondi.' : 'Tutto a posto: puoi chiudere.');
     if (p.meals.length) html += sec('🍽️ Pasti', p.meals.map((m) => '<div class="dc-row"><span>' + esc(m.icon + ' ' + m.name) + ' <small>' + esc(m.time) + '</small></span><div class="dc-row-btns">' + mealBtns(m.id) + '</div></div>').join(''));
-    if (p.rules.length) html += sec('📏 Regole', p.rules.map((r) => '<div class="dc-row"><span>' + r.name + '</span><div class="dc-row-btns"><button class="dc-b ok" data-dc="rule" data-id="' + r.id + '" data-v="1">✓ Rispettata</button><button class="dc-b" data-dc="rule" data-id="' + r.id + '" data-v="0">✗ No</button></div></div>').join(''));
+    if (p.rules.length) html += sec('📏 Regole', p.rules.map((r) => '<div class="dc-row"><span>' + r.name + '</span><div class="dc-row-btns">' + btn('ok', 'data-dc="rule" data-id="' + r.id + '" data-v="1"', 'check', 'Rispettata') + btn('skip', 'data-dc="rule" data-id="' + r.id + '" data-v="0"', 'no', 'No') + '</div></div>').join(''));
     if (p.water) {
       const s = p.water;
       html += sec('💧 Acqua', '<div class="dc-row"><span>' + s.water + ' di ' + s.waterGoal + ' bicchieri</span><div class="dc-row-btns">' +
-        (s.waterGoal - s.water > 1 ? '<button class="dc-b" data-dc="water" data-n="' + (s.water + 1) + '">+1</button>' : '') +
-        '<button class="dc-b ok" data-dc="water" data-n="' + s.waterGoal + '">✓ Tutti</button><button class="dc-b" data-dc="water" data-n="-1">Va bene così</button></div></div>');
+        (s.waterGoal - s.water > 1 ? btn('alt', 'data-dc="water" data-n="' + (s.water + 1) + '"', '', '+1') : '') +
+        btn('ok', 'data-dc="water" data-n="' + s.waterGoal + '"', 'check', 'Tutti') + btn('skip', 'data-dc="water" data-n="-1"', '', 'Va bene così') + '</div></div>');
     }
     if (p.workout) {
       const s = p.workout;
-      html += sec('💪 Allenamento', '<div class="dc-row"><span>' + s.exDone + ' di ' + s.exTotal + ' esercizi spuntati</span><div class="dc-row-btns"><button class="dc-b ok" data-dc="workout" data-v="1">✓ Fatto tutto</button><button class="dc-b" data-dc="workout" data-v="0">Non oggi</button></div></div>' +
+      html += sec('💪 Allenamento', '<div class="dc-row"><span>' + s.exDone + ' di ' + s.exTotal + ' esercizi spuntati</span><div class="dc-row-btns">' + btn('ok', 'data-dc="workout" data-v="1"', 'check', 'Fatto tutto') + btn('skip', 'data-dc="workout" data-v="0"', 'skip', 'Non oggi') + '</div></div>' +
         '<p class="hint small">Hai fatto altro? Registralo da Movimento → "Ho fatto altro": vale come allenamento.</p>');
     }
     html += sec('👣 Passi', '<form class="scan-manual" id="dcSteps"><input type="number" inputmode="numeric" min="0" step="1" id="dcStepIn" value="' + esc(draftSteps != null && draftSteps !== '' ? draftSteps : d.steps || '') + '" placeholder="Totale dall\'app Salute" aria-label="Passi"><button class="btn" type="submit">Salva</button></form>');

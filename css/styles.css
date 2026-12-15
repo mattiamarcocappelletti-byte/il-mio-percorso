@@ -1074,3 +1074,30 @@ body.kb-open .sheet-panel { max-height: calc(var(--vvh, 100dvh) - 10px); padding
 .one-demo .demo-btn { position: static; }
 #absBox.flash { animation: absFlash 1.4s ease; border-radius: 22px; }
 @keyframes absFlash { 0%, 60% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--abs) 55%, transparent); } 100% { box-shadow: none; } }
+
+/* v2.10.1 — tasti premium nelle schede "Hai fatto…?" e "Chiudi la giornata" */
+.dc-ask { position: relative; overflow: hidden; padding: 16px; border: 1px solid color-mix(in srgb, var(--diet) 22%, transparent);
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--diet) 12%, var(--bg)) 0%, var(--bg) 55%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 10px 30px -12px rgba(60, 30, 110, .25); }
+.dc-ask-ico { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 16px; font-size: 1.55rem;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--diet) 22%, var(--bg)), color-mix(in srgb, var(--diet) 8%, var(--bg)));
+  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--diet) 55%, transparent); }
+.dc-ask-q strong { font-size: 1.05rem; letter-spacing: -.01em; }
+.dc-later { border: 1px solid color-mix(in srgb, var(--muted) 25%, transparent); border-radius: 999px; padding: 6px 12px; background: var(--bg); font-size: .8rem; }
+.dc-ask-btns { gap: 8px; margin-top: 14px; }
+.dc-b { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px; padding: 10px 14px; border-radius: 15px;
+  border: 1px solid color-mix(in srgb, var(--muted) 18%, transparent); background: var(--bg); color: var(--text);
+  font-weight: 700; font-size: .92rem; letter-spacing: -.01em;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 3px 10px -4px rgba(40, 20, 80, .22);
+  transition: transform .12s ease, box-shadow .12s ease, filter .12s ease; -webkit-tap-highlight-color: transparent; }
+.dc-b:active { transform: scale(.96); box-shadow: 0 1px 4px -2px rgba(40, 20, 80, .3); }
+.dc-i { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 50%; }
+.dc-i svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.dc-b.ok { color: #fff; border-color: transparent; background: linear-gradient(160deg, #ffad5c 0%, var(--diet) 55%, #e9692a 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .35) inset, 0 8px 18px -6px color-mix(in srgb, var(--diet) 75%, transparent); text-shadow: 0 1px 1px rgba(120, 50, 0, .25); }
+.dc-b.ok .dc-i { background: rgba(255, 255, 255, .25); }
+.dc-b.alt .dc-i { background: color-mix(in srgb, var(--forza) 15%, transparent); color: var(--forza); }
+.dc-b.skip .dc-i { background: color-mix(in srgb, var(--muted) 15%, transparent); color: var(--muted); }
+.dc-row .dc-b { background: var(--bg); }
+.dc-row .dc-b.ok { background: linear-gradient(160deg, #ffad5c 0%, var(--diet) 55%, #e9692a 100%); }
+@media (prefers-color-scheme: dark) { .dc-b, .dc-ask { box-shadow: 0 4px 14px -6px rgba(0, 0, 0, .6); } }
