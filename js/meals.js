@@ -409,7 +409,8 @@
         (f.est ? '<p class="note-est">✨ Stima con valori medi di "' + esc(f.estName || f.name) + '". Per il conto esatto <button class="linkbtn" data-meals="to-label">copia l\'etichetta</button>.</p>' : '') +
         (!chk.ok ? '<p class="note-warn">⚠️ ' + esc(chk.why) + ' <button class="linkbtn" data-meals="to-label">Correggi</button></p>' : '') +
         '<div class="qty"><label><span>Quantità (' + umOf(f) + ')</span><input type="number" id="qtyG" inputmode="decimal" min="1" value="' + g0 + '"></label><div class="qty-res" id="qtyRes"></div></div>' +
-        (f.unit ? '<div class="quick">' + [0.5, 1, 2, 3].map((n) => '<button type="button" class="qchip" data-meals="qty-unit" data-g="' + Math.round(f.unit[0] * n) + '">' + (n === 0.5 ? '½' : n) + ' ' + esc(n > 1 ? f.unit[2] : f.unit[1]) + '</button>').join('') + '</div>' : '') +
+        (f.unit ? '<div class="quick quick-units">' + [0.5, 1, 2, 3, 4, 5, 6].map((n) => '<button type="button" class="qchip" data-meals="qty-unit" data-g="' + Math.round(f.unit[0] * n) + '">' + (n === 0.5 ? '½' : n) + ' ' + esc(n > 1 ? f.unit[2] : f.unit[1]) + '</button>').join('') +
+          '<select class="qchip qmore" id="qtyMore" aria-label="Di più"><option value="">Di più ▾</option>' + [7, 8, 9, 10].map((n) => '<option value="' + Math.round(f.unit[0] * n) + '">' + n + ' ' + esc(f.unit[2]) + '</option>').join('') + '</select></div>' : '') +
         destPicker() +
         '<button class="btn btn-accent btn-block" data-meals="add-confirm">' + (cur.editId ? '✓ Salva modifica' : '➕ Aggiungi a oggi') + '</button>' +
         (f.src === 'off' ? '<p class="hint small">Dati: <a href="https://world.openfoodfacts.org/product/' + esc(f.barcode) + '" target="_blank" rel="noopener">Open Food Facts</a> (licenza ODbL). Se l\'etichetta dice altro, vale l\'etichetta.</p>' : '');
@@ -498,6 +499,10 @@
     const f = cur.sel, g = num($('#qtyG').value);
     const t = F.totals([{ food: f, g }]);
     $('#qtyRes').innerHTML = '<b>' + fmt(t.kcal) + ' kcal</b><small>P ' + fmt(t.p) + ' · C ' + fmt(t.c) + ' · G ' + fmt(t.f) + (t.fib >= 0.5 ? ' · Fibre ' + fmt(t.fib, t.fib < 10 ? 1 : 0) : '') + '</small>';
+    // evidenzia il numero di pezzi scelto
+    document.querySelectorAll('.quick-units .qchip[data-g]').forEach((c) => c.classList.toggle('on', num(c.dataset.g) === g));
+    const mo = $('#qtyMore');
+    if (mo) { const o = [...mo.options].find((x) => x.value && num(x.value) === g); mo.value = o ? o.value : ''; mo.classList.toggle('on', !!o); }
   }
 
   function pickedDest() { const r = document.querySelector('input[name="dest"]:checked'); return r ? r.value : (cur.dest || ''); }
@@ -775,7 +780,7 @@
       cur.sel = id.startsWith('bc:') ? myProductList().find((p) => p.id === id) : F.FOOD[id];
       cur.view = 'qty'; renderAdd(); return true;
     }
-    if (a === 'qty-unit') { $('#qtyG').value = b.dataset.g; updateQty(); return true; }
+    if (a === 'qty-unit') { $('#qtyG').value = b.dataset.g; const mo = $('#qtyMore'); if (mo) mo.value = ''; updateQty(); return true; }
     if (a === 'add-confirm') { const g = num($('#qtyG').value); if (g > 0) addExtra(cur.sel, g); return true; }
     if (a === 'prefs') { openPrefs(); return true; }
     if (a === 'products') { openProducts(); return true; }
@@ -800,6 +805,7 @@
     if (t.dataset && t.dataset.real !== undefined && cur && cur.kind === 'meal') { onRealInput(t); return true; }
     if (t.id === 'foodQ') { cur.q = t.value; renderResults(); return true; }
     if (t.id === 'qtyG') { updateQty(); return true; }
+    if (t.id === 'qtyMore') { if (t.value) { $('#qtyG').value = t.value; updateQty(); } return true; }
     if (t.id === 'mName') { if (!cur.umSet) syncUm(); return true; }
     if (t.dataset && t.dataset.excl) { if (e.type === 'change') onExclChange(t); return true; }
     return false;

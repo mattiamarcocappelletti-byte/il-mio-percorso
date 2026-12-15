@@ -1679,3 +1679,8 @@ body.fab-on .run-pill { bottom: calc(var(--nav-h) + var(--safe-b) + 84px); }
 :root[data-theme='dark'] .fthumb.has-pic { background: radial-gradient(circle at 50% 38%, #4a3570 0%, #2c1f45 60%, #221836 100%); box-shadow: inset 0 0 0 1px rgba(200, 245, 60, .10), 0 2px 8px -2px rgba(0, 0, 0, .5); }
 :root[data-theme='dark'] .fthumb.has-pic .pic { filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .55)); }
 .fthumb-sm { width: 44px; height: 44px; border-radius: 12px; }
+/* v2.23.5 · pezzi: ½…6 in griglia + "Di più" fino a 10 */
+.quick.quick-units { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; overflow: visible; }
+.quick-units .qchip { min-height: 48px; padding: 0 6px; font-size: .86rem; font-weight: 600; color: var(--text); }
+.quick-units .qchip.on { border-style: solid; border-color: var(--forza); background: rgba(139, 92, 246, .12); color: var(--forza); font-weight: 800; }
+.quick-units .qmore { appearance: none; -webkit-appearance: none; text-align: center; text-align-last: center; font: inherit; font-size: .86rem; font-weight: 600; color: var(--text); background: var(--surface-2); border-style: solid; }
