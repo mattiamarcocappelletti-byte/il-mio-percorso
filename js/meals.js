@@ -360,6 +360,7 @@
     if (cur.view === 'scan') startScan();
   }
 
+  const isCode = (c) => /^\d{6,}$/.test(String(c || ''));
   function myProductList() {
     return Object.keys(products).map((code) => Object.assign({ id: 'bc:' + code, barcode: code, tag: 'mio' }, products[code]));
   }
@@ -431,8 +432,8 @@
         mf('mF', 'Grassi', 'g', m.f) + mf('mFib', 'Fibre', 'g', m.fib) + mf('mG', 'Quantità', '<span class="u-l">' + u + '</span> ' + (u === 'ml' ? 'bevuti' : 'mangiati'), m.grams || 100, true) + '</div>' +
         '<p class="hint small">Di solito l\'etichetta indica "per 100 g" o, per le bevande, "per 100 ml": se usi i valori "per porzione" o "per confezione", scrivi sopra quanto è.</p>' +
         destPicker() +
-        (m.barcode ? '<p class="hint small">Codice: ' + esc(m.barcode) + '</p>' : '') +
-        '<label class="r-repeat"><input type="checkbox" id="mSave"' + (m.barcode ? ' checked' : '') + '> Salva in "I miei prodotti"' + (m.barcode ? ' (la prossima scansione lo trova subito, anche offline)' : '') + '</label>' +
+        (isCode(m.barcode) ? '<p class="hint small">Codice: ' + esc(m.barcode) + '</p>' : '') +
+        '<label class="r-repeat"><input type="checkbox" id="mSave"' + (isCode(m.barcode) || m.savedKey ? ' checked' : '') + '> ' + (m.savedKey ? 'Salvato in "I miei prodotti" (aggiorno anche lì)' : 'Salva in "I miei prodotti"' + (isCode(m.barcode) ? ' (la prossima scansione lo trova subito, anche offline)' : '')) + '</label>' +
         '<button class="btn btn-accent btn-block" type="submit">' + (cur.editId ? '✓ Salva modifica' : '➕ Aggiungi a oggi') + '</button></form>';
       return;
     }
@@ -560,7 +561,10 @@
     const r = (v) => Math.round(v * 10) / 10;
     openAdd('manual', x.meal || '');
     cur.editId = id;
-    cur.manual = { name: prettyName(x.name), barcode: x.barcode, grams: x.grams, kcal: r(per.kcal), p: r(per.p), c: r(per.c), f: r(per.f), fib: r(per.fib || 0) };
+    // già tra "I miei prodotti"? (dal codice o, per quelli vecchi, dal nome)
+    const nm = prettyName(x.name).toLowerCase();
+    const savedKey = x.barcode && products[x.barcode] ? x.barcode : Object.keys(products).find((k) => prettyName(products[k].name).toLowerCase() === nm) || '';
+    cur.manual = { savedKey, name: prettyName(x.name), barcode: x.barcode, grams: x.grams, kcal: r(per.kcal), p: r(per.p), c: r(per.c), f: r(per.f), fib: r(per.fib || 0) };
     if (x.um) cur.umSet = x.um;
     cur.msg = 'Valori per 100 ' + umOf(x) + ' · cambia quello che non torna';
     renderAdd();
@@ -828,11 +832,16 @@
         cur.dest = pickedDest();
         renderAdd(); return true;
       }
+      const savedKey = cur.manual && cur.manual.savedKey;
       if ($('#mSave') && $('#mSave').checked) {
-        const key = code || 'm' + Date.now().toString(36);
-        products[key] = Object.assign({}, f); saveProducts();
-        f.barcode = code;
-      }
+        const key = savedKey || code || 'm' + Date.now().toString(36);
+        products[key] = Object.assign({}, products[key] || {}, f); saveProducts();
+        f.barcode = key; // l'alimento resta collegato al prodotto: la spunta resta su quando lo riapri
+        if (products[key].img) f.img = products[key].img;
+      } else if (savedKey && products[savedKey]) {
+        delete products[savedKey]; saveProducts();
+        f.barcode = isCode(code) ? code : undefined;
+      } else f.barcode = code;
       addExtra(f, g);
       return true;
     }
