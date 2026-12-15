@@ -1122,3 +1122,23 @@ body.kb-open .sheet-panel { max-height: calc(var(--vvh, 100dvh) - 10px); padding
 
 /* v2.11.1 — senza esempio resta solo "cambia" a tutta altezza */
 .abs-side { grid-template-rows: none; grid-auto-rows: 1fr; }
+
+/* v2.12 — interruttore Alimentazione | Attività */
+.pane-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; margin: 6px 0 4px; border-radius: 20px;
+  background: var(--surface-2); box-shadow: inset 0 1px 3px rgba(40, 20, 80, .08); }
+.ps-btn { display: flex; align-items: center; gap: 8px; min-height: 58px; padding: 8px 10px; border: 0; border-radius: 16px; background: transparent;
+  color: var(--muted); font: inherit; text-align: left; transition: background .18s, color .18s, box-shadow .18s; -webkit-tap-highlight-color: transparent; }
+.ps-ico { font-size: 1.35rem; flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--muted) 10%, transparent); }
+.ps-txt { display: grid; min-width: 0; }
+.ps-txt b { font-size: .98rem; letter-spacing: -.01em; }
+.ps-txt small { font-size: .72rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps-btn[aria-selected="true"] { background: var(--bg); color: var(--text); box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 6px 16px -8px rgba(40, 20, 80, .35); }
+.ps-btn[data-pane="cibo"][aria-selected="true"] .ps-ico { background: color-mix(in srgb, var(--diet) 18%, transparent); }
+.ps-btn[data-pane="move"][aria-selected="true"] .ps-ico { background: color-mix(in srgb, var(--corsa) 18%, transparent); }
+.ps-btn[data-pane="cibo"][aria-selected="true"] small { color: var(--diet); }
+.ps-btn[data-pane="move"][aria-selected="true"] small { color: var(--corsa); }
+.ps-btn.ps-done .ps-ico { box-shadow: 0 0 0 2px #6cc420; }
+.ps-btn:active { transform: scale(.98); }
+.pane-hint { margin: 2px 4px 0; }
+.pane { animation: fadeIn .22s ease; }
+.pane[hidden] { display: none; }

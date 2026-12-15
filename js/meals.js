@@ -635,6 +635,7 @@
       A().closeSheet();
       setTimeout(() => {
         if (A().showTab) A().showTab('oggi');
+        if (A().showPane) A().showPane('move');
         const box = document.getElementById('absBox'); if (!box) return;
         const t = box.previousElementSibling || box;
         t.scrollIntoView({ block: 'start', behavior: 'smooth' });

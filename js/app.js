@@ -350,8 +350,38 @@
   }
 
   let lastPct = null;
+  /* ---------------- Interruttore Alimentazione | Attività ---------------- */
+  let pane = 'cibo';
+  function setPane(p, scroll) {
+    pane = p === 'move' ? 'move' : 'cibo';
+    document.querySelectorAll('.ps-btn').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.pane === pane)));
+    document.querySelectorAll('[data-pane-box]').forEach((x) => { x.hidden = x.dataset.paneBox !== pane; });
+    if (scroll) {
+      const sw = $('.pane-switch'); if (!sw) return;
+      const head = $('.app-header') || $('header');
+      const off = (head ? head.getBoundingClientRect().height : 0) + 8;
+      if (sw.getBoundingClientRect().top < off) window.scrollTo({ top: window.scrollY + sw.getBoundingClientRect().top - off, behavior: 'smooth' });
+    }
+  }
+  const fmtInt = (n) => Math.round(n).toLocaleString('it-IT').replace(/^(\d)(\d{3})$/, '$1.$2');
+  function renderSwitch(s) {
+    const a = $('#psCibo'), b = $('#psMove'); if (!a || !b) return;
+    const day = getDay(D.dateKey(state.viewDate));
+    const T = window.BODY && window.BODY.targets();
+    const e = window.MEALS ? window.MEALS.eatenTotals(day) : null;
+    const nm = state.settings.meals.length;
+    a.textContent = (T && e ? fmtInt(e.kcal) + ' kcal · ' : '') + s.mealsDone + '/' + nm + ' pasti';
+    const parts = [s.type === 'riposo' ? 'Riposo' : s.workoutDone ? 'Allenamento fatto' : s.exDone + '/' + s.exTotal + ' esercizi'];
+    if (day.steps) parts.push(fmtInt(day.steps) + ' passi');
+    else if (s.acts) parts.push(s.acts + ' attività');
+    b.textContent = parts.join(' · ');
+    document.querySelectorAll('.ps-btn').forEach((x) => x.classList.toggle('ps-done', x.dataset.pane === 'cibo' ? s.mealsDone === nm : s.workoutDone));
+  }
+
   function updateProgress(celebrate) {
     const s = statsFor(state.viewDate);
+    renderSwitch(s);
+    if (window.DAYC) window.DAYC.render();
     const C = 326.73;
     $('#ringFg').style.strokeDashoffset = String(C - (C * s.pct) / 100);
     $('#ringPct').textContent = s.pct;
@@ -1389,6 +1419,7 @@
     }));
     $('#backToday').addEventListener('click', () => goToDate(today()));
     $('#view-oggi').addEventListener('click', (e) => {
+      const ps = e.target.closest('[data-pane]'); if (ps) { setPane(ps.dataset.pane, true); return; }
       const pb = e.target.closest('[data-portions]'); if (pb) return window.MEALS.openMeal(pb.dataset.portions);
       if (e.target.closest('[data-meals]') && window.MEALS) return window.MEALS.onClick(e);
       if (window.DAYC && window.DAYC.onClick(e)) return;
@@ -1559,7 +1590,7 @@
       saveSettings,
       latestWeight: () => (state.weights.length ? state.weights[state.weights.length - 1].kg : null),
       weights: () => state.weights,
-      getDay, saveDay, mealState,
+      getDay, saveDay, mealState, showPane: (p) => setPane(p, false),
       setWater: (day, n) => { const gl = glassesOf(day).map((_, i) => i < n); day.glasses = gl; day.waterGoal = gl.length; day.water = gl.filter(Boolean).length; saveDay(day); },
       waterGoalFor: (day) => waterGoalFor(day),
       sound: (k, a) => { try { Sound[k](a); } catch (_) {} },
