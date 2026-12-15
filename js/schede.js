@@ -108,6 +108,35 @@
     return h + '</ul>';
   }
 
+  /* ---------- esercizi base per i 5 gruppi principali ---------- */
+  const BASE = [
+    { k: 'petto', n: 'Petto', g: ['petto'], ex: ['panca-piana', 'panca-inclinata-manubri', 'croci-cavi'] },
+    { k: 'schiena', n: 'Schiena', g: ['schiena'], ex: ['lat-machine', 'rematore-bilanciere', 'pulley-basso'] },
+    { k: 'spalle', n: 'Spalle', g: ['spalle'], ex: ['shoulder-press-manubri', 'alzate-laterali', 'alzate-posteriori'] },
+    { k: 'braccia', n: 'Braccia', g: ['bicipiti', 'tricipiti'], ex: ['curl-bilanciere', 'curl-martello', 'pushdown-corda'] },
+    { k: 'gambe', n: 'Gambe', g: ['gambe'], ex: ['squat', 'leg-press', 'stacco-rumeno'] },
+  ];
+  function baseHtml() {
+    const lib = L();
+    return '<h3 class="section-title">Esercizi base per gruppo</h3><div class="sch-base">' + BASE.map((b) => {
+      const exs = b.ex.map((id) => lib.byId(id)).filter(Boolean);
+      const col = lib.GROUPS[b.g[0]].color;
+      const mus = [].concat(...b.g.map((g) => lib.GROUPS[g].muscles));
+      return '<section class="card sch-bcard" style="--gc:' + col + '"><header><span class="sch-bmap">' + window.MUSCLEMAP.svg({ pri: mus, sec: [], color: col, cls: 'mm-row' }) + '</span>' +
+        '<span class="sch-bh"><b>' + b.n + '</b><small>' + exs.length + ' esercizi base</small></span></header><ol>' +
+        exs.map((ex) => '<li><button type="button" data-sch="ex" data-id="' + ex.id + '"><span><b>' + esc(ex.n) + '</b><small>' + reps(ex) + ' · recupero ' + C().fmtRest(ex.rec) + '</small></span>' + svgArrow('M9 5l7 7-7 7') + '</button></li>').join('') +
+        '</ol><button type="button" class="btn sch-bmake" data-sch="base-plan" data-k="' + b.k + '">' + ico('newplan', 18) + 'Crea scheda «' + b.n + ' base»</button></section>';
+    }).join('') + '</div>';
+  }
+  async function makeBasePlan(k) {
+    const b = BASE.find((x) => x.k === k); if (!b) return;
+    const name = b.n + ' base';
+    const ex = store.all().find((p) => p.name === name);
+    if (ex) { go({ v: 'plan', id: ex.id }); toast('Hai già «' + name + '»: eccola'); return; }
+    const p = C().addItems(C().makePlan(name), b.ex.map((id) => L().byId(id)).filter(Boolean));
+    if (await save(p)) { go({ v: 'plan', id: p.id }); toast('Scheda «' + name + '» creata: puoi cambiarla come vuoi'); }
+  }
+
   function homeHtml() {
     const lib = L();
     let h = bar(nav.from === 'tab' ? 'Allenamento' : 'Schede di allenamento', 'Le tue schede e ' + lib.EXERCISES.length + ' esercizi in 8 gruppi muscolari');
@@ -116,6 +145,7 @@
     if (nav.q) return h + '<div id="schList">' + list(C().filterExercises(lib, { q: nav.q }), true) + '</div>';
     h += plansHtml();
     if (window.ALLENA_PROG && runReady) h += window.ALLENA_PROG.homeCard();
+    h += baseHtml();
     h += '<h3 class="section-title">Libreria esercizi</h3><div class="sch-groups">';
     Object.keys(lib.GROUPS).forEach((k) => {
       const g = lib.GROUPS[k];
@@ -432,6 +462,7 @@
     else if (a === 'reset') { nav.q = ''; nav.eq = ''; nav.pg = ''; render(); }
     else if (a === 'new') { pendingEx = null; nameSheet('new'); }
     else if (a === 'plan') go({ v: 'plan', id: b.dataset.id });
+    else if (a === 'base-plan') makeBasePlan(b.dataset.k);
     else if (a === 'add-to') addToSheet(b.dataset.id);
     else if (!pid) return;
     else if (a === 'rename') nameSheet('rename', store.get(pid));

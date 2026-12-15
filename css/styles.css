@@ -1644,3 +1644,25 @@ body.fab-on .run-pill { bottom: calc(var(--nav-h) + var(--safe-b) + 84px); }
 .arm-fingers { fill: none; stroke: #c4b5fd; stroke-width: 1.6; stroke-linecap: round; opacity: .55; }
 .mv-exact input::-webkit-outer-spin-button, .mv-exact input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .mv-exact input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+
+/* ---------- v2.21 pulsante bilanciere premium + esercizi base ---------- */
+.sch-fab { width: 66px; height: 66px; border-radius: 50%; border: 0;
+  background: radial-gradient(circle at 50% 35%, #4c1d95 0%, #2e1065 55%, #1a0838 100%);
+  box-shadow: 0 0 0 2.5px #a855f7, 0 0 18px 2px rgba(168, 85, 247, .75), 0 12px 26px -8px rgba(46, 16, 101, .9), inset 0 2px 6px rgba(255, 255, 255, .18), inset 0 -6px 12px rgba(0, 0, 0, .35); }
+.sch-fab-pic { width: 56px; height: 56px; object-fit: contain; filter: grayscale(1) brightness(1.75) contrast(1.2) drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); transform: rotate(-22deg); }
+.sch-base { display: grid; gap: 10px; margin-bottom: 4px; }
+.sch-bcard { padding: 12px 12px 10px; border-left: 4px solid var(--gc); }
+.sch-bcard header { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.sch-bmap { width: 64px; flex: none; border-radius: 12px; background: var(--surface-2); padding: 3px; }
+.sch-bmap svg { width: 100%; height: auto; display: block; }
+.sch-bh { display: grid; }
+.sch-bh b { font-family: 'Archivo', sans-serif; font-size: 1.15rem; }
+.sch-bh small { color: var(--muted); font-size: .8rem; }
+.sch-bcard ol { list-style: none; margin: 0; padding: 0; counter-reset: bx; }
+.sch-bcard li + li { border-top: 1px solid var(--border); }
+.sch-bcard li button { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 6px 2px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.sch-bcard li button::before { counter-increment: bx; content: counter(bx); width: 24px; height: 24px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: .75rem; font-weight: 800; color: var(--gc); background: color-mix(in srgb, var(--gc) 15%, transparent); }
+.sch-bcard li span { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.sch-bcard li small { color: var(--muted); font-size: .78rem; }
+.sch-bcard li svg { color: var(--muted); flex: none; }
+.sch-bmake { width: 100%; min-height: 48px; margin-top: 6px; gap: 6px; font-weight: 700; }
