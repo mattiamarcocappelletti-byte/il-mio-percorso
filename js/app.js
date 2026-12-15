@@ -1164,6 +1164,9 @@
       rewardState: state.rstate,
       profile: (window.BODY && window.BODY.getProfile()) || null,
       products: await DB.getKV('products', {}),
+      schede: await DB.getKV('schede', []),
+      sessioni: await DB.getKV('sessioni', []),
+      sessione: await DB.getKV('sessione', null),
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -1188,6 +1191,10 @@
       if (data.rewardState) await DB.setKV('rstate', data.rewardState);
       if (data.profile) await DB.setKV('profile', data.profile);
       if (data.products) await DB.setKV('products', data.products);
+      // schede e allenamenti (backup dalla v2.17); i backup più vecchi non li toccano
+      if (Array.isArray(data.schede)) await DB.setKV('schede', data.schede);
+      if (Array.isArray(data.sessioni)) await DB.setKV('sessioni', data.sessioni);
+      if ('sessione' in data) await DB.setKV('sessione', data.sessione || null);
       await load();
       applyTheme();
       renderAll();

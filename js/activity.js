@@ -673,5 +673,5 @@
     else { A().playCheck('forza'); A().toast('💪 ' + n + ' ' + setTxt(set) + ' aggiunto', 'var(--forza)', 2200); }
   }
 
-  window.ACT = { TYPES, ACT_TIPS, renderCard, open, onClick, onInput, onSubmit, burned, stepGoal };
+  window.ACT = { TYPES, ACT_TIPS, renderCard, open, onClick, onInput, onSubmit, burned, stepGoal, estimate };
 })();

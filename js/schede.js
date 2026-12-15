@@ -111,6 +111,7 @@
   function homeHtml() {
     const lib = L();
     let h = bar(nav.from === 'tab' ? 'Allenamento' : 'Schede di allenamento', 'Le tue schede e ' + lib.EXERCISES.length + ' esercizi in 8 gruppi muscolari');
+    if (!nav.q) h += runBanner();
     h += searchBox('Cerca un esercizio o un muscolo');
     if (nav.q) return h + '<div id="schList">' + list(C().filterExercises(lib, { q: nav.q }), true) + '</div>';
     h += plansHtml();
@@ -194,6 +195,8 @@
     if (!p) return bar('Scheda') + '<p class="hint">Questa scheda non esiste più.</p>';
     const n = p.items.length;
     let h = bar(p.name, n + (n === 1 ? ' esercizio' : ' esercizi'));
+    const act0 = window.ALLENA && window.ALLENA.active();
+    if (act0 && act0.planId !== p.id) h += runBanner();
     h += '<div class="sch-acts">' +
       '<button class="btn" type="button" data-sch="rename">' + ico('pen', 18) + 'Rinomina</button>' +
       '<button class="btn" type="button" data-sch="dup">' + ico('copy', 18) + 'Duplica</button>' +
@@ -204,7 +207,9 @@
     } else {
       h += '<ol class="sch-items">' + p.items.map((it, i) => itemHtml(it, i, n)).join('') + '</ol>';
     }
-    h += '<button class="btn btn-accent btn-block sch-cta" type="button" data-sch="pick">' + ico('plus', 18) + 'Aggiungi esercizi</button>';
+    const act = window.ALLENA && window.ALLENA.active();
+    if (n) h += '<button class="btn btn-accent btn-block sch-cta sch-start" type="button" data-run="start" data-id="' + esc(p.id) + '">' + ico('barbell', 20) + (act && act.planId === p.id ? 'Riprendi allenamento' : 'Inizia allenamento') + '</button>';
+    h += '<button class="btn ' + (n ? '' : 'btn-accent ') + 'btn-block sch-cta" type="button" data-sch="pick">' + ico('plus', 18) + 'Aggiungi esercizi</button>';
     return h;
   }
 
@@ -238,12 +243,17 @@
   /* ---------- render ---------- */
   function render() {
     const root = $('#schedeRoot'); if (!root || !L()) return;
+    const R = window.ALLENA;
     if (!store) { loadStore().then(render); root.innerHTML = '<p class="hint">Caricamento…</p>'; return; }
+    if (R && !runReady) { R.load().then(() => { runReady = true; render(); }); if (!root.innerHTML) root.innerHTML = '<p class="hint">Caricamento…</p>'; return; }
     const t = top();
-    root.innerHTML = t.v === 'ex' ? exHtml(t.id) : t.v === 'group' ? groupHtml(t.g) : t.v === 'plan' ? planHtml(t.id) : t.v === 'pick' ? pickHtml(t.id) : homeHtml();
+    root.innerHTML = t.v === 'run' ? R.runHtml() : t.v === 'fine' ? R.doneHtml(t.id) : t.v === 'ex' ? exHtml(t.id) : t.v === 'group' ? groupHtml(t.g) : t.v === 'plan' ? planHtml(t.id) : t.v === 'pick' ? pickHtml(t.id) : homeHtml();
     root.classList.toggle('sch-picking', t.v === 'pick');
-    const view = $('#view-schede'); if (view) view.classList.toggle('sch-no-fab', t.v === 'pick');
+    root.classList.toggle('sch-running', t.v === 'run');
+    const view = $('#view-schede'); if (view) view.classList.toggle('sch-no-fab', t.v === 'pick' || t.v === 'run' || t.v === 'fine');
   }
+  let runReady = false;
+  const runBanner = () => (window.ALLENA && runReady ? window.ALLENA.banner() : '');
 
   // aggiorna solo la lista (per non perdere il focus della tastiera mentre si scrive)
   function renderList() {
@@ -323,6 +333,7 @@
     const D = window.APP_DATA; let plan = null;
     try { plan = D && D.planFor ? D.planFor(new Date()) : null; } catch (_) { plan = null; }
     const T = [
+      ...(store && store.all().some((p) => p.items.length) ? [['start', 'barbell', window.ALLENA && window.ALLENA.active() ? 'Riprendi o inizia' : 'Inizia una scheda', window.ALLENA && window.ALLENA.active() ? 'Hai un allenamento in corso' : 'Allenati serie per serie', 'c-gym ahub-wide']] : []),
       ['today', 'today', 'Allenamento di oggi', plan && plan.title ? plan.title : 'Spunta gli esercizi del giorno', 'c-today'],
       ['one', 'dumbbell', 'Esercizio singolo', 'Registra solo quello che hai fatto', 'c-str'],
       ['gym', 'barbell', 'Palestra / pesi', 'Più esercizi con serie e kg', 'c-gym'],
@@ -357,6 +368,7 @@
     if (a === 'hub-act') return later(() => ACT && ACT.open('log'));
     if (a === 'hub-sug') return later(() => ACT && ACT.open('sug'));
     if (a === 'hub-steps') return later(() => { if (!ACT) return; ACT.open('log'); setTimeout(() => { const i = $('#stepIn'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 250); });
+    if (a === 'hub-start') return window.ALLENA && window.ALLENA.pickSheet();
     if (a === 'hub-plan') { pendingEx = null; return nameSheet('new'); }
     if (a === 'hub-search') return later(() => { nav.stack = [{ v: 'home' }]; nav.q = ''; render(); window.scrollTo({ top: 0 }); const i = $('#schQ'); if (i) i.focus(); });
   }
@@ -509,5 +521,25 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.SCHEDE = { open, render, back };
+  // usati dalla modalità allenamento (allena.js)
+  function showRunScreen(screen, replace) {
+    const v = $('#view-schede');
+    const away = !!(v && v.hidden && A().showTab);
+    if (away) {
+      // arrivo da un'altra scheda in basso: "indietro" porta alla pagina Allenamento
+      nav.stack = [{ v: 'home' }, screen]; nav.from = 'tab'; nav.q = ''; nav.eq = ''; nav.pg = '';
+    } else if (replace && top().v === 'run') nav.stack[nav.stack.length - 1] = screen;
+    else if (top().v !== screen.v || top().id !== screen.id) nav.stack.push(screen);
+    if (away) A().showTab('schede'); else render();
+    window.scrollTo({ top: 0 });
+  }
+  const _ = {
+    bar, map, arrow: svgArrow, top, render: () => render(),
+    getPlan: (id) => store && store.get(id), plans: () => (store ? store.all() : []),
+    goRun: () => showRunScreen({ v: 'run' }),
+    goDone: (id) => showRunScreen({ v: 'fine', id }, true),
+    leaveRun: () => { if (top().v === 'run') { if (nav.stack.length > 1) nav.stack.pop(); else nav.stack = [{ v: 'home' }]; } render(); window.scrollTo({ top: 0 }); },
+    home: () => { while (nav.stack.length > 1) nav.stack.pop(); nav.stack[0] = { v: 'home' }; render(); window.scrollTo({ top: 0 }); },
+  };
+  window.SCHEDE = { open, render, back, _ };
 })();
