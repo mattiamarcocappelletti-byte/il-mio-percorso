@@ -1,5 +1,5 @@
 /* Service worker: cache offline + promemoria locali. */
-const VERSION = 'v2.13.0';
+const VERSION = 'v2.14.0';
 const CACHE = 'percorso-' + VERSION;
 const ASSETS = [
   './',
@@ -20,6 +20,10 @@ const ASSETS = [
   './js/dayclose.js',
   './js/run.js',
   './js/share.js',
+  './js/exlib.js',
+  './js/schede-calc.js',
+  './js/musclemap.js',
+  './js/schede.js',
   './js/onboarding.js',
   './js/vendor/zxing.min.js',
   './js/app.js',

@@ -1400,6 +1400,7 @@
     if (tab === 'progressi') renderProgress();
     if (tab === 'impostazioni') renderSettings();
     if (tab === 'corpo' && window.BODY) window.BODY.render();
+    if (tab === 'schede' && window.SCHEDE) window.SCHEDE.render();
     if (tab === 'oggi') renderNextReward();
     window.scrollTo({ top: 0 });
   }

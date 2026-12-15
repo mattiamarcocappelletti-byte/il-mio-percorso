@@ -92,6 +92,12 @@
       </div>
 
 
+      <button class="card sch-entry" type="button" data-schede-open>
+        <span class="sch-entry-ico" aria-hidden="true">📋</span>
+        <span class="sch-entry-t"><b>Schede di allenamento</b><small>Libreria esercizi per gruppo muscolare</small></span>
+        <span class="sch-entry-go" aria-hidden="true">›</span>
+      </button>
+
       <h2 class="section-title"><span class="dot dot-move"></span>Passi e attività extra</h2>
       <div class="card move-card" id="moveCard"></div>
 
@@ -170,6 +176,11 @@
         <svg id="weightChart" class="chart" viewBox="0 0 340 170" role="img" aria-label="Andamento del peso"></svg>
         <ul class="weight-list" id="weightList"></ul>
       </div>
+    </section>
+
+    <!-- SCHEDE DI ALLENAMENTO (aperta da Oggi › Attività e dal +) -->
+    <section class="view" id="view-schede" data-view="schede" hidden>
+      <div id="schedeRoot"></div>
     </section>
 
     <!-- CORPO -->
@@ -298,6 +309,10 @@
   <script src="js/prizes.js"></script>
   <script src="js/dayclose.js"></script>
   <script src="js/share.js"></script>
+  <script src="js/exlib.js"></script>
+  <script src="js/schede-calc.js"></script>
+  <script src="js/musclemap.js"></script>
+  <script src="js/schede.js"></script>
   <script src="js/onboarding.js"></script>
   <script src="js/app.js"></script>
 </body>
