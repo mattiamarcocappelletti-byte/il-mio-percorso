@@ -1,5 +1,5 @@
 /* Service worker: cache offline + promemoria locali. */
-const VERSION = 'v2.23.5';
+const VERSION = 'v2.24.0';
 const CACHE = 'percorso-' + VERSION;
 const ASSETS = [
   './icons/pics/gamberi.webp',
@@ -100,6 +100,7 @@ const ASSETS = [
   './js/allena-calc.js',
   './js/allena.js',
   './js/allena-prog.js',
+  './js/recovery.js',
   './js/schede.js',
   './js/onboarding.js',
   './js/vendor/zxing.min.js',

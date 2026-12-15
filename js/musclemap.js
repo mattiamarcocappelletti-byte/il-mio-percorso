@@ -38,18 +38,24 @@
   const MIRROR = 'matrix(-1 0 0 1 100 0)';
 
   function cls(m, o) { return o.pri.includes(m) ? 'mm-pri' : o.sec.includes(m) ? 'mm-sec' : 'mm-m'; }
+  // con opts.heat ({ muscolo: colore }) ogni muscolo ha il suo colore (mappa del recupero)
+  function attrs(m, o) {
+    if (!o.heat) return 'class="' + cls(m, o) + '"';
+    const c = o.heat[m];
+    return 'class="' + (c ? 'mm-h' : 'mm-m') + '" data-m="' + m + '"' + (c ? ' style="fill:' + c + '"' : '');
+  }
 
   function figure(half, center, o) {
     let parts = '';
-    Object.keys(half).forEach((m) => { parts += '<g class="' + cls(m, o) + '">' + half[m] + '</g>'; });
+    Object.keys(half).forEach((m) => { parts += '<g ' + attrs(m, o) + '>' + half[m] + '</g>'; });
     let s = '<g class="mm-base">' + HEAD + BASE_HALF + '<g transform="' + MIRROR + '">' + BASE_HALF + '</g></g>';
     s += parts + '<g transform="' + MIRROR + '">' + parts + '</g>';
-    Object.keys(center).forEach((m) => { s += '<g class="' + cls(m, o) + '">' + center[m] + '</g>'; });
+    Object.keys(center).forEach((m) => { s += '<g ' + attrs(m, o) + '>' + center[m] + '</g>'; });
     return s;
   }
 
   function svg(opts) {
-    const o = { pri: [], sec: [], color: '#8b5cf6', label: '', cls: '', ...(opts || {}) };
+    const o = { pri: [], sec: [], color: '#8b5cf6', label: '', cls: '', heat: null, ...(opts || {}) };
     const title = o.label ? '<title>' + String(o.label).replace(/[<&]/g, '') + '</title>' : '';
     return '<svg class="mm ' + o.cls + '" viewBox="0 0 200 182" role="img" style="--mc:' + o.color + '"' + (o.label ? '' : ' aria-hidden="true"') + '>' + title +
       '<g>' + figure(FRONT_HALF, FRONT_CENTER, o) + '</g>' +
