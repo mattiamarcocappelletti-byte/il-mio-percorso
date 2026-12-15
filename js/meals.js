@@ -63,7 +63,7 @@
     [/\bl[ée]g[eè]re?\b/gi, 'light'], [/\bpoulet\b/gi, 'pollo'], [/\bfromage\b/gi, 'formaggio'],
   ];
   function prettyName(name) {
-    let s = String(name || '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
+    let s = String(name || '').normalize('NFC').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
     if (!s) return s;
     NAME_FIX.forEach(([re, v]) => { s = s.replace(re, v); });
     // TUTTO MAIUSCOLO → Solo la prima maiuscola (le sigle corte restano)
@@ -179,7 +179,7 @@
   function replacedInfo(day, mealId) {
     if (!day || !day.replaced || !day.replaced[mealId]) return null;
     const items = (day.extras || []).filter((x) => x.meal === mealId);
-    return { items, kcal: items.reduce((a, x) => a + x.kcal, 0), line: '🔄 Mangiato altro: ' + (items.map((x) => x.name).join(', ') || '—') };
+    return { items, kcal: items.reduce((a, x) => a + x.kcal, 0), line: '🔄 Mangiato altro: ' + (items.map((x) => prettyName(x.name)).join(', ') || '—') };
   }
 
   function summaryLine(items) {
@@ -237,7 +237,10 @@
       el.innerHTML = '<div class="kc-empty"><strong>🔥 Calorie e porzioni</strong><p>Completa età, altezza e peso nella scheda <b>Corpo</b>: calcolo i grammi di ogni pasto e il conto delle calorie.</p><button class="btn btn-accent btn-block" data-meals="go-body">Completa il profilo</button></div>';
       return;
     }
-    if (A().isTodayView() && refreshSnapshots(day)) A().saveDay(day);
+    // nomi vecchi presi dal database (es. "Coca Cola Zéro") ripuliti anche negli alimenti già segnati
+    let fixed = false;
+    (day.extras || []).forEach((x) => { const n = prettyName(x.name); if (n && n !== x.name) { x.name = n; fixed = true; } });
+    if ((A().isTodayView() && refreshSnapshots(day)) || fixed) A().saveDay(day);
     const e = eatenTotals(day);
     const mv = window.ACT ? window.ACT.burned(day) : { bonus: 0, total: 0 };
     T = Object.assign({}, T, { kcal: T.kcal + mv.bonus });
@@ -472,7 +475,7 @@
         if (seen.has(k) || !x.grams) continue;
         seen.add(k);
         const per = x.per100 || { kcal: (x.kcal / x.grams) * 100, p: (x.p / x.grams) * 100, c: (x.c / x.grams) * 100, f: (x.f / x.grams) * 100, fib: ((x.fib || 0) / x.grams) * 100 };
-        out.push({ id: 'rec:' + out.length, um: x.um, name: x.name, barcode: x.barcode, est: x.est, grams: x.grams, kcal: Math.round(per.kcal), p: Math.round(per.p * 10) / 10, c: Math.round(per.c * 10) / 10, f: Math.round(per.f * 10) / 10, fib: Math.round((per.fib || 0) * 10) / 10, tag: 'recente' });
+        out.push({ id: 'rec:' + out.length, um: x.um, name: prettyName(x.name), barcode: x.barcode, est: x.est, grams: x.grams, kcal: Math.round(per.kcal), p: Math.round(per.p * 10) / 10, c: Math.round(per.c * 10) / 10, f: Math.round(per.f * 10) / 10, fib: Math.round((per.fib || 0) * 10) / 10, tag: 'recente' });
         if (out.length >= (limit || 8)) return out;
       }
     }
@@ -507,7 +510,7 @@
     const dest = pickedDest();
     const isEdit = !!cur.editId;
     day.extras = day.extras || [];
-    const item = { id: cur.editId || Date.now().toString(36), name: f.name, grams, kcal: Math.round(t.kcal), p: Math.round(t.p), c: Math.round(t.c), f: Math.round(t.f), fib: Math.round(t.fib * 10) / 10, barcode: f.barcode || undefined, img: f.img || undefined, est: f.est ? true : undefined, meal: dest || undefined, um: umOf(f),
+    const item = { id: cur.editId || Date.now().toString(36), name: prettyName(f.name) || 'Alimento', grams, kcal: Math.round(t.kcal), p: Math.round(t.p), c: Math.round(t.c), f: Math.round(t.f), fib: Math.round(t.fib * 10) / 10, barcode: f.barcode || undefined, img: f.img || undefined, est: f.est ? true : undefined, meal: dest || undefined, um: umOf(f),
       per100: { kcal: num(f.kcal), p: num(f.p), c: num(f.c), f: num(f.f), fib: num(f.fib) } };
     const oldIdx = cur.editId ? day.extras.findIndex((x) => x.id === cur.editId) : -1;
     const oldMeal = oldIdx >= 0 ? day.extras[oldIdx].meal : null;
@@ -554,7 +557,7 @@
     const r = (v) => Math.round(v * 10) / 10;
     openAdd('manual', x.meal || '');
     cur.editId = id;
-    cur.manual = { name: x.name, barcode: x.barcode, grams: x.grams, kcal: r(per.kcal), p: r(per.p), c: r(per.c), f: r(per.f), fib: r(per.fib || 0) };
+    cur.manual = { name: prettyName(x.name), barcode: x.barcode, grams: x.grams, kcal: r(per.kcal), p: r(per.p), c: r(per.c), f: r(per.f), fib: r(per.fib || 0) };
     if (x.um) cur.umSet = x.um;
     cur.msg = 'Valori per 100 ' + umOf(x) + ' · cambia quello che non torna';
     renderAdd();
