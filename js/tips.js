@@ -86,6 +86,46 @@
     { c: 'mente', t: 'Dillo a qualcuno', x: 'Condividere l\'obiettivo con un amico o allenarsi in compagnia aumenta molto la costanza. Coinvolgi qualcuno.' },
   ];
 
+  TIPS.push(...[
+    // ---- Alimentazione: frasi motivanti e intelligenti (v2.13)
+    { c: 'dieta', t: 'Non devi mangiare perfetto, devi mangiare spesso bene', x: 'Una cena sbagliata non rovina una settimana giusta. Conta la media: 80% di scelte buone e il resto vivilo senza sensi di colpa. È così che si dura anni, non settimane.' },
+    { c: 'dieta', t: 'La fame è un segnale, non un ordine', x: 'Prima di aprire il frigo bevi un bicchiere d\'acqua e aspetta 10 minuti. Spesso è sete, noia o stanchezza. Se dopo 10 minuti hai ancora fame, allora è fame vera: mangia e goditela.' },
+    { c: 'dieta', t: 'Le proteine sono la tua assicurazione sui muscoli', x: 'In deficit il corpo può prendere energia anche dai muscoli. Una fonte proteica a ogni pasto (carne, pesce, uova, yogurt greco, legumi) gli dice: questi tienili. Dimagrisci di grasso, non di forma.' },
+    { c: 'dieta', t: 'Il piatto si decide al supermercato', x: 'Quello che non compri non lo mangi alle 23. Fai la spesa a stomaco pieno e con la lista: è la decisione più facile della giornata, e ne evita dieci difficili.' },
+    { c: 'dieta', t: 'Mangia lento: il cervello arriva in ritardo', x: 'Il senso di sazietà impiega circa 20 minuti a farsi sentire. Posa la forchetta tra un boccone e l\'altro: a parità di piatto ti alzi più sazio e con meno voglia di bis.' },
+    { c: 'dieta', t: 'Le calorie liquide non saziano', x: 'Bibite, succhi, alcol e cappuccini zuccherati sommano centinaia di calorie senza toglierti la fame. Sostituirle con acqua, tè o bibite zero è il taglio più indolore che esista.' },
+    { c: 'dieta', t: 'Pesare è sapere, stimare è sperare', x: 'L\'occhio sbaglia facilmente del 30–50%, soprattutto con pasta, olio e frutta secca. Pesa per due settimane: poi l\'occhio impara e potrai farne a meno.' },
+    { c: 'dieta', t: 'L\'olio è sano, ma pesa', x: 'Un cucchiaio d\'olio sono circa 90 kcal. Misuralo col cucchiaio invece di versarlo a filo: non rinunci al gusto e risparmi facilmente 200 kcal al giorno.' },
+    { c: 'dieta', t: 'Sgarrare non è fallire, mollare sì', x: 'Dopo uno sgarro il pasto successivo è normale, non "di punizione". Saltare pasti per compensare porta solo a più fame e al prossimo sgarro. Si riparte dal pasto dopo, sempre.' },
+    { c: 'dieta', t: 'La costanza batte l\'intensità', x: 'Un deficit moderato tenuto per 6 mesi vale molto più di una dieta drastica tenuta per 3 settimane. Il miglior piano non è il più duro: è quello che riesci a seguire anche nelle giornate storte.' },
+    { c: 'dieta', t: 'Prepara prima, scegli meglio', x: 'Quando hai fame decide la fame, non tu. Avere già pronto il pranzo di domani o uno spuntino sano in borsa ti toglie dalle scelte d\'impulso nei momenti peggiori.' },
+    { c: 'dieta', t: 'La bilancia oscilla, la tendenza no', x: 'Acqua, sale, carboidrati e ciclo possono spostare il peso di 1–2 kg in un giorno. Guarda la media della settimana: è quella che racconta la verità.' },
+    { c: 'dieta', t: 'Ogni pasto è una nuova occasione', x: 'Non serve aspettare lunedì per ricominciare. Il prossimo pasto è il momento giusto: una scelta buona adesso vale più di un piano perfetto da domani.' },
+    { c: 'dieta', t: 'Il sonno è parte della dieta', x: 'Dormire meno di 6 ore aumenta gli ormoni della fame e la voglia di dolci il giorno dopo. Andare a letto mezz\'ora prima è una strategia alimentare, non solo di riposo.' },
+    { c: 'dieta', t: 'Verdure prima, il resto dopo', x: 'Iniziare il pasto con verdure o un\'insalata riempie lo stomaco, rallenta l\'assorbimento degli zuccheri e ti fa arrivare al secondo con meno fame.' },
+    { c: 'dieta', t: 'Non togliere, sostituisci', x: 'Vietarsi un cibo lo rende un\'ossessione. Trova la versione furba: yogurt greco con cacao al posto del budino, popcorn al posto delle patatine, cioccolato fondente al posto della barretta.' },
+    // ---- Allenamento: frasi motivanti e intelligenti (v2.13)
+    { c: 'forza', t: 'Il muscolo è il tuo miglior alleato per dimagrire', x: 'Più muscolo significa più energia consumata anche a riposo e un corpo più tonico a parità di peso. Allenarsi con i pesi mentre dimagrisci è ciò che trasforma "più magro" in "più in forma".' },
+    { c: 'forza', t: 'Batti il te stesso della settimana scorsa', x: 'Una ripetizione o un chilo in più rispetto all\'ultima volta è progresso vero. Non devi battere nessun altro: segna i numeri e supera solo i tuoi.' },
+    { c: 'forza', t: 'Le ultime due ripetizioni sono quelle che contano', x: 'Il muscolo cresce quando la serie diventa difficile. Se finisci la serie fresco come l\'hai iniziata, la prossima volta aumenta il carico o le ripetizioni.' },
+    { c: 'forza', t: 'La tecnica è la tua armatura', x: 'Un carico sollevato male è un infortunio in rata. Prima impara il movimento con pesi leggeri, poi carica: andare piano all\'inizio è il modo più veloce di arrivare lontano.' },
+    { c: 'forza', t: 'Allenarsi stanchi vale doppio', x: 'Le giornate in cui non hai voglia sono quelle che costruiscono l\'abitudine. Anche una versione ridotta dell\'allenamento conta: l\'importante è non saltare l\'appuntamento.' },
+    { c: 'corsa', t: 'Corri lento per correre veloce', x: 'La maggior parte dei km va fatta a ritmo da conversazione. Costruisce il motore aerobico senza distruggerti, così puoi allenarti più spesso. La velocità arriva da sola.' },
+    { c: 'corsa', t: 'Il primo km mente sempre', x: 'I primi minuti sono i più faticosi per tutti: il corpo sta ancora "accendendo" il sistema aerobico. Dagli 10 minuti prima di giudicare come sta andando la corsa.' },
+    { c: 'corsa', t: 'Ogni corsa finita è una promessa mantenuta', x: 'Non importa il ritmo: sei uscito, hai corso, sei tornato. È questo che separa chi sogna di correre da chi corre davvero.' },
+    { c: 'corsa', t: 'Le gambe si allenano, la testa si convince', x: 'Quando vuoi fermarti spesso il corpo ne ha ancora. Dividi la corsa in pezzi piccoli: arrivo al prossimo incrocio, poi al prossimo. Un pezzo alla volta si arriva ovunque.' },
+    { c: 'corsa', t: 'Aumenta piano, arriva lontano', x: 'Non aumentare i km settimanali di più del 10% alla volta. Tendini e articolazioni si adattano più lentamente del fiato: rispettarli è ciò che ti tiene in strada tutto l\'anno.' },
+    { c: 'recupero', t: 'Il riposo fa parte dell\'allenamento', x: 'I muscoli non crescono mentre ti alleni, ma mentre recuperi. Un giorno di riposo fatto bene non è un giorno perso: è il giorno in cui incassi il lavoro fatto.' },
+    { c: 'recupero', t: 'Muoversi piano aiuta a recuperare', x: 'Nei giorni di riposo una camminata o 10 minuti di mobilità sciolgono la rigidità più del divano. Recupero attivo: il corpo ringrazia.' },
+    { c: 'recupero', t: 'Il dolore buono e quello cattivo', x: 'Indolenzimento diffuso dopo 1–2 giorni è normale. Dolore acuto, localizzato o che peggiora con il movimento no: in quel caso fermati e ascolta il corpo.' },
+    { c: 'mente', t: 'La motivazione ti fa partire, l\'abitudine ti fa arrivare', x: 'Non aspettare di avere voglia: la voglia arriva spesso dopo aver iniziato. Metti le scarpe, fai il primo esercizio. Il resto viene da sé.' },
+    { c: 'mente', t: 'Diventi quello che fai ogni giorno', x: 'Ogni allenamento è un voto per la persona che vuoi diventare. Non serve vincere tutte le giornate: serve che la maggioranza dei voti vada nella direzione giusta.' },
+    { c: 'mente', t: 'Il te stesso di domani ti ringrazierà', x: 'Ogni scelta di oggi è un regalo o un debito per il te di domani. Nelle giornate difficili chiediti: cosa vorrebbe che facessi il me stesso di tra tre mesi?' },
+    { c: 'mente', t: 'Fatto è meglio di perfetto', x: 'Un allenamento da 20 minuti fatto batte uno da un\'ora rimandato. Abbassa l\'asticella nei giorni no, ma non saltare: la serie vale più della singola giornata.' },
+    { c: 'addome', t: 'Il core forte protegge la schiena', x: 'Addominali e muscoli profondi lavorano come una cintura naturale: rendono più sicuri squat, stacchi e corsa e riducono il mal di schiena. Non è solo estetica, è salute.' },
+    { c: 'addome', t: 'Respira mentre lavori', x: 'Negli esercizi per l\'addome espira durante lo sforzo e non trattenere il fiato. Il respiro controllato attiva i muscoli profondi e rende ogni ripetizione più efficace.' },
+  ]);
+
   // Categorie più adatte al tipo di giornata
   const AFFINITY = {
     forza: ['forza', 'addome', 'dieta', 'mente'],
@@ -100,6 +140,14 @@
     return TIPS.map((t, i) => i).filter((i) => cats.includes(TIPS[i].c));
   }
 
+  // Segreti per sezione: Alimentazione e Allenamento (in base al tipo di giornata)
+  const MOVE_CATS = { forza: ['forza', 'addome', 'mente'], corsa: ['corsa', 'recupero', 'mente'], riposo: ['recupero', 'addome', 'mente'] };
+  function indexForPane(dateKey, pane, type, offset) {
+    const cats = pane === 'cibo' ? ['dieta'] : (MOVE_CATS[type] || ['forza', 'corsa', 'recupero', 'addome', 'mente']);
+    const pool = TIPS.map((t, i) => i).filter((i) => cats.includes(TIPS[i].c));
+    return pool[(hash(dateKey + pane) + (offset || 0) * 7) % pool.length];
+  }
+
   // Indice del segreto del giorno (stabile per data); offset = "un altro"
   function indexFor(dateKey, type, offset) {
     const pool = poolFor(type);
@@ -112,5 +160,5 @@
     return pool.length ? pool[hash(String(seed)) % pool.length] : 0;
   }
 
-  window.TIPS = { CATS, TIPS, indexFor, pick };
+  window.TIPS = { CATS, TIPS, indexFor, indexForPane, pick };
 })();

@@ -492,20 +492,24 @@
   }
 
   /* ---------------- Segreti / consigli ---------------- */
-  const tipState = { key: null, off: 0, bonus: null };
+  const tipState = { key: null, off: { cibo: 0, move: 0 }, bonus: null };
 
   function renderTip(key, type) {
-    const T = window.TIPS; const el = $('#tipCard');
-    if (!T || !el) return;
-    if (tipState.key !== key) { tipState.key = key; tipState.off = 0; tipState.bonus = null; }
-    const idx = tipState.bonus != null ? tipState.bonus : T.indexFor(key, type, tipState.off);
-    const tip = T.TIPS[idx]; const cat = T.CATS[tip.c];
-    el.style.setProperty('--tc', cat.color);
-    el.innerHTML =
-      '<div class="tip-head"><span class="tip-key">🔑</span><span class="eyebrow">' + (tipState.bonus != null ? 'Segreto sbloccato' : 'Segreto del giorno') + '</span>' +
-      '<span class="tip-cat">' + cat.icon + ' ' + cat.label + '</span></div>' +
-      '<h3 class="tip-title">' + esc(tip.t) + '</h3><p class="tip-text">' + esc(tip.x) + '</p>' +
-      '<button class="tip-more" id="tipMore" type="button">Un altro segreto ↻</button>';
+    const T = window.TIPS;
+    if (!T || !T.indexForPane) return;
+    if (tipState.key !== key) { tipState.key = key; tipState.off = { cibo: 0, move: 0 }; tipState.bonus = null; }
+    ['cibo', 'move'].forEach((p) => {
+      const el = $(p === 'cibo' ? '#tipCibo' : '#tipMove'); if (!el) return;
+      const bonus = p === 'move' && tipState.bonus != null;
+      const idx = bonus ? tipState.bonus : T.indexForPane(key, p, type, tipState.off[p]);
+      const tip = T.TIPS[idx]; const cat = T.CATS[tip.c];
+      el.style.setProperty('--tc', cat.color);
+      el.innerHTML =
+        '<div class="tip-head"><span class="tip-key">🔑</span><span class="eyebrow">' + (bonus ? 'Segreto sbloccato' : 'Segreto del giorno') + '</span>' +
+        '<span class="tip-cat">' + cat.icon + ' ' + cat.label + '</span></div>' +
+        '<h3 class="tip-title">' + esc(tip.t) + '</h3><p class="tip-text">' + esc(tip.x) + '</p>' +
+        '<button class="tip-more" data-tip-more="' + p + '" type="button">Un altro segreto ' + (p === 'cibo' ? 'di alimentazione' : 'di allenamento') + ' ↻</button>';
+    });
   }
 
   function unlockBonusTip(type) {
@@ -517,14 +521,15 @@
       renderTip(tipState.key, type);
       toast('🔑 Segreto sbloccato: ' + T.TIPS[tipState.bonus].t, 'var(--accent)', 3500);
       Sound.reward();
-      const el = $('#tipCard'); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+      const el = $('#tipMove'); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
     }, 2600);
   }
 
-  function onTipMore() {
-    tipState.bonus = null; tipState.off++;
+  function onTipMore(p) {
+    if (p === 'move') tipState.bonus = null;
+    tipState.off[p] = (tipState.off[p] || 0) + 1;
     renderTip(D.dateKey(state.viewDate), D.planFor(state.viewDate).type);
-    const el = $('#tipCard'); el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
+    const el = $(p === 'cibo' ? '#tipCibo' : '#tipMove'); el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
     haptic();
   }
 
@@ -1458,7 +1463,7 @@
       if (e.target.closest('[data-run-open]') && window.RUN) return window.RUN.openPanel();
       if (e.target.closest('[data-open-score]') && window.SCORE) window.SCORE.open();
     });
-    $('#tipCard').addEventListener('click', (e) => { if (e.target.closest('#tipMore')) onTipMore(); });
+    ['#tipCibo', '#tipMove'].forEach((id) => $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-tip-more]'); if (b) onTipMore(b.dataset.tipMore); }));
     $('#nextReward').addEventListener('click', (e) => { const g = e.currentTarget.dataset.go; if (g) showTab(g); });
     if (window.BODY) window.BODY.bind();
 
