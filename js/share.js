@@ -8,7 +8,7 @@
   const URL_APP = 'https://mattiamarcocappelletti-byte.github.io/il-mio-percorso/';
   const C = { bg1: '#2a1342', bg2: '#4a2470', lime: '#c8f53c', ink: '#1d2a00', violet: '#8b5cf6', orange: '#ff8a3d', sky: '#38bdf8', green: '#84cc16', white: '#ffffff', mute: 'rgba(255,255,255,.62)' };
 
-  let st = { kind: 'day', fmt: 'post', kcal: false, blob: null, url: null };
+  let st = { kind: 'day', fmt: 'post', kcal: false, prot: true, blob: null, url: null };
 
   /* ---------------- Dati ---------------- */
   function dayData() {
@@ -26,7 +26,13 @@
     const acts = day.acts || [];
     const km = s.km;
     const size = Number(A().settings().waterSize) || 250;
-    return { key, date, s, day, plan, g, pts, L, T, eaten, acts, km, waterL: (s.water * size) / 1000, waterGoalL: (s.waterGoal * size) / 1000, streak: A().streak().current };
+    // allenamenti con le schede: serie fatte, kg sollevati, minuti
+    const gym = acts.filter((a) => a.sess || (a.type === 'palestra' && (a.sets || []).length)).map((a) => {
+      const sets = (a.sets || []).reduce((t, x) => t + (x.s || 1), 0);
+      const kg = (a.sets || []).reduce((t, x) => t + (x.s || 1) * (x.r || 0) * (x.kg || 0), 0);
+      return { name: a.name || 'Allenamento', sets, kg, min: a.min || 0, ids: a.id };
+    });
+    return { gym, key, date, s, day, plan, g, pts, L, T, eaten, acts, km, waterL: (s.water * size) / 1000, waterGoalL: (s.waterGoal * size) / 1000, streak: A().streak().current };
   }
   function weekData() {
     const t = new Date(); t.setHours(0, 0, 0, 0);
@@ -140,15 +146,20 @@
     tiles.push(['🔥', String(d.streak), d.streak === 1 ? 'giorno di serie' : 'giorni di serie', C.orange]);
     const repl = d.day.workoutReplaced && d.acts.find((a) => a.id === d.day.workoutReplaced);
     tiles.push(['💪', d.plan.type === 'riposo' ? 'Riposo' : d.s.workoutDone ? 'Fatto!' : d.s.exDone + '/' + d.s.exTotal, d.plan.type === 'riposo' ? 'giorno di recupero' : 'allenamento · ' + (repl ? (repl.name || 'attività') : d.plan.title), C.violet]);
+    d.gym.slice(0, 2).forEach((w) => tiles.push(['🏋️', w.name, w.sets + ' serie' + (w.kg ? ' · ' + fmt(w.kg) + ' kg' : '') + (w.min ? ' · ' + fmt(w.min) + '\'' : ''), C.violet]));
+    if (st.prot && d.eaten && d.T && d.eaten.p) tiles.push(['🥩', fmt(d.eaten.p) + ' g', 'proteine · obiettivo ' + fmt(d.T.p) + ' g', C.violet]);
     tiles.push(['💧', fmt(d.waterL, 1) + ' L', 'acqua · obiettivo ' + fmt(d.waterGoalL, 1) + ' L', C.sky]);
-    const extra = d.acts.filter((a) => a.id !== d.day.workoutReplaced);
+    const gymIds = d.acts.filter((a) => a.sess || (a.type === 'palestra' && (a.sets || []).length));
+    const extra = d.acts.filter((a) => a.id !== d.day.workoutReplaced && !gymIds.includes(a));
     if (d.km) tiles.push(['🏃', fmt(d.km, 1) + ' km', 'di corsa', C.sky]);
     else if (extra.length) tiles.push(['🏃', fmt(extra.reduce((t, a) => t + a.min, 0)) + '\'', 'di attività extra', C.sky]);
     if (d.day.steps) tiles.push(['🚶', fmt(d.day.steps), 'passi', C.green]);
     if (d.day.abs && d.day.abs.ok && window.ABS) { const p = window.ABS.progress(); tiles.push(['🛡️', 'Fatto!', 'addominali · mancano ' + Math.max(0, Math.ceil(365 - p)) + ' giorni', C.lime]); }
     if (st.kcal && d.eaten && d.T) tiles.push(['🍽️', fmt(d.eaten.kcal), 'kcal su ' + fmt(d.T.kcal), C.orange]);
-    const cols = 2, gap = 24, tw = (W - 120 - gap) / cols, th = 150;
-    tiles.slice(0, story ? 8 : 6).forEach((t, i) => tile(c, 60 + (i % cols) * (tw + gap), y + Math.floor(i / cols) * (th + gap), tw, th, t[0], t[1], t[2], t[3]));
+    // post: fino a 8 tessere (più basse se sono tante); storia: fino a 10
+    const max = story ? 10 : 8, many = tiles.length > (story ? 8 : 6);
+    const cols = 2, gap = many ? 18 : 24, tw = (W - 120 - gap) / cols, th = many ? (story ? 130 : 118) : 150;
+    tiles.slice(0, max).forEach((t, i) => tile(c, 60 + (i % cols) * (tw + gap), y + Math.floor(i / cols) * (th + gap), tw, th, t[0], t[1], t[2], t[3]));
     footer(c, W, H);
   }
 
@@ -240,6 +251,7 @@
       '<div class="share-sheet">' +
       seg('shKind', [['day', 'Giornata'], ['week', 'Settimana'], ['goal', 'Traguardo']], st.kind) +
       seg('shFmt', [['post', '📱 Post 4:5'], ['story', '🎬 Storia 9:16']], st.fmt) +
+      '<label class="row-switch"><span>Mostra le proteine<small class="sw-hint">grammi mangiati oggi e obiettivo</small></span><input type="checkbox" id="shProt" class="switch"' + (st.prot ? ' checked' : '') + '></label>' +
       '<label class="row-switch"><span>Mostra le calorie<small class="sw-hint">di solito si tengono private</small></span><input type="checkbox" id="shKcal" class="switch"' + (st.kcal ? ' checked' : '') + '></label>' +
       '<div class="share-prev"><img id="shareImg" alt="Anteprima dell\'immagine da condividere"></div>' +
       '<button class="btn btn-accent btn-block" id="shareGo" data-sh="go" disabled>📤 Condividi</button>' +
@@ -283,6 +295,7 @@
     return true;
   }
   function onInput(e) {
+    if (e.target.id === 'shProt') { if (e.type === 'change') { st.prot = e.target.checked; render(); } return true; }
     if (e.target.id === 'shKcal') { if (e.type === 'change') { st.kcal = e.target.checked; render(); } return true; }
     return false;
   }

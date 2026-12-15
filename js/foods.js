@@ -25,13 +25,14 @@
     ['gallette_c', 'Gallette di riso', 'colazione', 380, 8, 82, 3, { unit: [8, 'galletta', 'gallette'] }],
     // Proteine
     ['pollo', 'Petto di pollo', 'proteine', 110, 23, 0, 1.5, { cook: 0.75 }],
-    ['tacchino', 'Fesa di tacchino', 'proteine', 107, 24, 0, 1.2, { cook: 0.75 }],
+    ['tacchino', 'Petto / fesa di tacchino', 'proteine', 107, 24, 0, 1.2, { cook: 0.75, alt: 'petto di tacchino fesa di tacchino turkey' }],
+    ['gamberi', 'Gamberi', 'proteine', 85, 18, 0.5, 1, { cook: 0.85, alt: 'gamberetti mazzancolle' }],
     ['manzo', 'Manzo magro', 'proteine', 120, 21.5, 0, 3.5, { cook: 0.7 }],
     ['salmone', 'Salmone', 'proteine', 185, 20, 0, 12, { cook: 0.8 }],
     ['merluzzo', 'Merluzzo', 'proteine', 80, 18, 0, 0.7, { cook: 0.8 }],
     ['orata', 'Orata / branzino', 'proteine', 120, 20, 0, 4.5, { cook: 0.8 }],
     ['tonno', 'Tonno al naturale', 'proteine', 105, 25, 0, 1, { unit: [80, 'scatoletta', 'scatolette'] }],
-    ['uova', 'Uova', 'proteine', 140, 12.5, 0.7, 9.5, { unit: [55, 'uovo', 'uova'] }],
+    ['uova', 'Uova', 'proteine', 140, 12.5, 0.7, 9.5, { unit: [55, 'uovo', 'uova'], alt: 'uovo' }],
     ['albume', 'Albume', 'proteine', 50, 11, 0.7, 0.2, { unit: [33, 'albume', 'albumi'] }],
     ['lenticchie', 'Lenticchie secche', 'proteine', 325, 23, 52, 1.5, { cook: 2.5 }],
     ['ceci_sc', 'Ceci in scatola', 'proteine', 120, 7, 17, 2.5, { unit: [240, 'scatola', 'scatole'] }],
@@ -58,6 +59,16 @@
     ['spinaci', 'Spinaci', 'verdure', 30, 3.4, 3, 0.7, {}],
     ['pomodori', 'Pomodori', 'verdure', 18, 1, 3.5, 0.2, {}],
     ['minestrone', 'Minestrone di verdure', 'verdure', 30, 1.5, 5, 0.3, {}],
+    ['carote', 'Carote', 'verdure', 41, 0.9, 7.6, 0.2, { unit: [80, 'carota', 'carote'] }],
+    ['peperoni', 'Peperoni', 'verdure', 26, 1, 4.2, 0.3, { unit: [160, 'peperone', 'peperoni'] }],
+    ['melanzane', 'Melanzane', 'verdure', 18, 1.1, 2.6, 0.2, {}],
+    ['finocchi', 'Finocchi', 'verdure', 15, 1.2, 1, 0.1, { unit: [250, 'finocchio', 'finocchi'] }],
+    ['fagiolini', 'Fagiolini', 'verdure', 31, 1.8, 4.5, 0.1, {}],
+    ['cavolfiore', 'Cavolfiore', 'verdure', 25, 1.9, 3, 0.3, {}],
+    ['asparagi', 'Asparagi', 'verdure', 20, 2.2, 2, 0.1, {}],
+    ['funghi', 'Funghi champignon', 'verdure', 22, 3.1, 0.8, 0.3, {}],
+    ['cetrioli', 'Cetrioli', 'verdure', 12, 0.7, 1.8, 0.1, { unit: [200, 'cetriolo', 'cetrioli'] }],
+    ['rucola', 'Rucola', 'verdure', 25, 2.6, 2, 0.7, {}],
     // Grassi e frutta secca
     ['olio', 'Olio extravergine', 'grassi', 899, 0, 0, 100, { unit: [10, 'cucchiaio', 'cucchiai'] }],
     ['mandorle', 'Mandorle', 'grassi', 603, 22, 5, 52, { unit: [30, 'manciata', 'manciate'] }],
@@ -90,7 +101,8 @@
   ];
 
   // fibre per 100 g (valori medi, crudo); quello che manca ne ha ~0 (carne, pesce, latticini, olio, bevande)
-  const FIB = { pasta_int: 7, pasta: 3, riso_basmati: 1.3, riso_int: 3.5, farro: 7, quinoa: 7, couscous: 5, pane_int: 7, patate: 2, patate_dolci: 3, gallette: 3, avena: 10, fette_bisc: 7, muesli: 8, pane_int_c: 7, gallette_c: 3, lenticchie: 14, ceci_sc: 5, fagioli_sc: 6, tofu: 1, uova: 0, albume: 0, fiocchi_latte: 0, soia: 0.5, verdure: 2.5, insalata: 1.5, zucchine: 1.2, broccoli: 2.6, spinaci: 2.2, pomodori: 1.2, minestrone: 2, mandorle: 12.5, noci: 6.5, burro_arachidi: 6, avocado: 6.7, cioccolato85: 11, mela: 2.4, banana: 2.6, bosco: 5, kiwi: 3, arancia: 2.2, pera: 3.1, fragole: 2, ananas: 1.4, pizza: 2.3, gelato: 0.7, patatine: 4, biscotti: 2.5, cornetto: 2, hamburger: 1.5, sushi: 0.5, tiramisu: 0.5 };
+  const FIB = { pasta_int: 7, pasta: 3, riso_basmati: 1.3, riso_int: 3.5, farro: 7, quinoa: 7, couscous: 5, pane_int: 7, patate: 2, patate_dolci: 3, gallette: 3, avena: 10, fette_bisc: 7, muesli: 8, pane_int_c: 7, gallette_c: 3, lenticchie: 14, ceci_sc: 5, fagioli_sc: 6, tofu: 1, uova: 0, albume: 0, fiocchi_latte: 0, soia: 0.5, verdure: 2.5, insalata: 1.5, zucchine: 1.2, broccoli: 2.6, spinaci: 2.2, pomodori: 1.2, minestrone: 2, mandorle: 12.5, noci: 6.5, burro_arachidi: 6, avocado: 6.7, cioccolato85: 11, mela: 2.4, banana: 2.6, bosco: 5, kiwi: 3, arancia: 2.2, pera: 3.1, fragole: 2, ananas: 1.4, pizza: 2.3, gelato: 0.7, patatine: 4, biscotti: 2.5, cornetto: 2, hamburger: 1.5, sushi: 0.5, tiramisu: 0.5,
+    carote: 2.8, peperoni: 1.9, melanzane: 2.6, finocchi: 2.2, fagiolini: 2.7, cavolfiore: 2, asparagi: 2.1, funghi: 1, cetrioli: 0.5, rucola: 1.6 };
   const FOOD = {};
   RAW.forEach(([id, name, tag, kcal, p, c, f, x]) => { FOOD[id] = Object.assign({ id, name, tag, kcal, p, c, f, fib: FIB[id] || 0 }, x); });
 
@@ -194,7 +206,12 @@
     const all = Object.values(FOOD).filter((f, i, arr) => arr.findIndex((o) => o.name === f.name) === i);
     const list = (extraList || []).concat(all);
     if (!q) return list.slice(0, 30);
-    return list.filter((f) => f.name.toLowerCase().includes(q) || (f.brand || '').toLowerCase().includes(q)).slice(0, 30);
+    // ogni parola cercata deve comparire (senza accenti, anche nei nomi alternativi): "petto di tacchino", "carota"
+    const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const stem = (w) => (w.length > 4 ? w.replace(/[aeio]$/, '') : w);
+    const words = norm(q).split(/[^a-z0-9%]+/).filter((w) => w && !/^(di|del|della|al|alla|con|e|in)$/.test(w)).map(stem);
+    if (!words.length) return list.slice(0, 30);
+    return list.filter((f) => { const h = norm(f.name + ' ' + (f.brand || '') + ' ' + (f.alt || '')); return words.every((w) => h.includes(w)); }).slice(0, 30);
   }
 
   root.FOODS = { FOOD, TAG_LABEL, TEMPLATES, SPLIT, templateFor, portions, totals, household, search, r5 };
