@@ -1119,3 +1119,6 @@ body.kb-open .sheet-panel { max-height: calc(var(--vvh, 100dvh) - 10px); padding
 .lvd { display: inline-flex; gap: 2px; vertical-align: middle; margin-right: 2px; }
 .lvd b { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .lvd-1 { color: #4f9a14; } .lvd-2 { color: var(--diet); } .lvd-3 { color: #e0533a; } .lvd-4 { color: #9b1c4a; }
+
+/* v2.11.1 — senza esempio resta solo "cambia" a tutta altezza */
+.abs-side { grid-template-rows: none; grid-auto-rows: 1fr; }

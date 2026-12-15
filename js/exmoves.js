@@ -335,8 +335,12 @@
   }, true);
 
   const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="4.5" r="2.2" fill="currentColor"/><path d="M12.5 8.5l-3 4.5 3.2 2.2-1.7 5.3M12.5 8.5l3.6 3.5 3.4-.8M9.5 13l-4.3 1.3M12.7 15.2l4 1.6 1 4.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // per ora gli esempi si vedono solo per corsa, camminata ed esercizi con attrezzi:
+  // quelli a corpo libero sono nascosti finché i disegni non sono più precisi
+  const SHOW_PROPS = ['db', 'cable', 'bench', 'pbar', 'bar'];
+  const visible = (k) => !!k && (k === 'run' || k === 'walk' || SHOW_PROPS.includes(M[k].prop));
   function button(name, sets, tip) {
-    if (!find(name)) return '';
+    if (!visible(find(name))) return '';
     return '<button type="button" class="demo-btn" data-demo="' + esc(name) + '" data-sets="' + esc(sets || '') + '" data-tip="' + esc(tip || '') + '" aria-label="Guarda come si fa: ' + esc(name) + '">' + ICON + '<small>guarda</small></button>';
   }
 
