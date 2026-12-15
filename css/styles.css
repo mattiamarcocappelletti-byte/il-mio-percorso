@@ -1504,3 +1504,16 @@ body.fab-on .run-pill { bottom: calc(var(--nav-h) + var(--safe-b) + 84px); }
 .run-sum-list small { color: var(--muted); }
 .run-sum-v { font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .run-set.pop, .run-set.pop .run-ok, .run-set.flash, .run-rest, .run-banner-dot { animation: none; } }
+
+/* ---------- v2.17.1 alimenti: miniatura del prodotto e nome su due righe ---------- */
+.kx-name { display: flex; align-items: center; gap: 10px; }
+.kc-extras li .kx-t { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.kx-n { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+.kx-t small { display: block; font-size: .78rem; }
+.kc-extras li .fthumb { flex: none; }
+.fthumb { width: 40px; height: 40px; border-radius: 10px; background: var(--surface-2); display: grid; place-items: center; overflow: hidden; flex: none; position: relative; }
+.fthumb-em { font-size: 1.35rem; line-height: 1; }
+.fthumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; padding: 2px; }
+.fthumb.has-img .fthumb-em { visibility: hidden; }
+.fthumb.up-emoji { width: 40px; font-size: inherit; }
+.x-pen { font-size: 1.05rem; }

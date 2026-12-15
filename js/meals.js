@@ -48,7 +48,56 @@
     return { ok: true, macro };
   }
 
-  async function load() { products = await DB.getKV('products', {}); }
+  async function load() {
+    products = await DB.getKV('products', {});
+    // nomi presi dal database ripuliti una volta (es. "Coca Cola Zéro" → "Coca-Cola Zero")
+    let ch = false;
+    Object.values(products).forEach((p) => { const n = prettyName(p.name); if (n && n !== p.name) { p.name = n; ch = true; } });
+    if (ch) saveProducts();
+    setTimeout(fillImages, 4000);
+  }
+
+  /* Nomi dei prodotti dal database (spesso in francese, MAIUSCOLI o con refusi) */
+  const NAME_FIX = [
+    [/\bz[ée]ro\b/gi, 'Zero'], [/\bcoca[\s-]*cola\b/gi, 'Coca-Cola'], [/\bsans sucres?\b/gi, 'senza zucchero'],
+    [/\bl[ée]g[eè]re?\b/gi, 'light'], [/\bpoulet\b/gi, 'pollo'], [/\bfromage\b/gi, 'formaggio'],
+  ];
+  function prettyName(name) {
+    let s = String(name || '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!s) return s;
+    NAME_FIX.forEach(([re, v]) => { s = s.replace(re, v); });
+    // TUTTO MAIUSCOLO → Solo la prima maiuscola (le sigle corte restano)
+    if (s.length > 4 && s === s.toUpperCase() && /[A-Z]{3}/.test(s)) {
+      const SMALL = /^(di|del|della|dei|delle|al|alla|allo|ai|alle|con|e|in|da|per|senza)$/;
+      const KEEP = /^(dop|igp|stg|bio|uht|ml|kg|g|xl)$/;
+      s = s.toLowerCase().split(' ').map((w, i) => (KEEP.test(w) ? w.toUpperCase() : i && SMALL.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+    }
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  // miniatura del prodotto (foto da Open Food Facts) se c'è
+  const imgOf = (x) => (x && (x.img || (x.barcode && products[x.barcode] && products[x.barcode].img))) || '';
+  function thumb(x, fallback, cls) {
+    const src = imgOf(x);
+    const em = '<span class="fthumb-em" aria-hidden="true">' + esc(fallback) + '</span>';
+    if (!/^https:\/\/[a-z.]*openfoodfacts\.org\//.test(src)) return '<span class="fthumb ' + (cls || '') + '">' + em + '</span>';
+    return '<span class="fthumb has-img ' + (cls || '') + '"><img src="' + esc(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove(\'has-img\');this.remove()">' + em + '</span>';
+  }
+  // prodotti salvati prima della v2.17.1: recupero la foto in silenzio, pochi alla volta
+  async function fillImages() {
+    if (!navigator.onLine) return;
+    const todo = Object.keys(products).filter((c) => /^\d{6,}$/.test(c) && products[c].src === 'off' && products[c].img === undefined).slice(0, 6);
+    if (!todo.length) return;
+    for (const code of todo) {
+      try {
+        const res = await fetch('https://world.openfoodfacts.org/api/v2/product/' + code + '.json?fields=image_front_small_url,image_front_thumb_url');
+        const d = await res.json();
+        const p = d && d.product;
+        products[code].img = (p && (p.image_front_small_url || p.image_front_thumb_url)) || '';
+      } catch (_) { return; }
+    }
+    saveProducts();
+    if (A().refreshToday) A().refreshToday();
+  }
   const saveProducts = () => DB.setKV('products', products);
 
   /* ---------------- Piano del pasto ---------------- */
@@ -72,6 +121,12 @@
 
   /* Icona in base al cibo: carne 🥩, pesce 🐟, ecc. */
   const FOOD_ICONS = [
+    // bevande prima di tutto ("succo di arancia" è un succo, non frutta)
+    [/ tè | the | tea |tisana|infuso|camomill/, '🍵'],
+    [/succo|spremut|nettare|smoothie|frullat|estathe|brick/, '🧃'],
+    [/\bacqua\b|minerale|frizzante|naturale lete|levissima|san benedetto|sant.anna/, '💧'],
+    [/energy|red ?bull|monster|gatorade|powerade|isotonic/, '⚡'],
+    [/coca|cola\b|pepsi|fanta|sprite|aranciata|chinotto|gassosa|tonica|lemonsoda|bibit|soda\b/, '🥤'],
     [/gamber|scamp|cozz|vongol|calamar|polp|seppi|frutti di mare|crostac/, '🦐'],
     [/pesce|salmon|tonno|merluzz|orata|branzin|sgombr|spigol|trot|sardin|alic|acciugh|baccal|pesce spada|sushi|sashimi|surimi|nasell|platess|halibut/, '🐟'],
     [/pollo|tacchin|petto di pollo|cotolett|nugget|alette|anatra|faraon/, '🍗'],
@@ -86,7 +141,8 @@
     [/patat|patatine|chips|fries/, '🍟'],
     [/fagiol|ceci|lenticch|legum|pisell|edamame|hummus|tofu|soia/, '🫘'],
     [/formagg|mozzarell|parmig|grana|ricott|pecorin|stracchin|burrat|fiocchi di latte|feta|emmental|scamorz|gorgonzol/, '🧀'],
-    [/yogurt|skyr|latte|kefir/, '🥛'],
+    [/yogurt|skyr|kefir/, '🥛'],
+    [/latte(?! in polvere)/, '🥛'],
     [/cioccolat|nutella|cacao/, '🍫'],
     [/gelato/, '🍨'],
     [/biscott|torta|dolc|cornett|brioche|croissant|merend|crostat|tiramis|muffin|pancake|waffle|plumcake|ciambell|cracker|grissin|wafer/, '🍪'],
@@ -94,9 +150,10 @@
     [/banan/, '🍌'], [/mela|mele/, '🍎'],
     [/frutt|aranc|pera|pere|kiwi|frago|uva|anguri|melone|ananas|pesca|pesche|albicocc|mirtill|lampon|mandarin|ciliegi|prugn/, '🍓'],
     [/noci|mandorl|nocciol|arachid|anacard|pistacch|frutta secca|burro d/, '🥜'],
-    [/caff|espresso|cappuccin/, '☕'],
+    [/caff|espresso|cappuccin|ginseng/, '☕'],
+    [/barrett|protein bar/, '🍫'],
     [/birra/, '🍺'], [/vino|spritz|aperitiv|cocktail/, '🍷'],
-    [/proteic|shake|whey|barrett|hipro|bevand|succo|coca|cola|pepsi|fanta|sprite|aranciata|tè|the |energy|red ?bull|monster|gatorade|powerade|acqua|bibit|drink/, '🥤'],
+    [/proteic|shake|whey|hipro|bevand|coca|cola|pepsi|fanta|sprite|aranciata|chinotto|gassosa|tonica|lemonsoda|bibit|drink|soda/, '🥤'],
     [/olio|burro/, '🫒'],
     [/cereal|muesli|granola|avena|porridge|fiocchi/, '🥣'],
   ];
@@ -107,7 +164,7 @@
   }
 
   /* Liquidi: si misurano in ml (per le bevande 1 ml ≈ 1 g, i valori restano uguali) */
-  const LIQUID = /coca|cola\b|pepsi|fanta|sprite|bibit|bevand|drink|succo|spremut|acqua|birra|vino|spritz|prosecco|champagne|\btè\b|\bthe\b|\btea\b|tisana|caff[eè]|espresso|cappuccin|energy|red ?bull|gatorade|powerade|isotonic|smoothie|frullat|kefir|brodo|sciropp|aranciata|chinotto|gassosa|tonica|cocktail|liquore|amaro|grappa|\bgin\b|vodka|rum\b|whisky|latte(?! in polvere)/i;
+  const LIQUID = /coca|cola\b|pepsi|fanta|sprite|bibit|bevand|drink|succo|spremut|acqua|birra|vino|spritz|prosecco|champagne|(?:^|[^a-zà-ù])tè(?![a-zà-ù])|\bthe\b|\btea\b|tisana|caff[eè]|espresso|cappuccin|energy|red ?bull|gatorade|powerade|isotonic|smoothie|frullat|kefir|brodo|sciropp|aranciata|chinotto|gassosa|tonica|cocktail|liquore|amaro|grappa|\bgin\b|vodka|rum\b|whisky|latte(?! in polvere)/i;
   const NOT_LIQUID = /fiocchi di latte|latte in polvere|cioccolat[oa] al latte|caffè in grani/i;
   const isLiquid = (name) => LIQUID.test(String(name || '')) && !NOT_LIQUID.test(String(name || ''));
   const umOf = (x) => (x && (x.um === 'ml' || x.um === 'g') ? x.um : (x && isLiquid(x.name) ? 'ml' : 'g'));
@@ -190,7 +247,7 @@
       '<div class="kc-macros">' + bar('Proteine', e.p, T.p, 'var(--forza)') + bar('Carboidrati', e.c, T.c, 'var(--diet)') + bar('Grassi', e.f, T.f, 'var(--water)') + '</div>' +
       ((day.extras || []).length ? '<ul class="kc-extras">' + (showAllExtras ? day.extras : day.extras.slice(-3)).map((x) => {
         const m = x.meal && A().settings().meals.find((mm) => mm.id === x.meal);
-        return '<li><button class="kx-name" data-meals="edit-extra" data-id="' + esc(x.id) + '"><span>' + esc(foodIcon(x.name, m ? m.icon : '➕')) + ' ' + esc(x.name) + ' <small>' + fmt(x.grams) + ' ' + umOf(x) + (m ? ' · al posto di ' + esc(lower(m.name)) : '') + (x.est ? ' · stima' : '') + '</small></span></button><b>' + fmt(x.kcal) + ' kcal</b><button class="x" data-meals="del-extra" data-id="' + esc(x.id) + '" aria-label="Elimina">×</button></li>';
+        return '<li><button class="kx-name" data-meals="edit-extra" data-id="' + esc(x.id) + '">' + thumb(x, foodIcon(x.name, m ? m.icon : '➕')) + '<span class="kx-t"><span class="kx-n">' + esc(prettyName(x.name)) + '</span><small>' + fmt(x.grams) + ' ' + umOf(x) + (m ? ' · al posto di ' + esc(lower(m.name)) : '') + (x.est ? ' · stima' : '') + '</small></span></button><b>' + fmt(x.kcal) + ' kcal</b><button class="x" data-meals="del-extra" data-id="' + esc(x.id) + '" aria-label="Elimina">×</button></li>';
       }).join('') + '</ul>' + (day.extras.length > 3 ? '<button class="kc-more" data-meals="more-extras">' + (showAllExtras ? 'Mostra meno ▲' : 'Mostra tutti (' + day.extras.length + ') ▼') + '</button>' : '') : '') +
       '<div class="kc-actions"><button class="btn" data-meals="add">➕ Aggiungi alimento</button><button class="btn" data-meals="scan">📷 Scansiona</button></div>' +
       '<p class="hint small">Hai mangiato altro invece del pasto? Apri ⚖️ grammi → "Ho mangiato altro". Tocca un alimento per correggerlo.</p>';
@@ -434,7 +491,7 @@
     const dest = pickedDest();
     const isEdit = !!cur.editId;
     day.extras = day.extras || [];
-    const item = { id: cur.editId || Date.now().toString(36), name: f.name, grams, kcal: Math.round(t.kcal), p: Math.round(t.p), c: Math.round(t.c), f: Math.round(t.f), barcode: f.barcode || undefined, est: f.est ? true : undefined, meal: dest || undefined, um: umOf(f),
+    const item = { id: cur.editId || Date.now().toString(36), name: f.name, grams, kcal: Math.round(t.kcal), p: Math.round(t.p), c: Math.round(t.c), f: Math.round(t.f), barcode: f.barcode || undefined, img: f.img || undefined, est: f.est ? true : undefined, meal: dest || undefined, um: umOf(f),
       per100: { kcal: num(f.kcal), p: num(f.p), c: num(f.c), f: num(f.f) } };
     const oldIdx = cur.editId ? day.extras.findIndex((x) => x.id === cur.editId) : -1;
     const oldMeal = oldIdx >= 0 ? day.extras[oldIdx].meal : null;
@@ -568,16 +625,16 @@
       if (!navigator.onLine) throw new Error('offline');
       const ctrl = new AbortController();
       const to = setTimeout(() => ctrl.abort(), 9000);
-      const res = await fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) + '.json?fields=product_name,product_name_it,brands,nutriments,serving_quantity', { signal: ctrl.signal });
+      const res = await fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) + '.json?fields=product_name,product_name_it,brands,nutriments,serving_quantity,image_front_small_url,image_front_thumb_url', { signal: ctrl.signal });
       clearTimeout(to);
       const data = await res.json();
       const p = data && data.status === 1 && data.product;
       const n = (p && p.nutriments) || {};
       let kcal = n['energy-kcal_100g'];
       if (kcal == null && n.energy_100g != null) kcal = n.energy_100g / 4.184;
-      const name = p ? (p.product_name_it || p.product_name || '').trim() : '';
+      const name = p ? prettyName(p.product_name_it || p.product_name || '') : '';
       if (p && kcal != null) {
-        const prod = { src: 'off', name: name || 'Prodotto ' + code, brand: (p.brands || '').split(',')[0].trim(), kcal: Math.round(kcal), p: round1(n.proteins_100g), c: round1(n.carbohydrates_100g), f: round1(n.fat_100g), serving: num(p.serving_quantity) || undefined };
+        const prod = { src: 'off', name: name || 'Prodotto ' + code, brand: (p.brands || '').split(',')[0].trim(), kcal: Math.round(kcal), p: round1(n.proteins_100g), c: round1(n.carbohydrates_100g), f: round1(n.fat_100g), serving: num(p.serving_quantity) || undefined, img: p.image_front_small_url || p.image_front_thumb_url || '' };
         // dati sbagliati nel database: se i macro sono credibili ricalcolo le calorie da quelli
         const chk = checkValues(prod);
         if (!chk.ok && prod.p + prod.c + prod.f > 3 && prod.p + prod.c + prod.f <= 102) prod.kcal = Math.round(chk.macro);
@@ -618,7 +675,7 @@
   function openProducts() {
     const list = myProductList();
     A().openSheet('<div class="sheet-head"><div><h3>I miei prodotti</h3><p class="muted">Salvati dalle scansioni: funzionano anche offline.</p></div><button class="icon-btn" data-close aria-label="Chiudi">×</button></div>' +
-      (list.length ? '<ul class="ev-list">' + list.map((p) => '<li><span class="up-emoji">📦</span><span class="up-body"><strong>' + esc(p.name) + '</strong><small>' + esc(p.brand || '') + ' · ' + fmt(p.kcal) + ' kcal/100 g' + (/^\d+$/.test(p.barcode) ? ' · ' + esc(p.barcode) : '') + '</small></span><button class="x" data-meals="del-product" data-code="' + esc(p.barcode) + '" aria-label="Elimina">×</button></li>').join('') + '</ul>'
+      (list.length ? '<ul class="ev-list">' + list.map((p) => '<li>' + thumb(p, foodIcon(p.name, '📦'), 'up-emoji') + '<span class="up-body"><strong>' + esc(p.name) + '</strong><small>' + esc(p.brand || '') + ' · ' + fmt(p.kcal) + ' kcal/100 g' + (/^\d+$/.test(p.barcode) ? ' · ' + esc(p.barcode) : '') + '</small></span><button class="x x-pen" data-meals="ren-product" data-code="' + esc(p.barcode) + '" aria-label="Rinomina ' + esc(p.name) + '">✎</button><button class="x" data-meals="del-product" data-code="' + esc(p.barcode) + '" aria-label="Elimina">×</button></li>').join('') + '</ul>'
         : '<p class="hint">Nessun prodotto salvato. Scansiona un codice a barre da "Aggiungi alimento".</p>'));
   }
 
@@ -705,6 +762,17 @@
     if (a === 'add-confirm') { const g = num($('#qtyG').value); if (g > 0) addExtra(cur.sel, g); return true; }
     if (a === 'prefs') { openPrefs(); return true; }
     if (a === 'products') { openProducts(); return true; }
+    if (a === 'ren-product') {
+      const pr = products[b.dataset.code]; if (!pr) return true;
+      const n = prettyName(window.prompt('Nome del prodotto', pr.name) || '');
+      if (n && n !== pr.name) {
+        const old = pr.name; pr.name = n.slice(0, 60); saveProducts();
+        // aggiorno anche quello che hai già segnato oggi con questo prodotto
+        const d = A().getDay(A().viewKey());
+        if ((d.extras || []).some((x) => x.barcode === b.dataset.code && x.name === old)) { d.extras.forEach((x) => { if (x.barcode === b.dataset.code) x.name = pr.name; }); A().saveDay(d); A().refreshToday(); }
+      }
+      openProducts(); return true;
+    }
     if (a === 'del-product') { delete products[b.dataset.code]; saveProducts(); openProducts(); return true; }
     return false;
   }
