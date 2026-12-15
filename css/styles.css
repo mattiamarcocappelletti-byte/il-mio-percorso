@@ -1673,3 +1673,9 @@ body.fab-on .run-pill { bottom: calc(var(--nav-h) + var(--safe-b) + 84px); }
 /* le illustrazioni hanno già lo sfondo trasparente: niente "multiply" (in tema scuro le scuriva) */
 .fthumb.has-pic .pic { position: static; padding: 0; mix-blend-mode: normal; }
 :root[data-theme='dark'] .fthumb.has-pic .pic { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .45)); }
+/* v2.23.4 · tessere delle illustrazioni più "premium": luce morbida dietro, icona più grande con ombra */
+.fthumb.has-pic { background: radial-gradient(circle at 50% 38%, #fff 0%, #f3eefb 55%, #e6dcf5 100%); box-shadow: inset 0 0 0 1px rgba(139, 92, 246, .10), 0 2px 6px -2px rgba(42, 19, 66, .18); }
+.fthumb.has-pic .pic { width: 94%; height: 94%; filter: drop-shadow(0 3px 4px rgba(42, 19, 66, .28)); }
+:root[data-theme='dark'] .fthumb.has-pic { background: radial-gradient(circle at 50% 38%, #4a3570 0%, #2c1f45 60%, #221836 100%); box-shadow: inset 0 0 0 1px rgba(200, 245, 60, .10), 0 2px 8px -2px rgba(0, 0, 0, .5); }
+:root[data-theme='dark'] .fthumb.has-pic .pic { filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .55)); }
+.fthumb-sm { width: 44px; height: 44px; border-radius: 12px; }

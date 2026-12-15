@@ -490,7 +490,7 @@
     }
     const res = F.search(cur.q, myProductList());
     $('#foodRes').innerHTML = res.length ? res.map((f) =>
-      '<li><button class="swap-item has-thumb" data-meals="sel" data-food="' + esc(f.id) + '">' + thumb(f, foodIcon(f.name, f.tag === 'mio' ? '📦' : '🍽️'), 'fthumb-sm') + '<span class="swap-t"><strong>' + esc(f.name) + '</strong><small>' + (f.tag === 'mio' ? ico('box', 13, 'ico-inl') + ' ' + esc(f.brand || 'I miei prodotti') + ' · ' : esc(F.TAG_LABEL[f.tag] || '') + ' · ') + fmt(f.kcal) + ' kcal/100 g</small></span><b>›</b></button></li>').join('')
+      '<li><button class="swap-item has-thumb" data-meals="sel" data-food="' + esc(f.id) + '">' + thumb(f, foodIcon(f.name, f.tag === 'mio' ? '📦' : '🍽️'), 'fthumb-sm') + '<span class="swap-t"><strong>' + esc(f.name) + '</strong><small>' + (f.tag === 'mio' ? ico('box', 13, 'ico-inl') + ' ' + esc(f.brand || 'I miei prodotti') + ' · ' : esc(F.TAG_LABEL[f.tag] || '') + ' · ') + fmt(f.kcal) + ' kcal/100 ' + umOf(f) + '</small></span><b>›</b></button></li>').join('')
       : '<li class="hint">Nessun risultato. Prova "Inserisci a mano" o lo scanner.</li>';
   }
 
@@ -692,7 +692,7 @@
   function openProducts() {
     const list = myProductList();
     A().openSheet('<div class="sheet-head"><div><h3>I miei prodotti</h3><p class="muted">Salvati dalle scansioni: funzionano anche offline.</p></div><button class="icon-btn" data-close aria-label="Chiudi">×</button></div>' +
-      (list.length ? '<ul class="ev-list">' + list.map((p) => '<li>' + thumb(p, foodIcon(p.name, '📦'), 'up-emoji') + '<span class="up-body"><strong>' + esc(p.name) + '</strong><small>' + esc(p.brand || '') + ' · ' + fmt(p.kcal) + ' kcal/100 g' + (/^\d+$/.test(p.barcode) ? ' · ' + esc(p.barcode) : '') + '</small></span><button class="x x-pen" data-meals="ren-product" data-code="' + esc(p.barcode) + '" aria-label="Rinomina ' + esc(p.name) + '">✎</button><button class="x" data-meals="del-product" data-code="' + esc(p.barcode) + '" aria-label="Elimina">×</button></li>').join('') + '</ul>'
+      (list.length ? '<ul class="ev-list">' + list.map((p) => '<li>' + thumb(p, foodIcon(p.name, '📦'), 'up-emoji') + '<span class="up-body"><strong>' + esc(p.name) + '</strong><small>' + esc(p.brand || '') + ' · ' + fmt(p.kcal) + ' kcal/100 ' + umOf(p) + (/^\d+$/.test(p.barcode) ? ' · ' + esc(p.barcode) : '') + '</small></span><button class="x x-pen" data-meals="ren-product" data-code="' + esc(p.barcode) + '" aria-label="Rinomina ' + esc(p.name) + '">✎</button><button class="x" data-meals="del-product" data-code="' + esc(p.barcode) + '" aria-label="Elimina">×</button></li>').join('') + '</ul>'
         : '<p class="hint">Nessun prodotto salvato. Scansiona un codice a barre da "Aggiungi alimento".</p>'));
   }
 
