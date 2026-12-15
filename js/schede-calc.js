@@ -11,7 +11,7 @@
   function haystack(ex, lib) {
     const m = [ex.pri].concat(ex.sec).map((k) => lib.MUSCLES[k] || k);
     const q = ex.eq.map((k) => lib.EQUIP[k] || k);
-    return norm([ex.n, (lib.GROUPS[ex.g] || {}).label].concat(m, q).join(' '));
+    return norm([ex.n, (lib.GROUPS[ex.g] || {}).label].concat(ex.alt || [], m, q).join(' '));
   }
 
   // filtro: g = gruppo (facoltativo), q = testo, eq = attrezzatura (facoltativa)

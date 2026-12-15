@@ -320,7 +320,7 @@
   function libFor(name) {
     const L = window.EXLIB; if (!L) return null;
     const n = nrm(name); if (!n) return null;
-    let ex = L.EXERCISES.find((e) => nrm(e.n) === n);
+    let ex = L.EXERCISES.find((e) => nrm(e.n) === n) || L.EXERCISES.find((e) => (e.alt || []).some((a) => nrm(a) === n));
     if (!ex) { const a = ALIAS.find(([re]) => re.test(n)); if (a) ex = L.byId(a[1]); }
     if (!ex) ex = L.EXERCISES.find((e) => nrm(e.n).startsWith(n + ' '));
     if (ex) return { g: ex.g, pri: [ex.pri], sec: ex.sec, ex };

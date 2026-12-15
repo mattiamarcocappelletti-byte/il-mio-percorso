@@ -70,3 +70,12 @@ test('ricerca: trattini e spazi sono equivalenti', () => {
     assert.ok(C.filterExercises(LIB, { q }).some((e) => e.id === 'pushdown-cavi'), q);
   }
 });
+
+test('ricerca anche per nomi alternativi (es. inglesi)', () => {
+  const ids = (q) => C.filterExercises(LIB, { q }).map((e) => e.id);
+  assert.ok(ids('reverse fly').includes('reverse-fly-macchina'));
+  assert.ok(ids('reverse fly').includes('alzate-posteriori'));
+  assert.ok(ids('deadlift').includes('stacco-terra'));
+  assert.ok(ids('military press').includes('lento-avanti'));
+  for (const e of LIB.EXERCISES) if (e.alt) assert.ok(Array.isArray(e.alt) && e.alt.every((a) => typeof a === 'string' && a.length > 1), e.id);
+});

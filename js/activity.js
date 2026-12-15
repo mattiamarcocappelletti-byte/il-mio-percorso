@@ -537,7 +537,7 @@
   }
   function oxLib() { return window.EXLIB ? window.EXLIB.EXERCISES : []; }
   function oxOthers() {
-    const lib = new Set(oxLib().map((e) => oxNorm(e.n)));
+    const lib = new Set(); oxLib().forEach((e) => [e.n].concat(e.alt || []).forEach((n) => lib.add(oxNorm(n))));
     return exNames().filter((n) => !lib.has(oxNorm(n)));
   }
   // voci: { n, sub, id? }
@@ -577,7 +577,7 @@
   }
   function oxMatches(q) {
     const words = q.split(' ');
-    const pool = oxLib().map((e) => ({ n: e.n, id: e.id, sub: window.EXLIB.GROUPS[e.g].label, h: oxNorm(e.n + ' ' + window.EXLIB.GROUPS[e.g].label + ' ' + window.EXLIB.MUSCLES[e.pri]) }))
+    const pool = oxLib().map((e) => ({ n: e.n, id: e.id, sub: window.EXLIB.GROUPS[e.g].label, h: oxNorm([e.n, window.EXLIB.GROUPS[e.g].label, window.EXLIB.MUSCLES[e.pri]].concat(e.alt || []).join(' ')) }))
       .concat(oxOthers().concat(oxRecent()).map((n) => ({ n, sub: '', h: oxNorm(n) })));
     const seen = new Set(); const out = [];
     pool.forEach((it) => { const k = oxNorm(it.n); if (seen.has(k) || k === q) return; if (words.every((w) => it.h.includes(w))) { seen.add(k); out.push(it); } });
