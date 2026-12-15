@@ -414,6 +414,9 @@
       document.querySelectorAll('#aLvl button').forEach((x) => x.setAttribute('aria-checked', String(Number(x.dataset.v) === cur.lvl)));
       updateEstimate(); return true;
     }
+    if (a === 'ox-menu') { keepOne(); cur.oMenu = !cur.oMenu; render(); return true; }
+    if (a === 'ox-tab') { cur.oTab = b.dataset.v; const m = $('#oxMenu'); if (m) m.outerHTML = oxMenuHtml(); return true; }
+    if (a === 'ox-pick') { oxPick(b.dataset.n, b.dataset.id); return true; }
     if (a === 'one-mode') { keepOne(); cur.oneSec = b.dataset.v === 'sec'; render(); return true; }
     if (a === 'wo-cat') { cur.cat = b.dataset.c; render(); const el = document.querySelector('.wo-cat.on'); if (el) el.scrollIntoView({ inline: 'center', block: 'nearest' }); return true; }
     if (a === 'wo') { cur.wo = b.dataset.id; cur.done = {}; cur.view = 'wo'; render(); return true; }
@@ -436,7 +439,7 @@
     const t = e.target;
     if (t.id === 'aMin' || t.id === 'aKm' || t.id === 'aHr') { updateEstimate(); return true; }
     if (t.id === 'aElev') return true;
-    if (t.id === 'oName') { if (cur && cur.oneSec == null && /plank|hold|isometr|wall sit|sedia al muro|tenuta/i.test(t.value)) { keepOne(); cur.oneSec = true; render(); const n = $('#oName'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } return true; } oneLive(); return true; }
+    if (t.id === 'oName') { if (cur && cur.oneSec == null && /plank|hold|isometr|wall sit|sedia al muro|tenuta/i.test(t.value)) { keepOne(); cur.oneSec = true; render(); const n = $('#oName'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } return true; } if (e.type !== 'input') return true; cur.oName = t.value; const sg = $('#oSug'); if (sg) sg.innerHTML = oxSugHtml(); oneLive(); return true; }
     if (t.id === 'oS' || t.id === 'oR' || t.id === 'oKg') return true;
     if (t.id === 'aRpe' && window.RUN) {
       cur.rpe = Number(t.value); t.classList.remove('unset');
@@ -520,6 +523,71 @@
     Object.keys((window.ABS && window.ABS.TIPS) || {}).forEach((n) => set.add(n));
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'it'));
   }
+  /* Menu di scelta esercizio: libreria (per gruppo), recenti e altri nomi noti */
+  const oxNorm = (s) => (window.SCHEDE_CALC ? window.SCHEDE_CALC.norm(s) : String(s || '').toLowerCase());
+  function oxRecent() {
+    const seen = new Map();
+    (A().allDays() || []).slice().sort((a, b) => b.date.localeCompare(a.date)).forEach((d) => (d.acts || []).forEach((a) => (a.sets || []).forEach((x) => {
+      const n = String(x.n || '').trim(); if (n && !seen.has(oxNorm(n))) seen.set(oxNorm(n), n);
+    })));
+    return Array.from(seen.values()).slice(0, 8);
+  }
+  function oxLib() { return window.EXLIB ? window.EXLIB.EXERCISES : []; }
+  function oxOthers() {
+    const lib = new Set(oxLib().map((e) => oxNorm(e.n)));
+    return exNames().filter((n) => !lib.has(oxNorm(n)));
+  }
+  // voci: { n, sub, id? }
+  function oxItems(tab) {
+    const L = window.EXLIB;
+    if (tab === 'rec') return oxRecent().map((n) => ({ n, sub: 'Usato di recente' }));
+    if (tab === 'altri') return oxOthers().map((n) => ({ n, sub: '' }));
+    return oxLib().filter((e) => e.g === tab).map((e) => ({ n: e.n, sub: L.MUSCLES[e.pri] + ' · ' + e.eq.map((k) => L.EQUIP[k]).join(', '), id: e.id }));
+  }
+  function oxTabs() {
+    const L = window.EXLIB; const t = [];
+    if (oxRecent().length) t.push(['rec', 'Recenti']);
+    if (L) Object.keys(L.GROUPS).forEach((k) => t.push([k, L.GROUPS[k].label]));
+    t.push(['altri', 'Altri']);
+    return t;
+  }
+  function oxBtn(it) {
+    return '<li><button type="button" class="ox-item" data-ax="ox-pick" data-n="' + esc(it.n) + '"' + (it.id ? ' data-id="' + esc(it.id) + '"' : '') + '><b>' + esc(it.n) + '</b>' + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</button></li>';
+  }
+  function oxMenuHtml() {
+    const tabs = oxTabs();
+    if (!tabs.some((t) => t[0] === cur.oTab)) cur.oTab = tabs[0][0];
+    return '<div class="ox-menu" id="oxMenu"><div class="ox-tabs" role="tablist">' + tabs.map(([k, l]) => '<button type="button" role="tab" class="ox-tab" data-ax="ox-tab" data-v="' + k + '" aria-selected="' + (cur.oTab === k) + '">' + l + '</button>').join('') + '</div>' +
+      '<ul class="ox-list">' + oxItems(cur.oTab).map(oxBtn).join('') + '</ul></div>';
+  }
+  // suggerimenti mentre scrivi (o recenti a campo vuoto)
+  function oxSugHtml() {
+    if (cur.oMenu) return '';
+    const q = oxNorm(cur.oName || '');
+    if (!q) {
+      const r = oxRecent().slice(0, 5);
+      return r.length ? '<div class="ox-chips"><span>Recenti</span>' + r.map((n) => '<button type="button" class="ox-chip" data-ax="ox-pick" data-n="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>' : '';
+    }
+    const words = q.split(' ');
+    const pool = oxLib().map((e) => ({ n: e.n, id: e.id, sub: window.EXLIB.GROUPS[e.g].label, h: oxNorm(e.n + ' ' + window.EXLIB.GROUPS[e.g].label + ' ' + window.EXLIB.MUSCLES[e.pri]) }))
+      .concat(oxOthers().concat(oxRecent()).map((n) => ({ n, sub: '', h: oxNorm(n) })));
+    const seen = new Set(); const out = [];
+    pool.forEach((it) => { const k = oxNorm(it.n); if (seen.has(k) || k === q) return; if (words.every((w) => it.h.includes(w))) { seen.add(k); out.push(it); } });
+    out.sort((a, b) => (oxNorm(a.n).startsWith(q) ? 0 : 1) - (oxNorm(b.n).startsWith(q) ? 0 : 1));
+    return out.length ? '<ul class="ox-list ox-list-sug">' + out.slice(0, 6).map(oxBtn).join('') + '</ul>' : '';
+  }
+  function oxPick(n, id) {
+    keepOne();
+    cur.oName = n; cur.oMenu = false;
+    const ex = id && window.EXLIB ? window.EXLIB.byId(id) : (window.EXLIB ? window.EXLIB.EXERCISES.find((e) => oxNorm(e.n) === oxNorm(n)) : null);
+    if (ex) {
+      cur.oneSec = !!ex.t; cur.oS = ex.s;
+      const first = parseInt(String(ex.r), 10); if (first) cur.oR = String(first);
+    }
+    render();
+    const f = $('#oR'); if (f && !f.value) f.focus();
+  }
+
   function keepOne() {
     const v = (id) => ($('#' + id) ? $('#' + id).value : undefined);
     if ($('#oName')) cur.oName = v('oName'); if ($('#oS')) cur.oS = v('oS'); if ($('#oR')) cur.oR = v('oR'); if ($('#oKg')) cur.oKg = v('oKg');
@@ -528,10 +596,12 @@
     const sec = !!cur.oneSec;
     const day = A().getDay(A().viewKey());
     const extra = (day.acts || []).find((a) => a.one);
-    return '<div class="sheet-head"><div><h3>💪 Aggiungi un esercizio</h3><p class="muted">Solo quello che hai fatto: si somma agli esercizi extra di oggi</p></div><button class="icon-btn" data-close aria-label="Chiudi">×</button></div>' +
+    return '<div class="sheet-head"><div><h3>Aggiungi un esercizio</h3><p class="muted">Solo quello che hai fatto: si somma agli esercizi extra di oggi</p></div><button class="icon-btn" data-close aria-label="Chiudi">×</button></div>' +
       '<form class="ev-form" id="oneForm">' +
-      '<input type="text" id="oName" list="oneList" placeholder="Esercizio (es. Plank, Squat, Panca piana)" required maxlength="40" autocomplete="off" aria-label="Esercizio" value="' + esc(cur.oName || '') + '">' +
-      '<datalist id="oneList">' + exNames().map((n) => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
+      '<div class="ox-wrap"><input type="search" id="oName" name="ox-esercizio" placeholder="Esercizio (es. Plank, Squat, Panca piana)" required maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done" aria-label="Esercizio" value="' + esc(cur.oName || '') + '">' +
+      '<button type="button" class="ox-open' + (cur.oMenu ? ' on' : '') + '" data-ax="ox-menu" aria-expanded="' + !!cur.oMenu + '">' + (cur.oMenu ? 'Chiudi' : 'Elenco') + '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (cur.oMenu ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6') + '"/></svg></button></div>' +
+      '<div id="oSug" class="ox-sug">' + oxSugHtml() + '</div>' +
+      (cur.oMenu ? oxMenuHtml() : '') +
       '<div class="seg" id="oMode">' + [['rep', 'Ripetizioni'], ['sec', 'Secondi']].map(([k, l]) => '<button type="button" data-ax="one-mode" data-v="' + k + '" aria-checked="' + ((k === 'sec') === sec) + '">' + l + '</button>').join('') + '</div>' +
       '<div class="form-grid' + (sec ? ' fg-2' : '') + '">' +
       '<label class="field field-big"><span>Serie</span><input type="number" inputmode="numeric" min="1" max="20" id="oS" value="' + esc(cur.oS || 3) + '"></label>' +
