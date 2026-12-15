@@ -294,9 +294,66 @@
     raf = requestAnimationFrame(frame);
   }
 
+  /* ---------------- Mappa muscolare (al posto del disegno animato) ---------------- */
+  const nrm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[-–_/]/g, ' ').replace(/\s+/g, ' ').trim();
+  // nomi comuni nell'app → esercizio della libreria
+  const ALIAS = [
+    [/^panca( piana)?$/, 'panca-piana'], [/^panca inclinata/, 'panca-inclinata-manubri'], [/^croci( con manubri)?$/, 'croci-manubri'], [/^chest press/, 'chest-press'],
+    [/^dip( alle parallele)?$/, 'dip-petto'], [/^(flessioni|piegamenti|push up)$/, 'piegamenti'], [/^lento avanti|military/, 'lento-avanti'], [/^shoulder press/, 'shoulder-press-manubri'],
+    [/^alzate laterali/, 'alzate-laterali'], [/^face pull/, 'face-pull'], [/^(curl|curl manubri|curl bicipiti)$/, 'curl-manubri'], [/^curl (con )?bilanciere/, 'curl-bilanciere'],
+    [/^(french press|skull crusher)/, 'french-press'], [/^(push ?down|tricipiti al cavo)/, 'pushdown-cavi'], [/^(trazioni|pull up)/, 'trazioni'], [/^lat machine/, 'lat-machine'],
+    [/^rematore/, 'rematore-manubrio'], [/^(pulley|seated row)/, 'pulley-basso'], [/^stacco( da terra)?$/, 'stacco-terra'], [/^stacco rumeno/, 'stacco-rumeno'],
+    [/^squat$/, 'squat'], [/^squat bulgaro/, 'squat-bulgaro'], [/^goblet/, 'goblet-squat'], [/^(affondi|lunges?)/, 'affondi'], [/^leg press/, 'leg-press'], [/^leg curl/, 'leg-curl'],
+    [/^leg extension/, 'leg-extension'], [/^hip thrust/, 'hip-thrust'], [/^(calf|polpacci)/, 'calf-raise'], [/^crunch$/, 'crunch'], [/^plank$/, 'plank'], [/^plank laterale$/, 'plank-laterale'],
+    [/^russian twist/, 'russian-twist'], [/^dead bug/, 'dead-bug'], [/^(leg raise|sollevamento gambe)/, 'leg-raise-sbarra'], [/^(farmer|camminata del contadino)/, 'farmer-walk'],
+  ];
+  // esercizi fuori libreria: muscoli dedotti dal nome (gruppo per il colore)
+  const GUESS = [
+    [/obliq|laterale|russian|twist|bicycle|rotaz|windshield|tergicristallo/, 'addominali', ['obliqui'], ['addome']],
+    [/crunch|plank|addom|leg raise|hollow|mountain|climber|dead bug|sit ?up|v ?up|flutter|scissor|forbic|bird dog|sollevament/, 'addominali', ['addome'], ['obliqui']],
+    [/ponte|glute|hip|slanci/, 'gambe', ['glutei'], ['femorali']],
+    [/\bdip\b/, 'tricipiti', ['tricipiti'], ['petto', 'deltAnt']],
+    [/squat|affond|lunge|step ?up|sedia al muro|wall sit|salti/, 'gambe', ['quadricipiti'], ['glutei', 'polpacci']],
+    [/flession|push ?up|piegament/, 'petto', ['petto'], ['tricipiti', 'deltAnt']],
+    [/superman|iperestens/, 'schiena', ['lombari'], ['glutei']],
+  ];
+  function libFor(name) {
+    const L = window.EXLIB; if (!L) return null;
+    const n = nrm(name); if (!n) return null;
+    let ex = L.EXERCISES.find((e) => nrm(e.n) === n);
+    if (!ex) { const a = ALIAS.find(([re]) => re.test(n)); if (a) ex = L.byId(a[1]); }
+    if (!ex) ex = L.EXERCISES.find((e) => nrm(e.n).startsWith(n + ' '));
+    if (ex) return { g: ex.g, pri: [ex.pri], sec: ex.sec, ex };
+    const gu = GUESS.find(([re]) => re.test(n));
+    return gu ? { g: gu[1], pri: gu[2], sec: gu[3], ex: null } : null;
+  }
+
+  function openMap(name, sets, tip, m) {
+    const L = window.EXLIB; const g = L.GROUPS[m.g]; const ex = m.ex;
+    const mus = (a) => a.map((k) => L.MUSCLES[k]).join(', ');
+    const el = document.createElement('div');
+    el.className = 'exd';
+    el.id = 'exDemo';
+    el.innerHTML = '<div class="exd-card" role="dialog" aria-modal="true" aria-label="Muscoli: ' + esc(name) + '" style="--gc:' + g.color + '">' +
+      '<div class="exd-head"><div><h3>' + esc(name) + '</h3>' + (sets ? '<span class="exd-sets">' + esc(sets) + '</span>' : '') + '</div><button class="icon-btn" data-exd-close aria-label="Chiudi">×</button></div>' +
+      '<div class="exd-mapbox">' + window.MUSCLEMAP.svg({ pri: m.pri, sec: m.sec, color: g.color, label: 'Muscoli coinvolti: ' + mus(m.pri) }) +
+      '<div class="exd-legend"><span><i></i>Principale</span>' + (m.sec.length ? '<span><i class="sec"></i>Secondari</span>' : '') + '</div></div>' +
+      '<dl class="exd-mlist"><dt>Principale</dt><dd>' + esc(mus(m.pri)) + '</dd>' + (m.sec.length ? '<dt>Secondari</dt><dd>' + esc(mus(m.sec)) + '</dd>' : '') + '</dl>' +
+      (tip ? '<p class="exd-tip">' + esc(tip) + '</p>' : '') +
+      (ex ? '<div class="exd-sec"><b>Tecnica</b><ol>' + ex.tec.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ol></div>' +
+        '<div class="exd-sec exd-err"><b>Errori da evitare</b><ul>' + ex.err.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul></div>' : '') +
+      '<button class="btn btn-accent btn-block" data-exd-close>Ho capito</button></div>';
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('open'));
+    el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-exd-close]')) close(); });
+    return true;
+  }
+
   /* ---------------- Finestra ---------------- */
   function open(name, sets, tip) {
     const key = find(name);
+    const m = key === 'run' || key === 'walk' ? null : libFor(name);
+    if (m && window.MUSCLEMAP) { close(true); return openMap(name, sets, tip, m); }
     if (!key) return false;
     close(true);
     const def = M[key];
@@ -309,7 +366,7 @@
       '<div class="exd-mus"><span class="exd-dot"></span>' + esc(def.mus) + '</div>' +
       (tip ? '<p class="exd-tip">' + esc(tip) + '</p>' : '') +
       '<p class="exd-note">Illustrazione indicativa del movimento: vai piano e fermati se senti dolore.</p>' +
-      '<button class="btn btn-accent btn-block" data-exd-close>Ho capito 👍</button></div>';
+      '<button class="btn btn-accent btn-block" data-exd-close>Ho capito</button></div>';
     document.body.appendChild(el);
     animate(el.querySelector('svg'), key);
     requestAnimationFrame(() => el.classList.add('open'));
@@ -335,12 +392,17 @@
   }, true);
 
   const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="4.5" r="2.2" fill="currentColor"/><path d="M12.5 8.5l-3 4.5 3.2 2.2-1.7 5.3M12.5 8.5l3.6 3.5 3.4-.8M9.5 13l-4.3 1.3M12.7 15.2l4 1.6 1 4.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const MUS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.4" r="2.3" fill="currentColor"/><path d="M8.2 8.6h7.6l-1.1 6.2H9.3zM9.7 14.8l-.7 6.2M14.3 14.8l.7 6.2M8.2 8.6l-2.6 4.6M15.8 8.6l2.6 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   // per ora gli esempi si vedono solo per corsa, camminata ed esercizi con attrezzi:
   // quelli a corpo libero sono nascosti finché i disegni non sono più precisi
   const SHOW_PROPS = ['db', 'cable', 'bench', 'pbar', 'bar'];
+  // ora per gli esercizi si mostra la mappa dei muscoli (anche a corpo libero); l'animazione resta per corsa e camminata
   const visible = (k) => !!k && (k === 'run' || k === 'walk' || SHOW_PROPS.includes(M[k].prop));
   function button(name, sets, tip) {
-    if (!visible(find(name))) return '';
+    const k = find(name);
+    const mapBtn = !(k === 'run' || k === 'walk') && !!libFor(name);
+    if (!(k === 'run' || k === 'walk' || mapBtn || visible(k))) return '';
+    if (mapBtn) return '<button type="button" class="demo-btn" data-demo="' + esc(name) + '" data-sets="' + esc(sets || '') + '" data-tip="' + esc(tip || '') + '" aria-label="Muscoli e tecnica: ' + esc(name) + '">' + MUS_ICON + '<small>muscoli</small></button>';
     return '<button type="button" class="demo-btn" data-demo="' + esc(name) + '" data-sets="' + esc(sets || '') + '" data-tip="' + esc(tip || '') + '" aria-label="Guarda come si fa: ' + esc(name) + '">' + ICON + '<small>guarda</small></button>';
   }
 
@@ -350,5 +412,5 @@
     return '<svg class="exm" viewBox="' + viewFor(def, base) + '"><g>' + stage(def, place(def, def.f[0], base)) + '</g><g>' + figure(place(def, def.f[i], base), def) + '</g></svg>';
   }
 
-  window.EXMOVES = { find, open, close, button, still, M, MAP };
+  window.EXMOVES = { find, open, close, button, still, libFor, M, MAP };
 })();

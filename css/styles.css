@@ -1366,3 +1366,20 @@ body.kb-open .sheet-panel { max-height: calc(var(--vvh, 100dvh) - 10px); padding
 .set-ox:empty { display: none; }
 .set-ox .ox-list { max-height: 260px; }
 .sets-actions .btn .ico { margin-right: 2px; }
+
+/* ---------- v2.15.3 Finestra esercizio: mappa dei muscoli ---------- */
+.exd-mapbox { border-radius: 20px; padding: 12px 28px 8px; background: radial-gradient(120% 90% at 70% 0%, color-mix(in srgb, var(--gc) 14%, transparent), transparent 60%), color-mix(in srgb, var(--gc) 6%, var(--surface-2)); }
+.exd-mapbox .mm { max-width: 280px; margin: 0 auto; }
+.exd-legend { display: flex; justify-content: center; gap: 16px; margin-top: 6px; font-size: .76rem; color: var(--muted); }
+.exd-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.exd-legend i { width: 12px; height: 12px; border-radius: 4px; background: var(--gc); }
+.exd-legend i.sec { opacity: .38; }
+.exd-mlist { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: .92rem; }
+.exd-mlist dt { color: var(--muted); font-size: .8rem; padding-top: 1px; }
+.exd-mlist dd { margin: 0; font-weight: 700; }
+.exd-sec { background: var(--surface-2); border-radius: 16px; padding: 12px 14px; font-size: .9rem; line-height: 1.4; }
+.exd-sec b { display: block; margin-bottom: 6px; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.exd-sec ol, .exd-sec ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.exd-err li::marker { color: var(--danger); }
+.exd-card .btn-block { min-height: 52px; font-weight: 800; }
+.exd-card .exd-sets { color: var(--gc, var(--forza)); background: color-mix(in srgb, var(--gc, var(--forza)) 14%, transparent); }
