@@ -115,6 +115,7 @@
     h += searchBox('Cerca un esercizio o un muscolo');
     if (nav.q) return h + '<div id="schList">' + list(C().filterExercises(lib, { q: nav.q }), true) + '</div>';
     h += plansHtml();
+    if (window.ALLENA_PROG && runReady) h += window.ALLENA_PROG.homeCard();
     h += '<h3 class="section-title">Libreria esercizi</h3><div class="sch-groups">';
     Object.keys(lib.GROUPS).forEach((k) => {
       const g = lib.GROUPS[k];
@@ -156,6 +157,7 @@
       '<div><small>Recupero</small><b>' + C().fmtRest(ex.rec) + '</b></div></div>' +
       '<p class="sch-note">Valori consigliati. In ogni scheda puoi impostare i tuoi.</p></div>';
     h += '<button class="btn btn-accent btn-block sch-addto" type="button" data-sch="add-to" data-id="' + ex.id + '">' + ico('plus', 18) + 'Aggiungi a una scheda</button>';
+    if (window.ALLENA_PROG && runReady) h += window.ALLENA_PROG.recordCard(ex.id);
     h += '<h3 class="section-title">Tecnica</h3><ol class="card sch-steps">' + ex.tec.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ol>';
     h += '<h3 class="section-title">Errori da evitare</h3><ul class="card sch-errs">' + ex.err.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>';
     return h;
@@ -247,10 +249,11 @@
     if (!store) { loadStore().then(render); root.innerHTML = '<p class="hint">Caricamento…</p>'; return; }
     if (R && !runReady) { R.load().then(() => { runReady = true; render(); }); if (!root.innerHTML) root.innerHTML = '<p class="hint">Caricamento…</p>'; return; }
     const t = top();
-    root.innerHTML = t.v === 'run' ? R.runHtml() : t.v === 'fine' ? R.doneHtml(t.id) : t.v === 'ex' ? exHtml(t.id) : t.v === 'group' ? groupHtml(t.g) : t.v === 'plan' ? planHtml(t.id) : t.v === 'pick' ? pickHtml(t.id) : homeHtml();
+    const P = window.ALLENA_PROG;
+    root.innerHTML = t.v === 'run' ? R.runHtml() : t.v === 'fine' ? R.doneHtml(t.id) : t.v === 'prog' ? P.progHtml() : t.v === 'exprog' ? P.exHtml(t.id) : t.v === 'sess' ? P.sessHtml(t.id) : t.v === 'ex' ? exHtml(t.id) : t.v === 'group' ? groupHtml(t.g) : t.v === 'plan' ? planHtml(t.id) : t.v === 'pick' ? pickHtml(t.id) : homeHtml();
     root.classList.toggle('sch-picking', t.v === 'pick');
     root.classList.toggle('sch-running', t.v === 'run');
-    const view = $('#view-schede'); if (view) view.classList.toggle('sch-no-fab', t.v === 'pick' || t.v === 'run' || t.v === 'fine');
+    const view = $('#view-schede'); if (view) view.classList.toggle('sch-no-fab', ['pick', 'run', 'fine', 'prog', 'exprog', 'sess'].includes(t.v));
   }
   let runReady = false;
   const runBanner = () => (window.ALLENA && runReady ? window.ALLENA.banner() : '');
@@ -539,6 +542,10 @@
     goRun: () => showRunScreen({ v: 'run' }),
     goDone: (id) => showRunScreen({ v: 'fine', id }, true),
     leaveRun: () => { if (top().v === 'run') { if (nav.stack.length > 1) nav.stack.pop(); else nav.stack = [{ v: 'home' }]; } render(); window.scrollTo({ top: 0 }); },
+    go: (screen) => go(screen),
+    back: () => back(),
+    newPlan: () => { pendingEx = null; nameSheet('new'); },
+    openProg: () => showRunScreen({ v: 'prog' }),
     home: () => { while (nav.stack.length > 1) nav.stack.pop(); nav.stack[0] = { v: 'home' }; render(); window.scrollTo({ top: 0 }); },
   };
   window.SCHEDE = { open, render, back, _ };

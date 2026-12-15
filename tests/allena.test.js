@@ -173,3 +173,79 @@ test('salvataggio a ogni serie e ripresa dopo la chiusura dell\'app', async () =
   assert.equal(h[0].end, T0 + 5000);
   assert.equal(h[0].rest, null);
 });
+
+/* ---------- Fase 4: progressi ---------- */
+const DAY = 86400000;
+function sessAt(t, panca, piegamenti, id) {
+  let s = W.startSession(plan(), LIB, [], t, id);
+  panca.forEach((v, j) => { s = W.completeSet(s, 0, j, t, { kg: v[0], reps: v[1] }); });
+  (piegamenti || []).forEach((r, j) => { s = W.completeSet(s, 2, j, t, { reps: r }); });
+  return W.finishSession(s, t + 3600000);
+}
+const MON = new Date(2026, 11, 7, 18, 0).getTime(); // lunedì 7 dicembre 2026
+
+test('storico di un esercizio con pesi, ripetizioni e volume', () => {
+  const a = sessAt(MON, [[60, 10], [62.5, 8]], [12, 10], 'a');
+  const b = sessAt(MON + 3 * DAY, [[65, 6]], [], 'b');
+  const log = W.exerciseLog([b, a], 'panca-piana');
+  assert.deepEqual(log.map((e) => e.id), ['a', 'b']);
+  assert.equal(log[0].maxKg, 62.5);
+  assert.equal(log[0].vol, 1100);
+  assert.deepEqual(log[0].sets, [{ kg: 60, reps: 10 }, { kg: 62.5, reps: 8 }]);
+  assert.equal(log[1].vol, 390);
+  // sessione non finita o senza serie fatte: esclusa
+  const open = W.startSession(plan(), LIB, [], MON, 'x');
+  assert.equal(W.exerciseLog([open], 'panca-piana').length, 0);
+});
+
+test('record: peso massimo, volume massimo, ripetizioni a corpo libero', () => {
+  const a = sessAt(MON, [[60, 10], [62.5, 8]], [12, 10], 'a');
+  const b = sessAt(MON + 3 * DAY, [[65, 6]], [15], 'b');
+  const r = W.records([a, b], 'panca-piana');
+  assert.deepEqual(r.maxKg, { v: 65, t: MON + 3 * DAY, id: 'b' });
+  assert.deepEqual(r.maxVol, { v: 1100, t: MON, id: 'a' });
+  assert.equal(r.n, 2);
+  const bw = W.records([a, b], 'piegamenti');
+  assert.equal(bw.bw, true);
+  assert.equal(bw.maxReps.v, 15);
+  assert.equal(bw.maxKg.v, 0);
+  assert.equal(W.records([a], 'squat'), null);
+});
+
+test('esercizi fatti e allenamenti a settimana', () => {
+  const a = sessAt(MON, [[60, 10]], [12], 'a');
+  const b = sessAt(MON + 2 * DAY, [[60, 10]], [], 'b');
+  const c = sessAt(MON - 7 * DAY, [[50, 10]], [], 'c');
+  const d = sessAt(MON - 30 * DAY, [[50, 10]], [], 'd');
+  const ex = W.exercisesDone([a, b, c, d]);
+  assert.deepEqual(ex.map((e) => [e.exId, e.n]), [['panca-piana', 4], ['piegamenti', 1]]);
+  assert.equal(W.weekStart(MON + 6 * DAY + 3600000), new Date(2026, 11, 7).getTime()); // domenica sera → lunedì
+  const w = W.weekly([a, b, c, d], MON + 4 * DAY, 4);
+  assert.deepEqual(w.map((x) => x.n), [0, 0, 1, 2]);
+  assert.equal(w[3].start, new Date(2026, 11, 7).getTime());
+});
+
+test('nuovi record rispetto allo storico (la prima volta non conta)', () => {
+  const a = sessAt(MON, [[60, 10], [60, 10]], [12], 'a');
+  const b = sessAt(MON + DAY, [[62.5, 10], [60, 10]], [14], 'b');
+  const prs = W.prsOf(b, [a]);
+  assert.deepEqual(prs.map((x) => [x.exId, x.k, x.v]), [['panca-piana', 'kg', 62.5], ['panca-piana', 'vol', 1225], ['piegamenti', 'reps', 14]]);
+  assert.deepEqual(W.prsOf(a, []), []);
+});
+
+test('modificare o eliminare la scheda non cambia lo storico; eliminare una sessione sì', async () => {
+  const kv = memKV(); const st = W.createSessionStore(kv);
+  let p = plan();
+  const a = sessAt(MON, [[60, 10]], [], 'a');
+  await st.addHistory(a);
+  await st.addHistory(sessAt(MON + DAY, [[61, 10]], [], 'b'));
+  p = C.renamePlan(C.removeItem(p, p.items[0].uid), 'Cambiata');
+  const ps = C.createPlanStore(kv); await ps.put(p); await ps.remove(p.id);
+  const st2 = W.createSessionStore(kv); const h = await st2.loadHistory();
+  assert.equal(h.length, 2);
+  assert.equal(h[1].planName, 'Push');
+  assert.equal(W.records(h, 'panca-piana').maxKg.v, 61);
+  await st2.removeHistory('b');
+  const h2 = await W.createSessionStore(kv).loadHistory();
+  assert.deepEqual(h2.map((x) => x.id), ['a']);
+});

@@ -1,5 +1,5 @@
 /* Service worker: cache offline + promemoria locali. */
-const VERSION = 'v2.17.1';
+const VERSION = 'v2.18.0';
 const CACHE = 'percorso-' + VERSION;
 const ASSETS = [
   './',
@@ -26,6 +26,7 @@ const ASSETS = [
   './js/musclemap.js',
   './js/allena-calc.js',
   './js/allena.js',
+  './js/allena-prog.js',
   './js/schede.js',
   './js/onboarding.js',
   './js/vendor/zxing.min.js',

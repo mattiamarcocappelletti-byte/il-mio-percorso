@@ -120,10 +120,18 @@
     h += '<div class="card run-sum"><span class="run-sum-ico">' + ico('check', 30) + '</span><h3>Ottimo lavoro!</h3>' +
       '<div class="sch-stats"><div><small>Durata</small><b>' + m.min + ' min</b></div><div><small>Serie fatte</small><b>' + m.done + '/' + m.total + '</b></div><div><small>Volume</small><b>' + fmtKg(m.volume) + ' kg</b></div></div>' +
       '<p class="sch-note">Salvato nello storico e tra le attività del giorno.' + (m.skip ? ' Serie saltate: ' + m.skip + '.' : '') + '</p></div>';
+    const prev = sstore.history().filter((x) => x.id !== s.id && x.start < s.start);
+    const prs = W().prsOf(s, prev);
+    if (prs.length) {
+      const lab = { kg: (v) => fmtN(v) + ' kg', vol: (v) => fmtKg(v) + ' kg di volume', reps: (v) => v + ' ripetizioni', sec: (v) => v + ' s' };
+      h += '<div class="card run-prs"><b>' + ico('sparkle', 18) + (prs.length === 1 ? 'Nuovo record!' : prs.length + ' nuovi record!') + '</b><ul>' +
+        prs.map((p) => '<li><span>' + esc(p.name) + '</span><b>' + lab[p.k](p.v) + '</b></li>').join('') + '</ul></div>';
+    }
     h += '<h3 class="section-title">Esercizi</h3><ul class="card run-sum-list">' + m.perEx.map((e) => '<li><span><b>' + esc(e.name) + '</b><small>' + e.done + '/' + e.total + ' serie' +
       (e.done ? (e.t ? ' · max ' + e.maxReps + ' s' : e.maxKg ? ' · max ' + fmtN(e.maxKg) + ' kg' : ' · max ' + e.maxReps + ' rip') : '') + '</small></span>' +
       '<b class="run-sum-v">' + (e.volume ? fmtKg(e.volume) + ' kg' : '') + '</b></li>').join('') + '</ul>';
     h += '<button type="button" class="btn btn-accent btn-block sch-cta" data-run="fine-ok">Fatto</button>';
+    h += '<button type="button" class="btn btn-block sch-cta" data-prog="open">' + ico('pulse', 18) + 'Vedi i progressi</button>';
     return h;
   }
 
@@ -328,6 +336,20 @@
     if (A().sound) A().sound('reward');
     if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
   }
+  // elimina un allenamento dallo storico e dalle attività del giorno in cui era stato registrato
+  async function removeSession(id) {
+    const s = sstore.history().find((x) => x.id === id);
+    try { await sstore.removeHistory(id); } catch (_) { toast('Non sono riuscito a eliminare. Riprova.', 'var(--danger)'); return false; }
+    try {
+      if (s) {
+        const day = A().getDay(window.APP_DATA.dateKey(new Date(s.start)));
+        const n = (day.acts || []).length;
+        day.acts = (day.acts || []).filter((a) => a.sess !== id);
+        if (day.acts.length !== n) { A().saveDay(day); if (A().renderAll) A().renderAll(); }
+      }
+    } catch (_) { /* ignora */ }
+    return true;
+  }
   async function discard() {
     active = null;
     try { await sstore.clearActive(); } catch (_) { /* ignora */ }
@@ -376,7 +398,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
   window.ALLENA = {
-    load, runHtml, doneHtml, banner, start, resume, pickSheet,
+    load, runHtml, doneHtml, banner, start, resume, pickSheet, removeSession,
     active: () => active, history: () => (sstore ? sstore.history() : []),
   };
 })();

@@ -196,6 +196,11 @@
       clearActive: () => kv.setKV('sessione', null),
       async loadHistory() { const h = await kv.getKV('sessioni', []); hist = Array.isArray(h) ? h : []; return hist; },
       history: () => hist,
+      async removeHistory(id) {
+        hist = hist.filter((x) => x.id !== id);
+        await kv.setKV('sessioni', hist);
+        return hist;
+      },
       async addHistory(s) {
         hist = [s].concat(hist.filter((x) => x.id !== s.id));
         await kv.setKV('sessioni', hist);
@@ -204,11 +209,89 @@
     };
   }
 
+  /* ---------- progressi (Fase 4) ---------- */
+  // per ogni allenamento in cui l'esercizio ha serie completate, in ordine di data
+  function exerciseLog(history, exId) {
+    const out = [];
+    (history || []).forEach((s) => {
+      if (!s || !s.end || !Array.isArray(s.items)) return;
+      const its = s.items.filter((it) => it.exId === exId);
+      const done = [];
+      its.forEach((it) => it.sets.forEach((x) => { if (x.st === 'done') done.push({ kg: x.kg || 0, reps: x.reps || 0 }); }));
+      if (!done.length) return;
+      const t = !!its[0].t;
+      out.push({
+        id: s.id, t: s.start, end: s.end, name: its[0].name, timed: t, bw: !!its[0].bw, sets: done,
+        maxKg: done.reduce((m, x) => Math.max(m, x.kg), 0),
+        maxReps: done.reduce((m, x) => Math.max(m, x.reps), 0),
+        reps: done.reduce((m, x) => m + x.reps, 0),
+        vol: t ? 0 : Math.round(done.reduce((m, x) => m + x.kg * x.reps, 0) * 100) / 100,
+      });
+    });
+    return out.sort((a, b) => a.t - b.t);
+  }
+  // record: peso massimo e volume massimo in un allenamento; ripetizioni (o secondi) massime
+  function records(history, exId) {
+    const log = exerciseLog(history, exId);
+    if (!log.length) return null;
+    const best = (k) => log.reduce((b, e) => (e[k] > b.v ? { v: e[k], t: e.t, id: e.id } : b), { v: 0, t: null, id: null });
+    return { n: log.length, last: log[log.length - 1].t, timed: log[0].timed, bw: log[0].bw, maxKg: best('maxKg'), maxVol: best('vol'), maxReps: best('maxReps') };
+  }
+  // esercizi fatti almeno una volta, dal più recente
+  function exercisesDone(history) {
+    const seen = {};
+    (history || []).forEach((s) => {
+      if (!s || !s.end || !Array.isArray(s.items)) return;
+      s.items.forEach((it) => {
+        if (!it.sets.some((x) => x.st === 'done')) return;
+        const e = seen[it.exId] || (seen[it.exId] = { exId: it.exId, name: it.name, g: it.g, t: !!it.t, bw: !!it.bw, n: 0, last: 0, ids: {} });
+        if (!e.ids[s.id]) { e.ids[s.id] = 1; e.n++; }
+        if (s.start >= e.last) { e.last = s.start; e.name = it.name; }
+      });
+    });
+    return Object.values(seen).map((e) => { delete e.ids; return e; }).sort((a, b) => b.last - a.last);
+  }
+  // lunedì 00:00 (ora locale) della settimana di t
+  function weekStart(t) {
+    const d = new Date(t); d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return d.getTime();
+  }
+  // allenamenti a settimana, le ultime `weeks` settimane (la corrente per ultima)
+  function weekly(history, now, weeks) {
+    weeks = weeks || 8;
+    const cur = weekStart(now || Date.now());
+    const out = [];
+    for (let i = weeks - 1; i >= 0; i--) { const d = new Date(cur); d.setDate(d.getDate() - 7 * i); out.push({ start: d.getTime(), n: 0 }); }
+    (history || []).forEach((s) => {
+      if (!s || !s.end || !s.items || !s.items.some((it) => it.sets.some((x) => x.st === 'done'))) return;
+      const w = weekStart(s.start); const b = out.find((x) => x.start === w); if (b) b.n++;
+    });
+    return out;
+  }
+  // nuovi record di una sessione rispetto allo storico precedente (la prima volta non è un record)
+  function prsOf(sess, prev) {
+    const out = [];
+    const seen = {};
+    sess.items.forEach((it) => {
+      if (seen[it.exId]) return; seen[it.exId] = 1;
+      const old = records(prev, it.exId);
+      const now = records([Object.assign({}, sess, { end: sess.end || 1 })], it.exId);
+      if (!old || !now) return;
+      if (it.t) { if (now.maxReps.v > old.maxReps.v) out.push({ exId: it.exId, name: it.name, k: 'sec', v: now.maxReps.v }); return; }
+      if (now.maxKg.v > old.maxKg.v) out.push({ exId: it.exId, name: it.name, k: 'kg', v: now.maxKg.v });
+      else if (it.bw && !now.maxKg.v && now.maxReps.v > old.maxReps.v) out.push({ exId: it.exId, name: it.name, k: 'reps', v: now.maxReps.v });
+      if (now.maxVol.v > old.maxVol.v && old.maxVol.v > 0) out.push({ exId: it.exId, name: it.name, k: 'vol', v: now.maxVol.v });
+    });
+    return out;
+  }
+
   const api = {
     cleanKg, cleanReps, firstNum, lastSets, startSession,
     editSet, completeSet, skipSet, reopenSet, isLastOpen, nextOpen, goTo,
     restLeft, pauseRest, resumeRest, addRest, skipRest, fmtClock,
     itemVolume, sessionVolume, counts, summary, finishSession, toActSets, createSessionStore,
+    exerciseLog, records, exercisesDone, weekStart, weekly, prsOf,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ALLENA_CALC = api;
