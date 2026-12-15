@@ -224,7 +224,8 @@
     if (st.kind === 'day') drawDay(c, W, H, story);
     else if (st.kind === 'week') drawWeek(c, W, H, story);
     else drawMilestone(c, W, H, story);
-    const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
+    // JPEG: è il formato che WhatsApp e le altre app accettano sempre (il PNG a volte viene rifiutato)
+    const blob = await new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.92));
     if (st.url) URL.revokeObjectURL(st.url);
     st.blob = blob; st.url = URL.createObjectURL(blob);
     const img = $('#shareImg'); if (img) { img.src = st.url; img.classList.toggle('story', story); }
@@ -248,13 +249,23 @@
 
   async function go() {
     if (!st.blob) return;
-    const name = 'il-mio-percorso-' + (st.kind === 'week' ? 'settimana' : st.kind === 'goal' ? 'traguardo' : 'giornata') + '.png';
-    const file = new File([st.blob], name, { type: 'image/png' });
+    const name = 'il-mio-percorso-' + (st.kind === 'week' ? 'settimana' : st.kind === 'goal' ? 'traguardo' : 'giornata') + '.jpg';
+    const file = new File([st.blob], name, { type: 'image/jpeg', lastModified: Date.now() });
     const textMsg = st.kind === 'week' ? 'La mia settimana su Il mio percorso 💪' : st.kind === 'goal' ? 'Nuovo traguardo! 🏆' : 'La mia giornata su Il mio percorso 🔥';
-    const data = { files: [file], text: textMsg + '\n' + URL_APP };
-    try {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share(data); A().toast('Condiviso! Grazie per il passaparola 🙌', 'var(--accent)'); return; }
-    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const caption = textMsg + '\n' + URL_APP;
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      // Solo l'immagine: WhatsApp rifiuta la condivisione se insieme al file arrivano anche testo/link
+      // (apre la pagina d'aiuto "impossibile condividere"). Il testo va negli appunti, da incollare.
+      let copied = false;
+      try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(caption).catch(() => {}); copied = true; } } catch (e) { /* niente appunti */ }
+      try {
+        await navigator.share({ files: [file] });
+        A().toast(copied ? 'Condiviso! Il testo col link è negli appunti: incollalo 📋' : 'Condiviso! Grazie per il passaparola 🙌', 'var(--accent)');
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
     // senza menu Condividi (es. computer): scarica l'immagine
     const a = document.createElement('a'); a.href = st.url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     A().toast('Immagine salvata 📥', 'var(--accent)');
