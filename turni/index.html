@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Turni Studio</title>
+<meta name="description" content="Crea e condividi i turni in pochi secondi.">
+<script>
+document.documentElement.className = 'js';
+/* Se il programma si blocca (es. anteprima di WhatsApp o dell'app File), mostra l'avviso invece di una pagina vuota */
+window.__turniFail = function () { document.documentElement.className = ''; };
+window.addEventListener('error', function () { if (!window.__turniOk) window.__turniFail(); });
+setTimeout(function () { if (!window.__turniOk) window.__turniFail(); }, 2500);
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0a0f1f;
+    --bg2: #111833;
+    --card: rgba(255,255,255,0.045);
+    --card-b: rgba(255,255,255,0.09);
+    --field: rgba(255,255,255,0.06);
+    --field-b: rgba(255,255,255,0.10);
+    --text: #f2f4fa;
+    --muted: #8d96b3;
+    --am: #f08a2e;
+    --am-soft: rgba(240,138,46,0.14);
+    --pm: #3d95ea;
+    --pm-soft: rgba(61,149,234,0.14);
+    --primary: linear-gradient(135deg, #f08a2e 0%, #e2683a 100%);
+    --danger: #ff6b6b;
+    --radius: 18px;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(900px 500px at 100% -10%, rgba(61,149,234,0.18), transparent 60%),
+      radial-gradient(700px 500px at -10% 10%, rgba(240,138,46,0.14), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    padding: env(safe-area-inset-top, 0px) 16px calc(110px + var(--safe-b));
+    overflow-x: hidden;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+
+  /* Header */
+  header { padding: 22px 0 18px; display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 13px; flex: none;
+    background: var(--primary);
+    display: grid; place-items: center;
+    box-shadow: 0 8px 24px rgba(240,138,46,0.35);
+  }
+  .logo svg { width: 22px; height: 22px; }
+  header h1 { margin: 0; font: 800 20px/1.1 Montserrat, sans-serif; letter-spacing: -0.2px; }
+  header p { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+
+  /* Preview */
+  .preview {
+    background: #fff; border-radius: var(--radius); padding: 10px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.06);
+    margin-bottom: 22px; position: relative;
+  }
+  .preview canvas { width: 100%; height: auto; display: block; border-radius: 10px; }
+  .badge {
+    position: absolute; top: -10px; left: 16px;
+    background: #1b2346; color: #cfd6ee; font-size: 11px; font-weight: 600;
+    padding: 4px 10px; border-radius: 99px; letter-spacing: .4px; text-transform: uppercase;
+    border: 1px solid var(--card-b);
+  }
+
+  /* Sections */
+  .section { margin-bottom: 22px; }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 10px; }
+  .sec-title { display: flex; align-items: center; gap: 10px; font: 800 15px Montserrat, sans-serif; letter-spacing: .3px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .count { font: 600 12px Inter, system-ui, sans-serif; color: var(--muted); background: var(--field); padding: 3px 9px; border-radius: 99px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--card-b);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 10px;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    position: relative; overflow: hidden;
+    animation: pop .25s ease;
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+  .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+  .card.am::before { background: var(--am); }
+  .card.pm::before { background: var(--pm); }
+
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field span { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  input {
+    font: 600 16px Inter, sans-serif; /* 16px evita lo zoom su iPhone */
+    color: var(--text); background: var(--field); border: 1px solid var(--field-b);
+    border-radius: 12px; padding: 12px 13px; width: 100%; min-width: 0; min-height: 48px;
+    transition: border-color .15s, background .15s;
+    -webkit-appearance: none; appearance: none;
+  }
+  input::placeholder { color: #5b6485; }
+  input:focus { outline: none; border-color: rgba(240,138,46,0.7); background: rgba(255,255,255,0.08); }
+  input[type="time"] { color-scheme: dark; display: block; }
+  input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+  input.ref { font: 800 18px Montserrat, sans-serif; text-transform: uppercase; letter-spacing: .3px; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .grid .full { grid-column: 1 / -1; }
+
+  .card-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; gap: 8px; }
+  .seg { display: inline-flex; background: var(--field); border: 1px solid var(--field-b); border-radius: 12px; padding: 3px; }
+  .seg button {
+    border: 0; background: transparent; color: var(--muted); font: 700 13px Inter, system-ui, sans-serif;
+    padding: 8px 14px; border-radius: 9px; cursor: pointer; min-height: 36px;
+  }
+  .seg button.on.am { background: var(--am); color: #fff; }
+  .seg button.on.pm { background: var(--pm); color: #fff; }
+  .tools { display: flex; gap: 6px; }
+  .ib {
+    width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--field-b);
+    background: var(--field); color: var(--text); display: grid; place-items: center; cursor: pointer;
+  }
+  .ib svg { width: 18px; height: 18px; }
+  .ib:disabled { opacity: .3; cursor: default; }
+  .ib.del { color: var(--danger); }
+  .ib:active:not(:disabled) { transform: scale(.94); }
+
+  .add {
+    width: 100%; min-height: 52px; border-radius: var(--radius); cursor: pointer;
+    border: 1.5px dashed var(--field-b); background: transparent; color: var(--text);
+    font: 700 14px Inter, system-ui, sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .add.am { border-color: rgba(240,138,46,0.45); color: #ffb57a; background: var(--am-soft); }
+  .add.pm { border-color: rgba(61,149,234,0.45); color: #8cc3f7; background: var(--pm-soft); }
+  .add:active { transform: scale(.99); }
+
+  .title-card { margin-bottom: 22px; }
+  .reset { background: none; border: 0; color: var(--muted); font: 600 13px Inter, system-ui, sans-serif; text-decoration: underline; cursor: pointer; padding: 12px; display: block; margin: 4px auto 0; }
+
+  /* Bottom bar */
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    padding: 12px 16px calc(12px + var(--safe-b));
+    background: linear-gradient(to top, rgba(10,15,31,0.98) 60%, rgba(10,15,31,0));
+  }
+  .bar-in { max-width: 720px; margin: 0 auto; display: flex; gap: 10px; }
+  .btn {
+    min-height: 54px; border-radius: 16px; border: 0; cursor: pointer;
+    font: 700 15px Inter, system-ui, sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px;
+    color: var(--text); background: rgba(255,255,255,0.08); border: 1px solid var(--field-b);
+    padding: 0 16px;
+  }
+  .btn svg { width: 20px; height: 20px; }
+  .btn.primary { flex: 1; background: var(--primary); border: 0; color: #fff; box-shadow: 0 10px 28px rgba(240,138,46,0.35); }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .5; }
+
+  /* Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(92px + var(--safe-b)); transform: translate(-50%, 20px);
+    background: #1d2547; color: #fff; border: 1px solid var(--card-b);
+    padding: 11px 16px; border-radius: 99px; font: 600 14px Inter, system-ui, sans-serif; opacity: 0;
+    transition: .25s; pointer-events: none; z-index: 20; white-space: nowrap;
+    max-width: calc(100vw - 32px); display: flex; align-items: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  }
+  .toast .msg { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .toast button { flex: none; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* Finestra immagine (tieni premuto per copiare) */
+  .sheet {
+    position: fixed; inset: 0; z-index: 30; display: none;
+    background: rgba(5,8,18,0.92); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    padding: 20px 16px calc(20px + var(--safe-b)); overflow-y: auto;
+  }
+  .sheet.open { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+  .sheet p { margin: 0; text-align: center; font: 600 15px/1.4 Inter, system-ui, sans-serif; color: var(--text); max-width: 420px; }
+  .sheet p b { color: #ffb57a; }
+  .sheet img {
+    max-width: 100%; max-height: 62vh; border-radius: 12px; background: #fff; display: block;
+    -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto;
+  }
+  .sheet .btn { width: 100%; max-width: 420px; }
+
+  /* Avviso per le anteprime (WhatsApp, File) che non eseguono il codice */
+  .nojs { background: #fff; color: #0f2350; border-radius: var(--radius); padding: 20px; font-size: 16px; line-height: 1.5; }
+  .nojs h2 { margin: 0 0 8px; font: 800 20px/1.2 Montserrat, system-ui, sans-serif; }
+  .nojs p { margin: 0 0 12px; }
+  .nojs a { color: #0b5cad; font-weight: 700; overflow-wrap: anywhere; }
+  .js .nojs { display: none; }
+  html:not(.js) .preview, html:not(.js) .title-card, html:not(.js) .reset, html:not(.js) .bar { display: none; }
+  [hidden] { display: none !important; }
+
+  @media (min-width: 640px) {
+    .grid { grid-template-columns: 1.2fr 1fr 1fr; }
+    .grid .full { grid-column: auto; }
+    .card { padding: 16px 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
+    </div>
+    <div>
+      <h1>Turni Studio</h1>
+      <p>Crea e condividi i turni in pochi secondi</p>
+    </div>
+  </header>
+
+  <div class="nojs">
+    <h2>Qui il tool non può funzionare</h2>
+    <p>Questa è solo l'anteprima del file: WhatsApp e l'app File non fanno partire il programma.</p>
+    <p>Apri il tool dal link, in Safari o Chrome:<br><a href="https://mattiamarcocappelletti-byte.github.io/il-mio-percorso/turni/">mattiamarcocappelletti-byte.github.io/il-mio-percorso/turni/</a></p>
+  </div>
+
+  <div class="preview">
+    <span class="badge">Anteprima</span>
+    <canvas id="c"></canvas>
+  </div>
+
+  <div class="card title-card">
+    <label class="field"><span>Titolo</span><input id="title" class="ref" placeholder="TURNI FLEET" autocomplete="off"></label>
+  </div>
+
+  <div class="section" id="sec-AM"></div>
+  <div class="section" id="sec-PM"></div>
+
+  <button type="button" class="reset" id="reset">Ripristina esempio</button>
+</div>
+
+<div class="bar">
+  <div class="bar-in">
+    <button type="button" class="btn" id="cp" aria-label="Copia immagine">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+    </button>
+    <button type="button" class="btn" id="dl" aria-label="Scarica PNG">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
+    </button>
+    <button type="button" class="btn primary" id="share">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v14"/></svg>
+      Condividi
+    </button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Immagine turni">
+  <p><b>Tieni premuto sull'immagine</b> e scegli <b>Condividi</b>, <b>Copia</b> o <b>Salva</b>.</p>
+  <img id="sheet-img" alt="Immagine dei turni">
+  <button type="button" class="btn" id="sheet-close">Chiudi</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const c = $('c'), ctx = c.getContext('2d');
+const S = 2;
+
+/* ---------- Layout immagine ---------- */
+const W = 1365;
+const COLS = [8, 375, 885, 1357];
+const TITLE_H = 100, HEAD_H = 78, ROW_H = 72, GAP = 20, BOTTOM = 40;
+const NAVY = '#0f2350';
+const COLORS = { AM: { fill: '#f8c9a3', bar: '#e07b22' }, PM: { fill: '#cfe2f6', bar: '#2f86d6' } };
+
+const EXAMPLE = {
+  title: 'TURNI FLEET',
+  rows: [
+    { turno: 'AM', reparto: 'FLEET', inizio: '06:00', fine: '15:00', ref: 'KAYL' },
+    { turno: 'AM', reparto: 'FLEET', inizio: '05:30', fine: '14:30', ref: 'ALEJANDRO' },
+    { turno: 'AM', reparto: 'FLEET', inizio: '06:15', fine: '15:15', ref: 'AZAMAT' },
+    { turno: 'AM', reparto: 'FLEET', inizio: '10:00', fine: '19:00', ref: 'LOMBARDI' },
+    { turno: 'PM', reparto: 'FLEET', inizio: '13:00', fine: '22:00', ref: 'KEROLS' },
+    { turno: 'PM', reparto: 'FLEET', inizio: '14:00', fine: '23:00', ref: 'HAMED' },
+    { turno: 'PM', reparto: 'FLEET', inizio: '15:00', fine: '00:00', ref: 'VITO' },
+  ]
+};
+const uid = () => Math.random().toString(36).slice(2, 9);
+const clone = o => JSON.parse(JSON.stringify(o));
+
+/* Normalizza lo stato (anche quello salvato, che può essere vecchio o corrotto) */
+function sanitize(s) {
+  if (!s || typeof s !== 'object' || !Array.isArray(s.rows)) return null;
+  return {
+    title: typeof s.title === 'string' ? s.title : '',
+    rows: s.rows.filter(r => r && typeof r === 'object').map(r => ({
+      id: r.id ? String(r.id) : uid(),
+      turno: r.turno === 'PM' ? 'PM' : 'AM',
+      reparto: String(r.reparto ?? ''),
+      inizio: String(r.inizio ?? ''),
+      fine: String(r.fine ?? ''),
+      ref: String(r.ref ?? ''),
+    })),
+  };
+}
+const example = () => sanitize(clone(EXAMPLE));
+
+let state = example();
+try {
+  const s = sanitize(JSON.parse(localStorage.getItem('turni_state')));
+  if (s) state = s;
+} catch (e) {}
+const save = () => { try { localStorage.setItem('turni_state', JSON.stringify(state)); } catch (e) {} };
+
+let raf = 0;
+function update() {
+  save();
+  invalidateBlob();
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(() => { raf = 0; draw(); });
+}
+
+/* ---------- Icone ---------- */
+const ICON = {
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+  del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
+  plus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+};
+
+/* ---------- Form ---------- */
+function renderForm(focusRow) {
+  $('title').value = state.title || '';
+  ['AM', 'PM'].forEach(t => {
+    const sec = $('sec-' + t);
+    const list = state.rows.filter(r => r.turno === t);
+    const color = t === 'AM' ? 'var(--am)' : 'var(--pm)';
+    sec.innerHTML = `
+      <div class="sec-head">
+        <div class="sec-title"><span class="dot" style="background:${color}"></span>Turni ${t === 'AM' ? 'mattina' : 'pomeriggio'} · ${t}</div>
+        <span class="count">${list.length}</span>
+      </div>`;
+    list.forEach((r, k) => sec.appendChild(rowCard(r, k, list.length)));
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'add ' + t.toLowerCase();
+    add.innerHTML = `${ICON.plus} Aggiungi turno ${t}`;
+    add.onclick = () => addRow(t);
+    sec.appendChild(add);
+  });
+  if (focusRow) {
+    const el = document.querySelector(`[data-id="${focusRow}"] input.ref`);
+    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => el.focus(), 250); }
+  }
+}
+
+/* Esegue un'azione salvando lo stato precedente per l'"Annulla" */
+function withUndo(fn, msg) {
+  const prev = clone(state);
+  fn();
+  renderForm(); update();
+  toast(msg, 'Annulla', () => { state = prev; renderForm(); update(); });
+}
+
+function rowCard(r, k, n) {
+  const card = document.createElement('div');
+  card.className = 'card ' + r.turno.toLowerCase();
+  card.dataset.id = r.id;
+  card.innerHTML = `
+    <label class="field"><span>Referente</span><input class="ref" data-k="ref" placeholder="Nome" autocapitalize="characters" autocomplete="off"></label>
+    <div class="grid">
+      <label class="field full"><span>Reparto</span><input data-k="reparto" placeholder="FLEET" autocapitalize="characters" autocomplete="off"></label>
+      <label class="field"><span>Inizio</span><input type="time" data-k="inizio"></label>
+      <label class="field"><span>Fine</span><input type="time" data-k="fine"></label>
+    </div>
+    <div class="card-foot">
+      <div class="seg">
+        <button type="button" class="am ${r.turno === 'AM' ? 'on' : ''}" data-t="AM">AM</button>
+        <button type="button" class="pm ${r.turno === 'PM' ? 'on' : ''}" data-t="PM">PM</button>
+      </div>
+      <div class="tools">
+        <button type="button" class="ib" data-a="up" aria-label="Sposta su" ${k === 0 ? 'disabled' : ''}>${ICON.up}</button>
+        <button type="button" class="ib" data-a="down" aria-label="Sposta giù" ${k === n - 1 ? 'disabled' : ''}>${ICON.down}</button>
+        <button type="button" class="ib del" data-a="del" aria-label="Elimina">${ICON.del}</button>
+      </div>
+    </div>`;
+  card.querySelectorAll('input').forEach(inp => {
+    inp.value = r[inp.dataset.k] || '';
+    // 'input' + 'change': alcuni picker orari mobile emettono solo 'change'
+    const h = () => { if (r[inp.dataset.k] !== inp.value) { r[inp.dataset.k] = inp.value; update(); } };
+    inp.addEventListener('input', h);
+    inp.addEventListener('change', h);
+  });
+  card.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+    if (r.turno === b.dataset.t) return;
+    state.rows.splice(state.rows.indexOf(r), 1);
+    r.turno = b.dataset.t;
+    insertAfterLast(r);
+    renderForm(); update();
+    toast(`Spostato nei turni ${r.turno}`);
+  });
+  card.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+    const rs = state.rows, i = rs.indexOf(r);
+    if (i === -1) return;
+    if (b.dataset.a === 'del') {
+      withUndo(() => rs.splice(i, 1), `${(r.ref || 'Turno').toUpperCase()} eliminato`);
+      return;
+    }
+    const same = rs.map((x, j) => x.turno === r.turno ? j : -1).filter(j => j >= 0);
+    const pos = same.indexOf(i);
+    const j = b.dataset.a === 'up' ? same[pos - 1] : same[pos + 1];
+    if (j === undefined) return;
+    [rs[i], rs[j]] = [rs[j], rs[i]];
+    renderForm(); update();
+  });
+  return card;
+}
+
+function insertAfterLast(row) {
+  const idx = state.rows.map(r => r.turno).lastIndexOf(row.turno);
+  if (idx === -1) row.turno === 'AM' ? state.rows.unshift(row) : state.rows.push(row);
+  else state.rows.splice(idx + 1, 0, row);
+}
+
+function addRow(t) {
+  const last = [...state.rows].reverse().find(r => r.turno === t) || state.rows[0];
+  const row = { id: uid(), turno: t, reparto: last ? last.reparto : 'FLEET', inizio: '', fine: '', ref: '' };
+  insertAfterLast(row);
+  renderForm(row.id); update();
+}
+
+/* ---------- Disegno immagine ---------- */
+function fit(text, maxW, size, weight = 800) {
+  ctx.font = `${weight} ${size}px Montserrat, sans-serif`;
+  while (ctx.measureText(text).width > maxW && size > 12) {
+    size -= 1;
+    ctx.font = `${weight} ${size}px Montserrat, sans-serif`;
+  }
+}
+function cellText(text, col, cy, color) {
+  const x0 = COLS[col], x1 = COLS[col + 1];
+  fit(text, x1 - x0 - 30, 40);
+  ctx.fillStyle = color;
+  ctx.fillText(text, (x0 + x1) / 2, cy + 2);
+}
+function pill(x, y, w, h, r) {
+  if (w <= 2 * r) return;
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath(); ctx.fill();
+}
+
+function draw() {
+  const groups = ['AM', 'PM'].map(t => state.rows.filter(r => r.turno === t)).filter(g => g.length);
+  const H = TITLE_H + HEAD_H + 4 + groups.reduce((s, g) => s + g.length * ROW_H, 0)
+          + Math.max(0, groups.length - 1) * GAP + BOTTOM;
+
+  c.width = W * S; c.height = H * S;
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+  const title = (state.title || '').trim().toUpperCase();
+  fit(title, W - 300, 66, 900);
+  ctx.fillStyle = NAVY; ctx.fillText(title, W / 2, 48);
+  const tw = title ? ctx.measureText(title).width : 0, g = title ? 45 : 0;
+  ctx.fillStyle = '#e07b22';
+  pill(25, 45, W / 2 - tw / 2 - g - 25, 6, 3);
+  pill(W / 2 + tw / 2 + g, 45, W - 25 - (W / 2 + tw / 2 + g), 6, 3);
+
+  let y = TITLE_H + 3;
+  ctx.fillStyle = NAVY; ctx.fillRect(COLS[0], y, COLS[3] - COLS[0], HEAD_H);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(COLS[1] - 1.5, y, 3, HEAD_H);
+  ctx.fillRect(COLS[2] - 1.5, y, 3, HEAD_H);
+  ['REPARTO', 'ORARIO', 'REFERENTE'].forEach((h, i) => cellText(h, i, y + HEAD_H / 2, '#fff'));
+  y += HEAD_H + 4;
+
+  groups.forEach((grp, gi) => {
+    const col = COLORS[grp[0].turno], gh = grp.length * ROW_H;
+    ctx.fillStyle = col.fill; ctx.fillRect(COLS[0], y, COLS[3] - COLS[0], gh);
+    ctx.fillStyle = col.bar; ctx.fillRect(COLS[0], y, 6, gh);
+    ctx.strokeStyle = 'rgba(15,35,80,0.55)'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(COLS[0] + 0.75, y + 0.75, COLS[3] - COLS[0] - 1.5, gh - 1.5);
+    ctx.beginPath();
+    [1, 2].forEach(k => { ctx.moveTo(COLS[k], y); ctx.lineTo(COLS[k], y + gh); });
+    for (let i = 1; i < grp.length; i++) { ctx.moveTo(COLS[0] + 6, y + i * ROW_H); ctx.lineTo(COLS[3], y + i * ROW_H); }
+    ctx.stroke();
+    grp.forEach((r, i) => {
+      const cy = y + i * ROW_H + ROW_H / 2;
+      cellText((r.reparto || '').toUpperCase(), 0, cy, NAVY);
+      cellText(`${r.turno} ${r.inizio || '--:--'} - ${r.fine || '--:--'}`, 1, cy, NAVY);
+      cellText((r.ref || '').toUpperCase(), 2, cy, NAVY);
+    });
+    y += gh + (gi < groups.length - 1 ? GAP : 0);
+  });
+}
+
+/* ---------- PNG in cache ----------
+   Su mobile (soprattutto iPhone) copia e condivisione funzionano solo se partono
+   subito dal tocco: se prima si aspetta la generazione del PNG, il browser blocca
+   l'azione. Quindi il PNG viene preparato in anticipo e tenuto pronto. */
+let blobP = null, blobReady = null, prefetchT = 0;
+function invalidateBlob() {
+  blobP = null; blobReady = null;
+  clearTimeout(prefetchT);
+  prefetchT = setTimeout(getBlob, 400);
+}
+function getBlob() {
+  if (raf) { cancelAnimationFrame(raf); raf = 0; draw(); } // immagine sempre aggiornata
+  if (!blobP) {
+    const p = c.toBlob
+      ? new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob')), 'image/png'))
+      : fetch(c.toDataURL('image/png')).then(r => r.blob());
+    blobP = p;
+    p.then(b => { if (blobP === p) blobReady = b; }, () => { if (blobP === p) blobP = null; });
+  }
+  return blobP;
+}
+
+/* ---------- Azioni ---------- */
+let toastTimer;
+function toast(msg, actionLabel, action) {
+  const t = $('toast');
+  t.innerHTML = '';
+  const m = document.createElement('span');
+  m.className = 'msg';
+  m.textContent = msg;
+  t.append(m);
+  t.style.pointerEvents = 'none';
+  if (actionLabel) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = actionLabel;
+    b.style.cssText = 'margin-left:12px;background:none;border:0;color:#ffb57a;font:700 14px Inter,system-ui,sans-serif;cursor:pointer;padding:0';
+    b.onclick = () => { clearTimeout(toastTimer); t.classList.remove('show'); t.style.pointerEvents = 'none'; action(); };
+    t.append(b);
+    t.style.pointerEvents = 'auto';
+  }
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.classList.remove('show'); t.style.pointerEvents = 'none'; }, actionLabel ? 4500 : 2200);
+}
+
+const fileName = () => ((state.title || '').trim().replace(/[^\w\-]+/g, '_').replace(/^_+|_+$/g, '') || 'turni') + '.png';
+const isTouch = window.matchMedia ? matchMedia('(pointer: coarse)').matches : ('ontouchstart' in window);
+const framed = window.self !== window.top;
+
+async function download() {
+  if (framed) { showImage(); return; }
+  try {
+    const blob = blobReady || await getBlob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = fileName(); a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast('Immagine salvata');
+  } catch (e) { toast('Impossibile salvare l\'immagine'); }
+}
+
+/* Ritorna true se il pannello di condivisione è stato aperto (o chiuso dall'utente) */
+async function shareImage() {
+  if (!navigator.share) return false;
+  try {
+    const blob = blobReady || await getBlob();
+    const file = new File([blob], fileName(), { type: 'image/png' });
+    if (navigator.canShare && !navigator.canShare({ files: [file] })) return false;
+    // niente title/text: alcune app (es. WhatsApp) altrimenti scartano l'immagine
+    await navigator.share({ files: [file] });
+    return true;
+  } catch (e) {
+    return e && e.name === 'AbortError';
+  }
+}
+
+async function copyImage() {
+  const canClip = window.isSecureContext && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write;
+  if (canClip) {
+    // 1) Safari/iOS: ClipboardItem creato subito, con la Promise del PNG
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': getBlob() })]);
+      toast('Immagine copiata');
+      return;
+    } catch (e) {}
+    // 2) Chrome/Android meno recenti: vogliono il Blob già pronto
+    try {
+      const blob = blobReady || await getBlob();
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      toast('Immagine copiata');
+      return;
+    } catch (e) {}
+  }
+  // 3) Fallback (es. file aperto da WhatsApp/Gestione file, dove la copia è bloccata):
+  //    mostra l'immagine vera, da copiare con la pressione lunga
+  showImage();
+}
+
+/* Mostra il PNG come immagine normale: la pressione lunga funziona ovunque */
+/* data: URL e non blob: — con i blob molti telefoni non riescono a salvare/copiare */
+function showImage() {
+  if (raf) { cancelAnimationFrame(raf); raf = 0; draw(); }
+  $('sheet-img').src = c.toDataURL('image/png');
+  $('sheet').classList.add('open');
+}
+function closeImage() { $('sheet').classList.remove('open'); }
+$('sheet-close').onclick = closeImage;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeImage(); });
+$('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeImage(); });
+
+$('share').onclick = async () => {
+  if (await shareImage()) return;
+  if (isTouch) showImage(); else download();
+};
+// Su telefono "Scarica" apre il menu di sistema: su iPhone c'è "Salva immagine" (va in Foto)
+$('dl').onclick = async () => {
+  if (isTouch && await shareImage()) return;
+  if (isTouch) showImage(); else download();
+};
+$('cp').onclick = copyImage;
+$('title').addEventListener('input', e => { state.title = e.target.value; update(); });
+$('reset').onclick = () => withUndo(() => { state = example(); }, 'Esempio ripristinato');
+
+try {
+  if (!ctx) throw new Error('canvas');
+  renderForm();
+  save();
+  draw();
+  window.__turniOk = true;
+  invalidateBlob();
+} catch (e) {
+  window.__turniFail();
+}
+if (window.__turniOk && document.fonts && document.fonts.load) {
+  Promise.all([
+    document.fonts.load('800 40px Montserrat'),
+    document.fonts.load('900 66px Montserrat'),
+  ]).catch(() => {}).then(() => { draw(); invalidateBlob(); });
+}
+</script>
+</body>
+</html>

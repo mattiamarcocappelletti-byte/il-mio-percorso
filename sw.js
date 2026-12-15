@@ -1,5 +1,5 @@
 /* Service worker: cache offline + promemoria locali. */
-const VERSION = 'v2.12.1';
+const VERSION = 'v2.12.2';
 const CACHE = 'percorso-' + VERSION;
 const ASSETS = [
   './',
@@ -52,6 +52,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // Turni Studio (/turni/) è un tool a parte: niente cache dell'app
+  if (new URL(req.url).pathname.includes('/turni/')) return;
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cached) => {
       const network = fetch(req).then((res) => {
