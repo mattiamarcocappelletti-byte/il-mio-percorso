@@ -28,6 +28,29 @@
   };
   const LEVELS = ['Leggera', 'Media', 'Intensa'];
 
+  // Consigli pratici per ogni attività
+  const ACT_TIPS = {
+    corsa: ['Parti più lento di quanto ti sembri giusto: i primi 10 minuti decidono la corsa', 'Il ritmo giusto per la corsa facile è quello in cui riesci a parlare a frasi intere', 'Passi corti e frequenti (circa 160-170 al minuto) caricano meno ginocchia e tibie', 'Aumenta i km della settimana di massimo il 10%: così eviti gli infortuni'],
+    camminata: ['Passo svelto, braccia che oscillano: la camminata veloce brucia quasi come una corsa lenta', 'Dopo i pasti 10-15 minuti di camminata aiutano a tenere stabile la glicemia', 'In salita o con le scale raddoppi il lavoro senza correre'],
+    bici: ['Sella all\'altezza giusta: gamba quasi distesa quando il pedale è in basso', 'Pedalata agile (80-90 giri al minuto) affatica meno le ginocchia di rapporti duri', 'Bevi un sorso ogni 15 minuti, anche se non hai sete'],
+    nuoto: ['Espira sott\'acqua lentamente: se trattieni il fiato ti stanchi subito', 'Alterna vasche tranquille e vasche veloci: è l\'intervallo più facile che esista', 'Spinta dal muro allungata: ogni virata è un mini riposo attivo'],
+    palestra: ['Segna serie, ripetizioni e kg: battere il numero della volta scorsa è il modo più sicuro per migliorare', 'Prima la tecnica, poi il carico: le ultime 2 ripetizioni devono essere dure ma pulite', 'Recupera 1-2 minuti tra le serie pesanti, 45-60 secondi per i complementari', 'Proteine nelle 2-3 ore dopo l\'allenamento: aiutano a non perdere muscolo mentre dimagrisci'],
+    hiit: ['Nell\'HIIT conta l\'intensità del lavoro, non la durata: 20 minuti fatti bene bastano', 'Riscaldati 5 minuti prima: gli scatti a freddo sono la prima causa di stiramenti', 'Non farlo due giorni di fila: il corpo ha bisogno di 48 ore per recuperare'],
+    corpo: ['A corpo libero si progredisce rallentando: 3 secondi in discesa valgono più di 5 ripetizioni in più', 'Quando 15 ripetizioni diventano facili passa a una variante più difficile', 'Ritmo costante e respiro: espira nella fase di sforzo'],
+    yoga: ['Respira lento dal naso: è il respiro che porta il rilassamento', 'Nello stretching tieni la posizione 30 secondi senza molleggiare', 'Fatto la sera aiuta a dormire meglio e a recuperare dagli allenamenti'],
+    calcio: ['Riscaldati con corsa leggera e allunghi prima della partita', 'Le partite sono un ottimo allenamento a intervalli: contano come HIIT', 'Bevi prima, durante e dopo: in 1 ora si possono perdere 1-1,5 litri'],
+    racchetta: ['Scalda polsi, spalle e caviglie: sono le articolazioni più sollecitate', 'Stai sulle punte e in movimento: lavori di più e rispondi prima', 'Dopo, stretching di avambracci e spalle per evitare il gomito del tennista'],
+    escursione: ['In salita passi corti e respiro regolare: se hai il fiatone rallenta', 'In discesa ginocchia morbide, i bastoncini tolgono carico alle gambe', 'Porta acqua e uno snack: i chilometri in montagna valgono doppio'],
+    ballo: ['Il ballo è cardio vero: un\'ora può valere come una camminata veloce lunga', 'Scarpe comode con suola che gira: proteggi ginocchia e caviglie'],
+    scale: ['Fai i gradini uno alla volta, spingendo con tutto il piede', 'Scendere a piedi è utile, ma è salire che brucia: 10 minuti di scale sono un ottimo cardio'],
+    altro: ['Ogni minuto di movimento conta: scegli l\'intensità in modo onesto per una stima più precisa', 'Se fai fatica a parlare l\'intensità è "Intensa", se parli tranquillo è "Leggera"'],
+  };
+  function tipsBox(type) {
+    const list = ACT_TIPS[type] || [];
+    if (!list.length) return '';
+    return '<details class="act-tips"><summary>💡 ' + list.length + ' consigli per ' + esc((TYPES[type] || TYPES.altro).name.toLowerCase()) + '</summary><ul>' + list.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul></details>';
+  }
+
   const L = () => window.WORKOUTS_LIB;
   const findWo = (id) => L().LIST.find((x) => x.id === id);
   function age() { const p = window.BODY && window.BODY.getProfile(); return p ? num(p.age) : 0; }
@@ -46,13 +69,13 @@
     const out = [];
     (A().allDays() || []).slice().sort((a, b) => a.date.localeCompare(b.date)).forEach((d) => (d.acts || []).forEach((a) => {
       if (a.id === exceptId || !a.sets) return;
-      a.sets.forEach((x) => out.push({ date: d.date, id: a.id, n: x.n, s: num(x.s), r: num(x.r), kg: num(x.kg) }));
+      a.sets.forEach((x) => out.push({ date: d.date, id: a.id, n: x.n, s: num(x.s), r: num(x.r), kg: num(x.kg), sec: num(x.sec) }));
     }));
     return out;
   }
-  function records() {
+  function records(exceptId) {
     const best = {};
-    allSets().forEach((x) => {
+    allSets(exceptId).forEach((x) => {
       const k = key(x.n); if (!k) return;
       const b = best[k];
       if (!b || x.kg > b.kg || (x.kg === b.kg && x.r > b.r)) best[k] = { n: x.n, kg: x.kg, r: x.r, date: x.date };
@@ -66,6 +89,7 @@
   }
   function suggestion(last) {
     if (!last) return '';
+    if (last.sec) return 'Ultima volta ' + (last.s ? last.s + '×' : '') + last.sec + '″ → prova ' + (last.sec + 5) + '″';
     const txt = 'Ultima volta ' + (last.s ? last.s + '×' : '') + (last.r || '?') + (last.kg ? ' · ' + fmt(last.kg, last.kg % 1 ? 1 : 0) + ' kg' : '');
     if (!last.kg) return txt + ' → prova 1-2 ripetizioni in più';
     const next = last.r >= 12 ? fmt(last.kg + 2.5, 1) + ' kg' : (last.r + 1) + ' ripetizioni';
@@ -81,10 +105,10 @@
     return '<div class="set-row" data-i="' + i + '">' +
       '<input type="text" list="exList" data-sf="n" value="' + esc(x.n || '') + '" placeholder="Esercizio" aria-label="Esercizio" autocomplete="off">' +
       '<input type="number" inputmode="numeric" min="1" data-sf="s" value="' + esc(x.s || '') + '" placeholder="3" aria-label="Serie">' +
-      '<input type="number" inputmode="numeric" min="1" data-sf="r" value="' + esc(x.r || '') + '" placeholder="10" aria-label="Ripetizioni">' +
+      '<input type="number" inputmode="numeric" min="1" data-sf="r" value="' + esc(x.r || '') + '" placeholder="' + (x.isSec ? 'sec' : '10') + '" aria-label="' + (x.isSec ? 'Secondi' : 'Ripetizioni') + '"' + (x.isSec ? ' class="is-sec"' : '') + '>' +
       '<input type="number" inputmode="decimal" min="0" step="0.5" data-sf="kg" value="' + esc(x.kg || '') + '" placeholder="–" aria-label="Kg">' +
       '<button type="button" class="x" data-ax="set-del" data-i="' + i + '" aria-label="Togli esercizio">×</button>' +
-      '<small class="set-hint" id="sh' + i + '">' + esc(suggestion(lastFor(x.n))) + '</small></div>';
+      '<small class="set-hint" id="sh' + i + '">' + (x.isSec ? '⏱️ in secondi · ' : '') + esc(suggestion(lastFor(x.n))) + '</small></div>';
   }
   function setsBlock() {
     const hasLast = (A().allDays() || []).some((d) => (d.acts || []).some((a) => a.type === cur.type && a.sets && a.sets.length));
@@ -155,7 +179,7 @@
       (steps >= goal ? '<p class="mv-over">🎯 Obiettivo superato' + (steps > goal ? ' di <b>+' + fmt(steps - goal) + '</b> passi' : '') + '</p>' : '') +
       ((day.acts || []).length ? '<ul class="mv-acts">' + day.acts.map((x) => {
         const t = TYPES[x.type] || TYPES.altro;
-        return '<li style="--c:' + t.color + '"><span class="mv-ico">' + t.icon + '</span><span class="mv-body"><strong>' + esc(x.name || t.name) + '</strong><small>' + (x.sets ? esc(setsSummary(x)) : fmt(x.min) + ' min' + (x.km ? ' · ' + fmt(x.km, 1) + ' km' : '')) + (x.replace ? ' · al posto dell\'allenamento' : '') + '</small></span><b>' + fmt(x.kcal) + ' kcal</b><button class="x" data-ax="del" data-id="' + esc(x.id) + '" aria-label="Elimina">×</button></li>';
+        return '<li style="--c:' + t.color + '"><span class="mv-ico">' + t.icon + '</span><span class="mv-body" role="button" tabindex="0" data-ax="edit" data-id="' + esc(x.id) + '"><strong>' + esc(x.name || t.name) + '</strong><small>' + (x.sets ? esc(setsSummary(x)) : fmt(x.min) + ' min' + (x.km ? ' · ' + fmt(x.km, 1) + ' km' : '')) + (x.replace ? ' · al posto dell\'allenamento' : '') + ' · <u>modifica</u></small></span><b>' + fmt(x.kcal) + ' kcal</b><button class="x" data-ax="del" data-id="' + esc(x.id) + '" aria-label="Elimina">×</button></li>';
       }).join('') + '</ul>' : '') +
       (b.total ? '<p class="mv-burn">🔥 Bruciate con il movimento ≈ <b>' + fmt(b.total) + ' kcal</b>' + (b.bonus ? ' · +' + fmt(b.bonus) + ' kcal nel conto' : '') + '</p>' : '') +
       (b.inActs >= 200 ? '<p class="hint small">Dei ' + fmt(steps) + ' passi, ≈ ' + fmt(b.inActs) + ' sono della corsa/camminata registrata: li conto una volta sola (restano ' + fmt(b.free) + ' passi ≈ ' + fmt(b.steps) + ' kcal).</p>' : '') +
@@ -189,12 +213,13 @@
     if (cur.view === 'form') {
       const t = TYPES[cur.type];
       const plan = D.planFor(D.parseKey(A().viewKey()));
-      const canReplace = plan.type !== 'riposo' && !day.workoutReplaced;
+      const canReplace = plan.type !== 'riposo' && (!day.workoutReplaced || day.workoutReplaced === cur.edit);
       const strength = STRENGTH.includes(cur.type);
       if (strength && !cur.sets) cur.sets = [{}];
       box.innerHTML = head + tabs() +
         '<form class="ev-form" id="actForm"><div class="act-title"><span>' + t.icon + '</span><strong>' + esc(t.name) + '</strong></div>' +
-        (cur.type === 'altro' ? '<input type="text" id="aName" placeholder="Cosa hai fatto? (es. arrampicata)" maxlength="40" required aria-label="Nome attività">' : '') +
+        (cur.edit ? '<p class="note-est">✏️ Stai modificando un\'attività già registrata: correggi quello che serve e salva.</p>' : '') +
+        (cur.type === 'altro' ? '<input type="text" id="aName" placeholder="Cosa hai fatto? (es. arrampicata)" maxlength="40" required aria-label="Nome attività" value="' + esc(cur.name || '') + '">' : '') +
         (strength ? setsBlock() : '') +
         '<div class="form-grid fg-2">' +
         (t.dist ? '<label class="field field-big"><span>Km</span><input type="number" inputmode="decimal" min="0" step="0.01" id="aKm" value="' + (cur.km || '') + '" placeholder="0,0"></label>' : '') +
@@ -203,10 +228,10 @@
         (cur.type === 'corsa' && window.RUN ? window.RUN.formExtras(cur) : '') +
         '<span class="field-label">Intensità</span><div class="seg" id="aLvl">' + LEVELS.map((l, i) => '<button type="button" data-ax="lvl" data-v="' + i + '" aria-checked="' + (cur.lvl === i) + '">' + l + '</button>').join('') + '</div>' +
         '<p class="hint small lvl-hint" id="aLvlHint"></p>' +
-        '<div class="act-est" id="aEst"></div>' +
+        '<div class="act-est" id="aEst"></div>' + tipsBox(cur.type) +
         (canReplace ? '<label class="r-repeat"><input type="checkbox" id="aReplace"' + (cur.replace ? ' checked' : '') + '> Al posto dell\'allenamento di oggi (' + esc(plan.title) + '): la giornata conta come allenata</label>' : '') +
-        '<button class="btn btn-accent btn-block" type="submit">✓ Salva attività</button></form>' +
-        '<button class="btn btn-small" data-ax="tab" data-v="log">‹ Cambia attività</button>';
+        '<button class="btn btn-accent btn-block" type="submit">' + (cur.edit ? '✓ Salva modifiche' : '✓ Salva attività') + '</button></form>' +
+        (cur.edit ? '' : '<button class="btn btn-small" data-ax="tab" data-v="log">‹ Cambia attività</button>');
       updateEstimate();
       return;
     }
@@ -247,6 +272,7 @@
       return;
     }
     if (cur.view === 'hist') { box.innerHTML = head + tabs() + history(); }
+    if (cur.view === 'one') { box.innerHTML = oneHtml(); oneLive(); }
   }
 
   function stepsBox(day) {
@@ -315,6 +341,21 @@
     if (prs && prs.length) a.prs = prs.length;
     const day = A().getDay(A().viewKey());
     day.acts = day.acts || [];
+    const editId = cur && cur.edit;
+    const idx = editId ? day.acts.findIndex((x) => x.id === editId) : -1;
+    if (idx >= 0) {
+      const old = day.acts[idx];
+      a.id = old.id;
+      if (old.one) a.one = true;
+      if (!prs || !prs.length) { if (old.prs) a.prs = old.prs; }
+      day.acts[idx] = a;
+      if (a.replace) day.workoutReplaced = a.id; else if (day.workoutReplaced === a.id) delete day.workoutReplaced;
+      A().saveDay(day);
+      A().closeSheet();
+      if (prs && prs.length) { A().celebrate('🏆 Nuovo record! ' + prs.join(' · '), true); return; }
+      A().toast('✏️ Attività aggiornata · ' + fmt(a.min) + ' min · ' + fmt(a.kcal) + ' kcal', 'var(--accent)', 2200);
+      return;
+    }
     a.id = Date.now().toString(36);
     day.acts.push(a);
     if (a.replace) day.workoutReplaced = a.id;
@@ -340,6 +381,8 @@
     if (!b) return false;
     const a = b.dataset.ax;
     if (a === 'open') { open('log'); return true; }
+    if (a === 'one' && !document.querySelector('#actSheet')) { open('one'); return true; }
+    if (a === 'edit') { openEdit(b.dataset.id); return true; }
     if (a === 'sug' && !document.querySelector('#actSheet')) { open('sug'); return true; }
     if (a === 'steps') { open('log'); setTimeout(() => { const i = $('#stepIn'); if (i) i.focus(); }, 300); return true; }
     if (a === 'step-add') { const d = A().getDay(A().viewKey()); setSteps((d.steps || 0) + Number(b.dataset.n)); A().refreshToday(); return true; }
@@ -371,6 +414,7 @@
       document.querySelectorAll('#aLvl button').forEach((x) => x.setAttribute('aria-checked', String(Number(x.dataset.v) === cur.lvl)));
       updateEstimate(); return true;
     }
+    if (a === 'one-mode') { keepOne(); cur.oneSec = b.dataset.v === 'sec'; render(); return true; }
     if (a === 'wo-cat') { cur.cat = b.dataset.c; render(); const el = document.querySelector('.wo-cat.on'); if (el) el.scrollIntoView({ inline: 'center', block: 'nearest' }); return true; }
     if (a === 'wo') { cur.wo = b.dataset.id; cur.done = {}; cur.view = 'wo'; render(); return true; }
     if (a === 'wo-ex') {
@@ -392,6 +436,8 @@
     const t = e.target;
     if (t.id === 'aMin' || t.id === 'aKm' || t.id === 'aHr') { updateEstimate(); return true; }
     if (t.id === 'aElev') return true;
+    if (t.id === 'oName') { if (cur && cur.oneSec == null && /plank|hold|isometr|wall sit|sedia al muro|tenuta/i.test(t.value)) { keepOne(); cur.oneSec = true; render(); const n = $('#oName'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } return true; } oneLive(); return true; }
+    if (t.id === 'oS' || t.id === 'oR' || t.id === 'oKg') return true;
     if (t.id === 'aRpe' && window.RUN) {
       cur.rpe = Number(t.value); t.classList.remove('unset');
       const l = $('#aRpeTxt'); if (l) l.textContent = cur.rpe + '/10 · ' + window.RUN.RPE[cur.rpe];
@@ -411,27 +457,27 @@
   function onSubmit(e) {
     if (e.target.id === 'actForm') {
       e.preventDefault();
-      const sets = (cur.sets || []).filter((x) => String(x.n || '').trim()).map((x) => ({ n: String(x.n).trim(), s: num(x.s) || 1, r: num(x.r) || 0, kg: num(x.kg) || 0 }));
+      const sets = (cur.sets || []).filter((x) => String(x.n || '').trim()).map((x) => (x.isSec ? { n: String(x.n).trim(), s: num(x.s) || 1, r: 0, kg: 0, sec: num(x.r) || 0 } : { n: String(x.n).trim(), s: num(x.s) || 1, r: num(x.r) || 0, kg: num(x.kg) || 0 }));
       let min = num($('#aMin').value);
       if (!min && sets.length) min = setsMinutes();
       if (!min) { const f = $('#aMin'); if (f) { f.focus(); f.placeholder = 'scrivi i minuti'; } return true; }
       const km = $('#aKm') ? num($('#aKm').value) : 0;
       const name = $('#aName') ? $('#aName').value.trim() : '';
       // record personali battuti con questo allenamento
-      const before = records();
+      const before = records(cur.edit);
       const prs = [];
       sets.forEach((x) => {
         const b = before[key(x.n)];
         if (x.kg > 0 && b && (x.kg > b.kg || (x.kg === b.kg && x.r > b.r))) prs.push(x.n + ' ' + fmt(x.kg, x.kg % 1 ? 1 : 0) + ' kg × ' + x.r);
       });
-      const a = { type: cur.type, name: name || undefined, min, km: km || 0, lvl: cur.lvl, kcal: estimate(cur.type, min, km, cur.lvl), time: $('#aTime').value, replace: !!($('#aReplace') && $('#aReplace').checked) || undefined, sets: sets.length ? sets : undefined };
+      const a = { type: cur.type, name: name || (cur.edit && cur.type !== 'altro' ? cur.name : '') || undefined, min, km: km || 0, lvl: cur.lvl, kcal: estimate(cur.type, min, km, cur.lvl), time: $('#aTime').value, replace: !!($('#aReplace') && $('#aReplace').checked) || undefined, sets: sets.length ? sets : undefined };
       if (cur.type === 'corsa') {
         const hr = $('#aHr') ? num($('#aHr').value) : 0, elev = $('#aElev') ? num($('#aElev').value) : 0;
         if (hr) a.hr = hr;
         if (elev) a.elev = elev;
         if (cur.rpe) a.rpe = cur.rpe;
         if (cur.kind) a.kind = cur.kind;
-        if (km > 0 && window.RUN) {
+        if (km > 0 && window.RUN && !cur.edit) {
           const up = window.RUN.levelUp(km, min);
           window.RUN.newRecords(km, min).forEach((x) => prs.push(x));
           if (up) prs.unshift('Livello corsa ' + up.n + ' ' + up.icon + ' ' + up.name);
@@ -440,6 +486,7 @@
       saveAct(a, prs);
       return true;
     }
+    if (e.target.id === 'oneForm') { e.preventDefault(); saveOne(); return true; }
     if (e.target.id === 'stepForm') {
       e.preventDefault();
       setSteps(num($('#stepIn').value));
@@ -449,5 +496,84 @@
     return false;
   }
 
-  window.ACT = { TYPES, renderCard, open, onClick, onInput, onSubmit, burned, stepGoal };
+  /* ---------------- Modifica di un'attività già registrata ---------------- */
+  function openEdit(id) {
+    const day = A().getDay(A().viewKey());
+    const x = (day.acts || []).find((a) => a.id === id); if (!x) return;
+    open('form', {
+      edit: x.id, type: TYPES[x.type] ? x.type : 'altro', lvl: x.lvl != null ? x.lvl : 1, name: x.name || '',
+      sets: x.sets ? x.sets.map((s) => (num(s.sec) ? { n: s.n, s: s.s, r: s.sec, kg: '', isSec: true } : Object.assign({}, s))) : null, min: x.min, km: x.km || '', time: x.time || '',
+      replace: day.workoutReplaced === x.id, hr: x.hr || '', elev: x.elev || '', rpe: x.rpe || 0, kind: x.kind || '',
+    });
+  }
+
+  /* ---------------- Un esercizio singolo ---------------- */
+  function exTip(n) {
+    const k = String(n || '').trim().toLowerCase(); if (!k) return '';
+    const all = Object.assign({}, D.EX_TIPS || {}, (window.ABS && window.ABS.TIPS) || {});
+    const hit = Object.keys(all).find((x) => x.toLowerCase() === k) || Object.keys(all).find((x) => k.includes(x.toLowerCase()) || x.toLowerCase().includes(k));
+    return hit ? all[hit] : '';
+  }
+  function exNames() {
+    const set = new Set(EX_NAMES);
+    Object.keys(D.EX_TIPS || {}).forEach((n) => { if (!/^Ripetuta|^Corsa|^Riscaldamento|^Defaticamento|^Stretching|^Camminata/.test(n)) set.add(n); });
+    Object.keys((window.ABS && window.ABS.TIPS) || {}).forEach((n) => set.add(n));
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'it'));
+  }
+  function keepOne() {
+    const v = (id) => ($('#' + id) ? $('#' + id).value : undefined);
+    if ($('#oName')) cur.oName = v('oName'); if ($('#oS')) cur.oS = v('oS'); if ($('#oR')) cur.oR = v('oR'); if ($('#oKg')) cur.oKg = v('oKg');
+  }
+  function oneHtml() {
+    const sec = !!cur.oneSec;
+    const day = A().getDay(A().viewKey());
+    const extra = (day.acts || []).find((a) => a.one);
+    return '<div class="sheet-head"><div><h3>💪 Aggiungi un esercizio</h3><p class="muted">Solo quello che hai fatto: si somma agli esercizi extra di oggi</p></div><button class="icon-btn" data-close aria-label="Chiudi">×</button></div>' +
+      '<form class="ev-form" id="oneForm">' +
+      '<input type="text" id="oName" list="oneList" placeholder="Esercizio (es. Plank, Squat, Panca piana)" required maxlength="40" autocomplete="off" aria-label="Esercizio" value="' + esc(cur.oName || '') + '">' +
+      '<datalist id="oneList">' + exNames().map((n) => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
+      '<div class="seg" id="oMode">' + [['rep', 'Ripetizioni'], ['sec', 'Secondi']].map(([k, l]) => '<button type="button" data-ax="one-mode" data-v="' + k + '" aria-checked="' + ((k === 'sec') === sec) + '">' + l + '</button>').join('') + '</div>' +
+      '<div class="form-grid' + (sec ? ' fg-2' : '') + '">' +
+      '<label class="field field-big"><span>Serie</span><input type="number" inputmode="numeric" min="1" max="20" id="oS" value="' + esc(cur.oS || 3) + '"></label>' +
+      '<label class="field field-big"><span>' + (sec ? 'Secondi' : 'Ripetizioni') + '</span><input type="number" inputmode="numeric" min="1" id="oR" value="' + esc(cur.oR || '') + '" placeholder="' + (sec ? '45' : '10') + '" required></label>' +
+      (sec ? '' : '<label class="field field-big"><span>Kg <small>facoltativo</small></span><input type="number" inputmode="decimal" min="0" step="0.5" id="oKg" value="' + esc(cur.oKg || '') + '" placeholder="–"></label>') +
+      '</div><div id="oLive" class="one-live"></div>' +
+      '<button class="btn btn-accent btn-block" type="submit">＋ Aggiungi a oggi</button></form>' +
+      (extra && extra.sets && extra.sets.length ? '<p class="hint small">Già fatti oggi: ' + extra.sets.map((x) => esc(x.n) + ' ' + setTxt(x)).join(' · ') + '</p>' : '') +
+      '<p class="hint small">Vuoi registrare un allenamento intero? Usa "＋ Attività". Per correggere un esercizio già salvato tocca "modifica" sotto le attività.</p>';
+  }
+  function setTxt(x) { return (num(x.s) || 1) + '×' + (num(x.sec) ? num(x.sec) + '″' : (num(x.r) || 0)) + (num(x.kg) ? ' · ' + fmt(num(x.kg), num(x.kg) % 1 ? 1 : 0) + ' kg' : ''); }
+  function oneLive() {
+    const box = $('#oLive'); if (!box) return;
+    const n = $('#oName') ? $('#oName').value.trim() : '';
+    if (!n) { box.innerHTML = ''; return; }
+    const tip = exTip(n), sug = suggestion(lastFor(n));
+    const demo = window.EXMOVES ? window.EXMOVES.button(n, '', tip) : '';
+    box.innerHTML = (tip || sug || demo) ? '<div class="one-card">' + (demo ? '<div class="one-demo">' + demo + '</div>' : '') + '<div>' + (tip ? '<p>💡 ' + esc(tip) + '</p>' : '') + (sug ? '<p class="muted">📈 ' + esc(sug) + '</p>' : '') + '</div></div>' : '';
+  }
+  function saveOne() {
+    keepOne();
+    const n = String(cur.oName || '').trim(); if (!n) return;
+    const s = Math.max(1, Math.round(num(cur.oS) || 1)), r = Math.round(num(cur.oR)), kg = cur.oneSec ? 0 : num(cur.oKg);
+    if (!r) { const f = $('#oR'); if (f) f.focus(); return; }
+    const set = cur.oneSec ? { n, s, r: 0, kg: 0, sec: r } : { n, s, r, kg };
+    const day = A().getDay(A().viewKey());
+    day.acts = day.acts || [];
+    let act = day.acts.find((a) => a.one);
+    const prs = [];
+    if (kg > 0) { const b = records()[key(n)]; if (b && (kg > b.kg || (kg === b.kg && r > b.r))) prs.push(n + ' ' + fmt(kg, kg % 1 ? 1 : 0) + ' kg × ' + r); }
+    if (!act) { act = { id: Date.now().toString(36), type: 'corpo', name: 'Esercizi extra', one: true, lvl: 1, sets: [], min: 0, km: 0, kcal: 0, time: nowTime() }; day.acts.push(act); }
+    act.sets.push(set);
+    if (act.sets.some((x) => num(x.kg) > 0)) act.type = 'palestra';
+    // minuti: tempo di lavoro + recupero per ogni serie
+    act.min = Math.max(2, Math.round(act.sets.reduce((t, x) => t + (num(x.s) || 1) * ((num(x.sec) ? num(x.sec) / 60 : 0.6) + 1.2), 0)));
+    act.kcal = estimate(act.type, act.min, 0, act.lvl);
+    if (prs.length) act.prs = (act.prs || 0) + prs.length;
+    A().saveDay(day);
+    A().closeSheet();
+    if (prs.length) A().celebrate('🏆 Nuovo record! ' + prs.join(' · '), true);
+    else { A().playCheck('forza'); A().toast('💪 ' + n + ' ' + setTxt(set) + ' aggiunto', 'var(--forza)', 2200); }
+  }
+
+  window.ACT = { TYPES, ACT_TIPS, renderCard, open, onClick, onInput, onSubmit, burned, stepGoal };
 })();

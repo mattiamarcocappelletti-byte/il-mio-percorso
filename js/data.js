@@ -317,7 +317,7 @@
   }
 
   root.APP_DATA = {
-    MANTRAS, CHEERS, WATER_CHEERS, DEFAULT_SETTINGS, PLANS, EVENT_TYPES, METRICS, DEFAULT_REWARDS,
+    EX_TIPS, MANTRAS, CHEERS, WATER_CHEERS, DEFAULT_SETTINGS, PLANS, EVENT_TYPES, METRICS, DEFAULT_REWARDS,
     MOODS, gradeFor, gradeFromScore, pad, dateKey, parseKey, mantraFor, planFor, timeToMin, minToTime, emptyDay, dayStats,
     reminderList, checkReminders,
   };

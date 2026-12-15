@@ -51,7 +51,7 @@
     { id: 'steel', icon: '🛡️', name: 'Addominali d\'acciaio', desc: 'Un anno di percorso completato', tier: 'steel', m: 'progress', goal: GOAL },
   ];
 
-  let st = { vol: 1, targets: {}, evalWeek: null, note: null, badges: {} };
+  let st = { vol: 1, targets: {}, evalWeek: null, note: null, badges: {}, custom: {} };
   async function load() { st = Object.assign(st, await DB.getKV('abs', {})); }
   const save = () => DB.setKV('abs', st);
 
@@ -103,9 +103,65 @@
   /* ---------------- Circuito del giorno ---------------- */
   function circuit(day) {
     if (day.abs && day.abs.ex) return day.abs.ex;
+    const c = st.custom || {};
+    return baseCircuit().map((e) => Object.assign(e, c[e.n] || {}));
+  }
+  function baseCircuit() {
     const ph = PHASES[phaseOf(progress())];
     const v = st.vol || 1;
     return ph.ex.map((e) => Object.assign({}, e, e.sec ? { sec: Math.max(10, Math.round((e.sec * v) / 5) * 5) } : { r: Math.max(4, Math.round(e.r * v)) }));
+  }
+
+  /* ---------------- Personalizza serie, ripetizioni e secondi ---------------- */
+  let editEx = null;
+  function openEdit() {
+    const day = A().getDay(A().viewKey());
+    editEx = circuit(day).map((e) => Object.assign({}, e));
+    A().openSheet('<div id="absEdit"></div>', () => { editEx = null; A().refreshToday(); });
+    renderEdit();
+  }
+  function renderEdit() {
+    const box = $('#absEdit'); if (!box || !editEx) return;
+    const step = (i, f, d) => '<button type="button" class="ae-st" data-ae="' + i + '" data-f="' + f + '" data-d="' + d + '" aria-label="' + (d > 0 ? 'Aumenta' : 'Diminuisci') + '">' + (d > 0 ? '+' : '−') + '</button>';
+    box.innerHTML = '<div class="sheet-head"><div><h3>✏️ Il tuo circuito</h3><p class="muted">Regola serie, ripetizioni e secondi come ti servono</p></div><button class="icon-btn" data-close aria-label="Chiudi">×</button></div>' +
+      '<ul class="ae-list">' + editEx.map((e, i) => '<li><strong>' + esc(e.n) + (e.side ? ' <small>per lato</small>' : '') + '</strong>' +
+        '<div class="ae-ctrl"><span class="ae-lbl">Serie</span>' + step(i, 's', -1) + '<b class="ae-v">' + e.s + '</b>' + step(i, 's', 1) + '</div>' +
+        '<div class="ae-ctrl"><span class="ae-lbl">' + (e.sec ? 'Secondi' : 'Ripetizioni') + '</span>' + step(i, e.sec ? 'sec' : 'r', -1) + '<b class="ae-v">' + (e.sec ? (e.sec >= 60 ? Math.floor(e.sec / 60) + '′' + (e.sec % 60 ? String(e.sec % 60).padStart(2, '0') + '″' : '') : e.sec + '″') : e.r) + '</b>' + step(i, e.sec ? 'sec' : 'r', 1) + '</div></li>').join('') + '</ul>' +
+      '<label class="r-repeat"><input type="checkbox" id="aeKeep" checked> Tienilo anche per le prossime volte</label>' +
+      '<button class="btn btn-accent btn-block" data-ae-save>✓ Salva il circuito</button>' +
+      '<button class="btn btn-small btn-block" data-ae-reset>↺ Torna ai valori consigliati</button>' +
+      '<p class="hint small">I secondi contano per gli emblemi del plank (es. "Plank 2 minuti di fila").</p>';
+  }
+  async function onEdit(b) {
+    if (!editEx) return;
+    if (b.dataset.ae != null) {
+      const e = editEx[Number(b.dataset.ae)], f = b.dataset.f, d = Number(b.dataset.d);
+      if (f === 's') e.s = Math.min(8, Math.max(1, e.s + d));
+      if (f === 'r') e.r = Math.min(100, Math.max(1, e.r + d * (e.r >= 20 ? 5 : e.r >= 10 ? 2 : 1)));
+      if (f === 'sec') e.sec = Math.min(600, Math.max(5, e.sec + d * (e.sec >= 120 ? 30 : e.sec >= 60 ? 15 : 5)));
+      renderEdit(); return;
+    }
+    const day = A().getDay(A().viewKey());
+    if (b.hasAttribute('data-ae-reset')) {
+      editEx.forEach((e) => { delete st.custom[e.n]; });
+      await save();
+      if (day.abs && day.abs.ex && !day.abs.ok) { delete day.abs.ex; if (!Object.values(day.abs.done || {}).some(Boolean)) delete day.abs; await A().saveDay(day); }
+      A().closeSheet(); A().toast('↺ Valori consigliati ripristinati', 'var(--abs)'); return;
+    }
+    if ($('#aeKeep') && $('#aeKeep').checked) {
+      st.custom = st.custom || {};
+      // salvo solo quello che hai cambiato: il resto continua ad adattarsi da solo
+      const base = baseCircuit();
+      editEx.forEach((e) => {
+        const b = base.find((x) => x.n === e.n);
+        if (b && b.s === e.s && (e.sec ? b.sec === e.sec : b.r === e.r)) delete st.custom[e.n];
+        else st.custom[e.n] = e.sec ? { s: e.s, sec: e.sec } : { s: e.s, r: e.r };
+      });
+      await save();
+    }
+    if (day.abs) { day.abs.ex = editEx; await A().saveDay(day); }
+    else { day.abs = { ex: editEx, done: {} }; await A().saveDay(day); }
+    A().closeSheet(); A().toast('✓ Circuito aggiornato', 'var(--abs)');
   }
   const setsTxt = (e) => e.s + '×' + (e.sec ? (e.sec >= 60 && e.sec % 60 === 0 ? e.sec / 60 + '′' : e.sec + '″') : e.r) + (e.side ? ' per lato' : '');
 
@@ -178,6 +234,7 @@
         return '<li' + (db ? ' class="ex-row"' : '') + '><button class="task' + (done ? ' done' : '') + '" data-kind="abs" data-id="' + i + '" data-cat="forza" aria-pressed="' + done + '" style="--c: var(--abs)"><span class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
           '<span class="task-body"><span class="task-title"><span>' + esc(e.n) + '</span></span></span><span class="task-sets">' + setsTxt(e) + '</span></button>' + db + '</li>';
       }).join('') + '</ul>' +
+      '<button class="btn btn-small abs-edit" data-abs-edit>✏️ Cambia serie, ripetizioni e secondi</button>' +
       (ok ? '<div class="card abs-done"><strong>✅ Circuito fatto!</strong><span>Com\'era? Lo adatto la prossima volta</span><div class="seg" id="absFb">' +
         [['0', '😴 Facile'], ['1', '👌 Giusto'], ['2', '🥵 Troppo']].map(([v, l]) => '<button type="button" data-absfb="' + v + '" aria-checked="' + (String(day.abs.fb) === v) + '">' + l + '</button>').join('') + '</div></div>' : '') +
       '<p class="abs-diet">' + dietTip(day) + '</p>';
@@ -254,11 +311,13 @@
   }
 
   function onClick(e) {
+    const ae = e.target.closest('[data-ae],[data-ae-save],[data-ae-reset]'); if (ae) { onEdit(ae); return true; }
+    if (e.target.closest('[data-abs-edit]')) { openEdit(); return true; }
     const fb = e.target.closest('[data-absfb]'); if (fb) { onFeedback(fb); return true; }
     if (e.target.closest('[data-abs-board]')) { openBoard(); return true; }
     const t = e.target.closest('[data-kind="abs"]'); if (t) { onTask(t); return true; }
     return false;
   }
 
-  window.ABS = { load, render, onClick, boardHtml, badgesOn, latestBadge, metrics, progress, PHASES, BADGES };
+  window.ABS = { TIPS, openEdit, load, render, onClick, boardHtml, badgesOn, latestBadge, metrics, progress, PHASES, BADGES };
 })();

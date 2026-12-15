@@ -220,14 +220,15 @@
     const actIcon = (a) => (window.ACT && window.ACT.TYPES[a.type] ? window.ACT.TYPES[a.type].icon : '🏃');
     // righe spuntabili per un'attività registrata: una per esercizio (pesi) o una per l'attività
     const actRows = (a) => (a.sets && a.sets.length
-      ? a.sets.map((x, i) => taskHtml({ kind: 'aex', id: a.id + ':' + i, cat: plan.type === 'riposo' ? 'forza' : plan.type, done: !x.off, title: esc(x.n), demo: x.n, demoSets: (x.s || 1) + '×' + (x.r || 0) + (x.kg ? ' · ' + String(x.kg).replace('.', ',') + ' kg' : ''), sets: (x.s || 1) + '×' + (x.r || 0) + (x.kg ? ' · ' + String(x.kg).replace('.', ',') + ' kg' : ''), detail: i === 0 ? actIcon(a) + ' ' + esc(actName(a)) + (a.time ? ' · ' + esc(a.time) : '') : '' })).join('')
-      : taskHtml({ kind: 'act', id: a.id, cat: plan.type === 'riposo' ? 'corsa' : plan.type, done: !a.off, title: actIcon(a) + ' ' + esc(actName(a)), sets: (a.km ? String(a.km).replace('.', ',') + ' km · ' : '') + a.min + '\'', detail: (a.time ? esc(a.time) + ' · ' : '') + '≈ ' + a.kcal + ' kcal' }));
+      ? a.sets.map((x, i) => { const st = (x.s || 1) + '×' + (x.sec ? x.sec + '″' : (x.r || 0)) + (x.kg ? ' · ' + String(x.kg).replace('.', ',') + ' kg' : ''); return taskHtml({ kind: 'aex', id: a.id + ':' + i, cat: plan.type === 'riposo' ? 'forza' : plan.type, done: !x.off, title: esc(x.n), demo: x.n, demoSets: st, sets: st, detail: i === 0 ? actIcon(a) + ' ' + esc(actName(a)) + (a.time ? ' · ' + esc(a.time) : '') : '' }); }).join('') + editRow(a)
+      : taskHtml({ kind: 'act', id: a.id, cat: plan.type === 'riposo' ? 'corsa' : plan.type, done: !a.off, title: actIcon(a) + ' ' + esc(actName(a)), sets: (a.km ? String(a.km).replace('.', ',') + ' km · ' : '') + a.min + '\'', detail: (a.time ? esc(a.time) + ' · ' : '') + '≈ ' + a.kcal + ' kcal' }) + editRow(a));
+    function editRow(a) { return '<li class="ex-editrow"><button class="linkbtn" data-ax="edit" data-id="' + esc(a.id) + '">✏️ Modifica ' + esc(actName(a).toLowerCase()) + '</button></li>'; }
     const extras = (day.acts || []).filter((a) => a.id !== day.workoutReplaced);
     $('#exerciseList').innerHTML = (repAct
       ? actRows(repAct) + '<li><details class="plan-fold"><summary>Allenamento previsto: ' + esc(plan.title) + ' <small>(non serve oggi)</small></summary><ul class="task-list">' + planHtml + '</ul></details></li>'
       : planHtml) +
       (extras.length ? '<li class="ex-sub">In più oggi</li>' + extras.map(actRows).join('') : '') +
-      '<li class="ex-more"><button class="btn btn-small" data-ax="sug">💡 Altri allenamenti consigliati</button><button class="btn btn-small" data-ax="open">＋ Attività</button></li>';
+      '<li class="ex-more"><button class="btn btn-small" data-ax="sug">💡 Consigliati</button><button class="btn btn-small" data-ax="one">＋ Esercizio</button><button class="btn btn-small" data-ax="open">＋ Attività</button></li>';
 
     // Corsa
     $('#runBox').hidden = !plan.run;
@@ -699,6 +700,7 @@
   function onSheetClick(e) {
     if (e.target.closest('[data-close]')) return closeSheet();
     if (window.DAYC && window.DAYC.onClick(e)) return;
+    if (window.ABS && window.ABS.onClick(e)) return;
     if (window.MEALS && window.MEALS.onClick(e)) return;
     if (window.ACT && window.ACT.onClick(e)) return;
     if (e.target.closest('[data-run-open]') && window.RUN) return window.RUN.openPanel();

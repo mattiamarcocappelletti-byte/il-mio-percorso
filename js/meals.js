@@ -316,7 +316,7 @@
 
     if (cur.view === 'search') {
       box.innerHTML = head(cur.dest ? 'Cosa hai mangiato?' : cur.hub ? '➕ Aggiungi' : 'Aggiungi alimento', cur.dest ? esc(destName().replace(/^a/, 'A')) : cur.hub ? 'Cibo, attività o passi' : 'Fuori piano, sgarro o spuntino in più') +
-        (cur.hub ? '<div class="hub-move"><button class="btn" data-meals="hub-act">🏃 Attività</button><button class="btn" data-meals="hub-steps">👣 Passi</button></div>' : '') +
+        (cur.hub ? '<div class="hub-move"><button class="btn" data-meals="hub-act">🏃 Attività</button><button class="btn" data-meals="hub-one">💪 Esercizio</button><button class="btn" data-meals="hub-abs">🛡️ Addominali</button><button class="btn" data-meals="hub-steps">Passi</button></div>' : '') +
         '<input type="search" id="foodQ" placeholder="🔎 Cerca cibo: pizza, birra, mandorle…" value="' + esc(cur.q) + '" aria-label="Cerca alimento" autocomplete="off">' +
         '<div class="kc-actions kc-3"><button class="btn" data-meals="to-scan">📷 Scansiona</button><button class="btn" data-meals="to-est">✨ Stima</button><button class="btn" data-meals="to-manual">✍️ A mano</button></div>' +
         '<div id="recentBox" class="recent-box"></div>' +
@@ -630,6 +630,18 @@
     if (a === 'scan') { openAdd('scan'); return true; }
     if (a === 'quick') { openAdd('search'); cur.hub = true; renderAdd(); return true; }
     if (a === 'recent') { const f = cur.recent && cur.recent[Number(b.dataset.i)]; if (f) { cur.sel = f; cur.g0 = f.grams; cur.view = 'qty'; renderAdd(); } return true; }
+    if (a === 'hub-one') { A().closeSheet(); setTimeout(() => window.ACT && window.ACT.open('one'), 260); return true; }
+    if (a === 'hub-abs') {
+      A().closeSheet();
+      setTimeout(() => {
+        if (A().showTab) A().showTab('oggi');
+        const box = document.getElementById('absBox'); if (!box) return;
+        const t = box.previousElementSibling || box;
+        t.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
+      }, 260);
+      return true;
+    }
     if (a === 'hub-act' || a === 'hub-steps') {
       A().closeSheet();
       setTimeout(() => { if (window.ACT) { window.ACT.open('log'); if (a === 'hub-steps') setTimeout(() => { const i = $('#stepIn'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 250); } }, 260);

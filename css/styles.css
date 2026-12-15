@@ -1049,3 +1049,28 @@ body.kb-open .sheet-panel { max-height: calc(var(--vvh, 100dvh) - 10px); padding
 .dc-tiles em.up { color: #4f9a14; }
 .dc-tiles em.down { color: var(--danger); }
 .dc-msg { margin: 0; font-weight: 600; text-align: center; }
+
+/* v2.10 — circuito addominali personalizzabile, esercizio singolo, modifica attività, consigli */
+.abs-edit { width: 100%; margin-top: 8px; }
+.ae-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ae-list li { background: var(--surface-2); border-radius: 14px; padding: 10px 12px; display: grid; gap: 8px; }
+.ae-list strong small { color: var(--muted); font-weight: 600; }
+.ae-ctrl { display: grid; grid-template-columns: 1fr 44px 70px 44px; align-items: center; gap: 6px; }
+.ae-lbl { color: var(--muted); font-size: .88rem; font-weight: 600; }
+.ae-st { width: 44px; height: 40px; border-radius: 12px; border: 1.5px solid color-mix(in srgb, var(--abs) 45%, transparent); background: var(--bg); color: var(--abs); font: inherit; font-size: 1.3rem; font-weight: 800; }
+.ae-v { text-align: center; font-family: 'Archivo', sans-serif; font-size: 1.15rem; }
+.act-tips { background: color-mix(in srgb, var(--accent) 14%, var(--bg)); border-radius: 14px; padding: 10px 12px; }
+.act-tips summary { font-weight: 700; cursor: pointer; }
+.act-tips ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: .9rem; }
+.mv-body[data-ax="edit"] { cursor: pointer; }
+.mv-body u { text-decoration: none; color: var(--forza); font-weight: 700; }
+.ex-editrow { list-style: none; display: flex; justify-content: flex-end; margin: -2px 2px 4px; }
+.ex-editrow .linkbtn { font-size: .85rem; font-weight: 700; }
+.ex-more { flex-wrap: wrap; }
+.ex-more .btn { flex: 1 1 auto; }
+.one-live:empty { display: none; }
+.one-card { display: flex; gap: 10px; align-items: flex-start; background: var(--surface-2); border-radius: 14px; padding: 10px; font-size: .9rem; }
+.one-card p { margin: 0 0 4px; }
+.one-demo .demo-btn { position: static; }
+#absBox.flash { animation: absFlash 1.4s ease; border-radius: 22px; }
+@keyframes absFlash { 0%, 60% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--abs) 55%, transparent); } 100% { box-shadow: none; } }
