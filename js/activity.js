@@ -176,6 +176,7 @@
     const pct = Math.min(100, (steps / goal) * 100);
     el.innerHTML =
       '<div class="mv-steps"><button class="mv-num" data-ax="steps"><b' + (steps >= goal ? ' class="goal"' : '') + '>' + fmt(steps) + '</b><small>/ ' + fmt(goal) + ' passi</small></button>' +
+      '<span class="mv-one"><button type="button" data-ax="step-add" data-n="-1" aria-label="Togli 1 passo"' + (steps ? '' : ' disabled') + '>−1</button><button type="button" data-ax="step-add" data-n="1" aria-label="Aggiungi 1 passo">+1</button></span>' +
       '</div>' +
       '<div class="mv-quick mv-quick4"><button class="qchip" data-ax="step-add" data-n="-500" aria-label="Togli 500 passi"' + (steps ? '' : ' disabled') + '>−500</button>' +
       '<button class="qchip" data-ax="step-add" data-n="500">+500</button><button class="qchip" data-ax="step-add" data-n="1000">+1.000</button><button class="qchip" data-ax="step-add" data-n="2000">+2.000</button></div>' +
@@ -371,14 +372,14 @@
     A().celebrate(a.replace ? 'Allenamento di oggi fatto a modo tuo! 💪 ' + a.kcal + ' kcal' : (TYPES[a.type] || TYPES.altro).icon + ' Grande! ' + fmt(a.min) + ' min · ' + fmt(a.kcal) + ' kcal bruciate', !!a.replace);
   }
 
-  function setSteps(n) {
+  function setSteps(n, quiet) {
     const day = A().getDay(A().viewKey());
     const before = day.steps || 0;
     day.steps = Math.max(0, Math.round(n));
     A().saveDay(day);
     const goal = stepGoal();
     if (before < goal && day.steps >= goal) A().celebrate('🎯 Obiettivo passi raggiunto! ' + fmt(day.steps) + ' passi', true);
-    else if (day.steps > before) { A().playCheck(); A().toast(fmt(day.steps) + ' passi · ≈ ' + fmt(stepKcal(day.steps)) + ' kcal', 'var(--riposo)', 1800); }
+    else if (day.steps > before && !quiet) { A().playCheck(); A().toast(fmt(day.steps) + ' passi · ≈ ' + fmt(stepKcal(day.steps)) + ' kcal', 'var(--riposo)', 1800); }
   }
 
   /* ---------------- Eventi ---------------- */
@@ -391,7 +392,7 @@
     if (a === 'edit') { openEdit(b.dataset.id); return true; }
     if (a === 'sug' && !document.querySelector('#actSheet')) { open('sug'); return true; }
     if (a === 'steps') { open('log'); setTimeout(() => { const i = $('#stepIn'); if (i) i.focus(); }, 300); return true; }
-    if (a === 'step-add') { const d = A().getDay(A().viewKey()); setSteps((d.steps || 0) + Number(b.dataset.n)); A().refreshToday(); return true; }
+    if (a === 'step-add') { const d = A().getDay(A().viewKey()); const n = Number(b.dataset.n); setSteps((d.steps || 0) + n, Math.abs(n) === 1); A().refreshToday(); return true; }
     if (a === 'step-set') {
       const i = $('#stepQuick'); const v = num(i && i.value);
       if (!i || i.value === '' || !(v >= 0) || v > 200000) { A().toast('Scrivi i passi, ad esempio 7432', 'var(--danger)'); if (i) i.focus(); return true; }

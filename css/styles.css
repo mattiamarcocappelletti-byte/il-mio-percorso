@@ -1763,3 +1763,9 @@ body.fab-on .run-pill { bottom: calc(var(--nav-h) + var(--safe-b) + 84px); }
 .rcv-legend > i u:nth-child(1) { background: #ef4444; } .rcv-legend > i u:nth-child(2) { background: #f97316; }
 .rcv-legend > i u:nth-child(3) { background: #facc15; } .rcv-legend > i u:nth-child(4) { background: #22c55e; }
 .rcv-legend s { background: #34313f; }
+/* v2.24.4 · passi: −1 / +1 */
+.mv-one { display: inline-flex; gap: 6px; flex: none; }
+.mv-one button { min-width: 52px; min-height: 48px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 800; font-size: 1rem; font-variant-numeric: tabular-nums; cursor: pointer; }
+.mv-one button:last-child { background: var(--riposo); border-color: transparent; color: #1d2a00; }
+.mv-one button:disabled { opacity: .4; }
+.mv-one button:active { transform: scale(.94); }
