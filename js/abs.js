@@ -27,7 +27,33 @@
     'Plank laterale': 'Gomito sotto la spalla, corpo in linea, bacino alto',
     'Hollow rock': 'Nella posizione a banana dondola avanti e indietro senza perdere la forma',
     'Dragon flag negativa': 'Su una panca, corpo dritto in alto e scendi più piano che puoi',
+    'Crunch inverso': 'Ginocchia al petto staccando il bacino da terra, senza slancio',
+    'Mountain climber': 'In plank alto porta le ginocchia al petto alternate, bacino basso',
+    'Plank con tocco spalla': 'In plank alto tocca la spalla opposta senza far ruotare il bacino',
+    'Superman': 'A pancia in giù solleva braccia e gambe insieme, tieni 2 secondi',
+    'Plank laterale con rotazione': 'Dal plank laterale porta il braccio sotto il corpo e poi verso l\'alto',
   };
+
+  // esercizi con cui sostituire quelli del circuito (lv: 1 facile → 4 molto duro)
+  const ALT = [
+    { n: 'Crunch', r: 15, lv: 1, mus: 'addome alto' },
+    { n: 'Crunch inverso', r: 12, lv: 1, mus: 'addome basso' },
+    { n: 'Dead bug', r: 10, side: true, lv: 1, mus: 'core profondo' },
+    { n: 'Plank', sec: 30, lv: 1, mus: 'core' },
+    { n: 'Superman', r: 12, lv: 1, mus: 'schiena' },
+    { n: 'Bicycle crunch', r: 20, lv: 2, mus: 'obliqui' },
+    { n: 'Russian twist', r: 20, lv: 2, mus: 'obliqui' },
+    { n: 'Leg raise', r: 10, lv: 2, mus: 'addome basso' },
+    { n: 'Plank laterale', sec: 30, side: true, lv: 2, mus: 'obliqui' },
+    { n: 'Hollow hold', sec: 20, lv: 2, mus: 'core' },
+    { n: 'Mountain climber', sec: 30, lv: 2, mus: 'core e fiato' },
+    { n: 'Plank con tocco spalla', r: 20, lv: 2, mus: 'core e spalle' },
+    { n: 'V-up', r: 12, lv: 3, mus: 'tutto l\'addome' },
+    { n: 'Hollow rock', r: 15, lv: 3, mus: 'core' },
+    { n: 'Plank laterale con rotazione', r: 10, side: true, lv: 3, mus: 'obliqui' },
+    { n: 'Dragon flag negativa', r: 5, lv: 4, mus: 'tutto l\'addome' },
+  ];
+  const LV = ['', 'facile', 'media', 'dura', 'molto dura'];
 
   // emblemi: tier = colore della medaglia
   const BADGES = [
@@ -51,7 +77,7 @@
     { id: 'steel', icon: '🛡️', name: 'Addominali d\'acciaio', desc: 'Un anno di percorso completato', tier: 'steel', m: 'progress', goal: GOAL },
   ];
 
-  let st = { vol: 1, targets: {}, evalWeek: null, note: null, badges: {}, custom: {} };
+  let st = { vol: 1, targets: {}, evalWeek: null, note: null, badges: {}, custom: {}, swap: {} };
   async function load() { st = Object.assign(st, await DB.getKV('abs', {})); }
   const save = () => DB.setKV('abs', st);
 
@@ -109,31 +135,54 @@
   function baseCircuit() {
     const ph = PHASES[phaseOf(progress())];
     const v = st.vol || 1;
-    return ph.ex.map((e) => Object.assign({}, e, e.sec ? { sec: Math.max(10, Math.round((e.sec * v) / 5) * 5) } : { r: Math.max(4, Math.round(e.r * v)) }));
+    const sw = st.swap || {};
+    return ph.ex.map((e0) => { const a = sw[e0.n] && ALT.find((x) => x.n === sw[e0.n]); return a ? { n: a.n, s: e0.s, r: a.r, sec: a.sec, side: a.side, o: e0.n } : Object.assign({ o: e0.n }, e0); }).map((e) => Object.assign({}, e, e.sec ? { sec: Math.max(10, Math.round((e.sec * v) / 5) * 5) } : { r: Math.max(4, Math.round(e.r * v)) }));
   }
 
   /* ---------------- Personalizza serie, ripetizioni e secondi ---------------- */
-  let editEx = null;
-  function openEdit() {
+  let editEx = null, focus = null;
+  function openEdit(i) {
     const day = A().getDay(A().viewKey());
+    focus = i == null ? null : Number(i); keep = true;
     editEx = circuit(day).map((e) => Object.assign({}, e));
     A().openSheet('<div id="absEdit"></div>', () => { editEx = null; A().refreshToday(); });
     renderEdit();
   }
+  let keep = true;
   function renderEdit() {
     const box = $('#absEdit'); if (!box || !editEx) return;
+    if ($('#aeKeep')) keep = $('#aeKeep').checked;
     const step = (i, f, d) => '<button type="button" class="ae-st" data-ae="' + i + '" data-f="' + f + '" data-d="' + d + '" aria-label="' + (d > 0 ? 'Aumenta' : 'Diminuisci') + '">' + (d > 0 ? '+' : '−') + '</button>';
-    box.innerHTML = '<div class="sheet-head"><div><h3>✏️ Il tuo circuito</h3><p class="muted">Regola serie, ripetizioni e secondi come ti servono</p></div><button class="icon-btn" data-close aria-label="Chiudi">×</button></div>' +
-      '<ul class="ae-list">' + editEx.map((e, i) => '<li><strong>' + esc(e.n) + (e.side ? ' <small>per lato</small>' : '') + '</strong>' +
+    const one = focus != null && editEx[focus];
+    const others = new Set(editEx.map((e) => e.n));
+    const alts = one ? ALT.filter((a) => !others.has(a.n)) : [];
+    const altHtml = one ? '<h4 class="ae-h">⇄ Sostituisci con</h4><ul class="ae-alts">' + alts.map((a) => {
+      const db = window.EXMOVES ? window.EXMOVES.button(a.n, setsTxt(Object.assign({ s: one.s }, a)), TIPS[a.n] || '') : '';
+      return '<li><button class="ae-alt" data-ae-swap="' + esc(a.n) + '"><strong>' + esc(a.n) + '</strong><small><i class="lvd lvd-' + a.lv + '">' + '<b></b>'.repeat(a.lv) + '</i> ' + LV[a.lv] + ' · ' + esc(a.mus) + ' · ' + setsTxt(Object.assign({ s: one.s }, a)) + '</small></button>' + db + '</li>';
+    }).join('') + '</ul>' : '';
+    const swapped = one && one.o && one.o !== one.n;
+    box.innerHTML = '<div class="sheet-head"><div><h3>' + (one ? '⇄ ' + esc(one.n) : '✏️ Il tuo circuito') + '</h3><p class="muted">' + (one ? (swapped ? 'Al posto di ' + esc(one.o) + ' · ' : '') + (TIPS[one.n] ? esc(TIPS[one.n]) : 'Regola le serie o sostituiscilo') : 'Regola serie, ripetizioni e secondi come ti servono') + '</p></div><button class="icon-btn" data-close aria-label="Chiudi">×</button></div>' +
+      '<ul class="ae-list">' + editEx.map((e, i) => (one && i !== focus ? '' : '<li><strong>' + esc(e.n) + (e.side ? ' <small>per lato</small>' : '') + '</strong>' +
         '<div class="ae-ctrl"><span class="ae-lbl">Serie</span>' + step(i, 's', -1) + '<b class="ae-v">' + e.s + '</b>' + step(i, 's', 1) + '</div>' +
-        '<div class="ae-ctrl"><span class="ae-lbl">' + (e.sec ? 'Secondi' : 'Ripetizioni') + '</span>' + step(i, e.sec ? 'sec' : 'r', -1) + '<b class="ae-v">' + (e.sec ? (e.sec >= 60 ? Math.floor(e.sec / 60) + '′' + (e.sec % 60 ? String(e.sec % 60).padStart(2, '0') + '″' : '') : e.sec + '″') : e.r) + '</b>' + step(i, e.sec ? 'sec' : 'r', 1) + '</div></li>').join('') + '</ul>' +
-      '<label class="r-repeat"><input type="checkbox" id="aeKeep" checked> Tienilo anche per le prossime volte</label>' +
-      '<button class="btn btn-accent btn-block" data-ae-save>✓ Salva il circuito</button>' +
-      '<button class="btn btn-small btn-block" data-ae-reset>↺ Torna ai valori consigliati</button>' +
-      '<p class="hint small">I secondi contano per gli emblemi del plank (es. "Plank 2 minuti di fila").</p>';
+        '<div class="ae-ctrl"><span class="ae-lbl">' + (e.sec ? 'Secondi' : 'Ripetizioni') + '</span>' + step(i, e.sec ? 'sec' : 'r', -1) + '<b class="ae-v">' + (e.sec ? (e.sec >= 60 ? Math.floor(e.sec / 60) + '′' + (e.sec % 60 ? String(e.sec % 60).padStart(2, '0') + '″' : '') : e.sec + '″') : e.r) + '</b>' + step(i, e.sec ? 'sec' : 'r', 1) + '</div></li>')).join('') + '</ul>' +
+      (swapped ? '<button class="btn btn-small btn-block" data-ae-swap="' + esc(one.o) + '">↺ Rimetti ' + esc(one.o) + '</button>' : '') +
+      '<label class="r-repeat"><input type="checkbox" id="aeKeep"' + (keep ? ' checked' : '') + '> Tienilo anche per le prossime volte</label>' +
+      '<button class="btn btn-accent btn-block" data-ae-save>✓ ' + (one ? 'Salva' : 'Salva il circuito') + '</button>' +
+      (one ? altHtml : '<button class="btn btn-small btn-block" data-ae-reset>↺ Torna ai valori consigliati</button>' +
+      '<p class="hint small">I secondi contano per gli emblemi del plank (es. "Plank 2 minuti di fila").</p>');
   }
   async function onEdit(b) {
     if (!editEx) return;
+    if (b.dataset.aeSwap != null && focus != null) {
+      const cur = editEx[focus], a = ALT.find((x) => x.n === b.dataset.aeSwap);
+      const v = st.vol || 1;
+      const orig = cur.o || cur.n;
+      if (a) editEx[focus] = { n: a.n, s: cur.s, r: a.sec ? undefined : Math.max(4, Math.round(a.r * v)), sec: a.sec ? Math.max(10, Math.round((a.sec * v) / 5) * 5) : undefined, side: a.side, o: orig };
+      else { const ph = PHASES[phaseOf(progress())].ex.find((x) => x.n === orig); if (ph) editEx[focus] = Object.assign({ o: orig }, ph, { s: cur.s }); }
+      editEx[focus].changed = true;
+      renderEdit(); const box = document.querySelector('.ae-list'); if (box) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return;
+    }
     if (b.dataset.ae != null) {
       const e = editEx[Number(b.dataset.ae)], f = b.dataset.f, d = Number(b.dataset.d);
       if (f === 's') e.s = Math.min(8, Math.max(1, e.s + d));
@@ -143,13 +192,15 @@
     }
     const day = A().getDay(A().viewKey());
     if (b.hasAttribute('data-ae-reset')) {
-      editEx.forEach((e) => { delete st.custom[e.n]; });
+      editEx.forEach((e) => { delete st.custom[e.n]; if (e.o) delete st.swap[e.o]; });
       await save();
       if (day.abs && day.abs.ex && !day.abs.ok) { delete day.abs.ex; if (!Object.values(day.abs.done || {}).some(Boolean)) delete day.abs; await A().saveDay(day); }
       A().closeSheet(); A().toast('↺ Valori consigliati ripristinati', 'var(--abs)'); return;
     }
     if ($('#aeKeep') && $('#aeKeep').checked) {
       st.custom = st.custom || {};
+      st.swap = st.swap || {};
+      editEx.forEach((e) => { if (!e.o) return; if (e.o === e.n) delete st.swap[e.o]; else st.swap[e.o] = e.n; });
       // salvo solo quello che hai cambiato: il resto continua ad adattarsi da solo
       const base = baseCircuit();
       editEx.forEach((e) => {
@@ -159,7 +210,10 @@
       });
       await save();
     }
-    if (day.abs) { day.abs.ex = editEx; await A().saveDay(day); }
+    // un esercizio sostituito va rifatto: tolgo la spunta
+    if (day.abs && day.abs.done) editEx.forEach((e, i) => { if (e.changed) delete day.abs.done[i]; });
+    editEx.forEach((e) => { delete e.changed; });
+    if (day.abs) { day.abs.ex = editEx; day.abs.ok = editEx.every((_, j) => day.abs.done && day.abs.done[j]); await A().saveDay(day); }
     else { day.abs = { ex: editEx, done: {} }; await A().saveDay(day); }
     A().closeSheet(); A().toast('✓ Circuito aggiornato', 'var(--abs)');
   }
@@ -231,8 +285,9 @@
         const tip = TIPS[e.n] || '';
         const db = window.EXMOVES ? window.EXMOVES.button(e.n, setsTxt(e), tip) : '';
         const done = !!(day.abs && day.abs.done && day.abs.done[i]);
-        return '<li' + (db ? ' class="ex-row"' : '') + '><button class="task' + (done ? ' done' : '') + '" data-kind="abs" data-id="' + i + '" data-cat="forza" aria-pressed="' + done + '" style="--c: var(--abs)"><span class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
-          '<span class="task-body"><span class="task-title"><span>' + esc(e.n) + '</span></span></span><span class="task-sets">' + setsTxt(e) + '</span></button>' + db + '</li>';
+        const side = '<div class="abs-side">' + db + '<button type="button" class="abs-swap" data-abs-ex="' + i + '" aria-label="Cambia o sostituisci ' + esc(e.n) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg><small>cambia</small></button></div>';
+        return '<li class="ex-row abs-row"><button class="task' + (done ? ' done' : '') + '" data-kind="abs" data-id="' + i + '" data-cat="forza" aria-pressed="' + done + '" style="--c: var(--abs)"><span class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+          '<span class="task-body"><span class="task-title"><span>' + esc(e.n) + '</span></span></span><span class="task-sets">' + setsTxt(e) + '</span></button>' + side + '</li>';
       }).join('') + '</ul>' +
       '<button class="btn btn-small abs-edit" data-abs-edit>✏️ Cambia serie, ripetizioni e secondi</button>' +
       (ok ? '<div class="card abs-done"><strong>✅ Circuito fatto!</strong><span>Com\'era? Lo adatto la prossima volta</span><div class="seg" id="absFb">' +
@@ -311,8 +366,9 @@
   }
 
   function onClick(e) {
-    const ae = e.target.closest('[data-ae],[data-ae-save],[data-ae-reset]'); if (ae) { onEdit(ae); return true; }
+    const ae = e.target.closest('[data-ae],[data-ae-save],[data-ae-reset],[data-ae-swap]'); if (ae) { onEdit(ae); return true; }
     if (e.target.closest('[data-abs-edit]')) { openEdit(); return true; }
+    const sx = e.target.closest('[data-abs-ex]'); if (sx) { openEdit(sx.dataset.absEx); return true; }
     const fb = e.target.closest('[data-absfb]'); if (fb) { onFeedback(fb); return true; }
     if (e.target.closest('[data-abs-board]')) { openBoard(); return true; }
     const t = e.target.closest('[data-kind="abs"]'); if (t) { onTask(t); return true; }

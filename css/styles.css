@@ -1101,3 +1101,21 @@ body.kb-open .sheet-panel { max-height: calc(var(--vvh, 100dvh) - 10px); padding
 .dc-row .dc-b { background: var(--bg); }
 .dc-row .dc-b.ok { background: linear-gradient(160deg, #ffad5c 0%, var(--diet) 55%, #e9692a 100%); }
 @media (prefers-color-scheme: dark) { .dc-b, .dc-ask { box-shadow: 0 4px 14px -6px rgba(0, 0, 0, .6); } }
+
+/* v2.11 — cambia / sostituisci esercizio degli addominali */
+.abs-side { flex: none; width: 76px; display: grid; grid-template-rows: 1fr 1fr; gap: 6px; }
+.abs-side .demo-btn, .abs-swap { width: 100%; min-height: 0; border-radius: 13px; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; }
+.abs-side .demo-btn svg, .abs-swap svg { width: 16px; height: 16px; flex: none; }
+.abs-side .demo-btn small, .abs-swap small { font-size: .66rem; font-weight: 700; color: var(--muted); }
+.abs-swap { border: 1px solid color-mix(in srgb, var(--abs) 35%, var(--border)); background: color-mix(in srgb, var(--abs) 9%, var(--surface)); color: var(--abs); font: inherit; }
+.abs-swap svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.abs-swap:active { transform: scale(.94); }
+.ae-h { margin: 6px 0 0; }
+.ae-alts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ae-alts li { display: flex; gap: 6px; align-items: stretch; }
+.ae-alt { flex: 1; min-width: 0; text-align: left; display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; }
+.ae-alt small { color: var(--muted); font-size: .8rem; }
+.ae-alt:active { transform: scale(.98); }
+.lvd { display: inline-flex; gap: 2px; vertical-align: middle; margin-right: 2px; }
+.lvd b { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.lvd-1 { color: #4f9a14; } .lvd-2 { color: var(--diet); } .lvd-3 { color: #e0533a; } .lvd-4 { color: #9b1c4a; }
