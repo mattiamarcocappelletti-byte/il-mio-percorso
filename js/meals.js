@@ -238,7 +238,16 @@
     const pct = Math.min(1.15, e.kcal / T.kcal);
     const left = Math.round(T.kcal - e.kcal);
     const over = left < -T.kcal * 0.05;
-    const bar = (name, v, t, color) => '<div class="kc-m"><div><span>' + name + '</span><b>' + fmt(v) + '</b>/' + fmt(t) + ' g</div><i><u style="width:' + Math.min(100, (v / t) * 100).toFixed(0) + '%;background:' + color + '"></u></i></div>';
+    // colore per soglia: in corso (colore del macro) → in target (verde) → sopra (arancio) → molto sopra (rosso)
+    const bar = (name, v, t, color) => {
+      const r = t ? v / t : 0;
+      const lv = r > 1.2 ? 'lv-hi' : r > 1.05 ? 'lv-over' : r >= 0.85 ? 'lv-ok' : '';
+      const over = Math.round(v - t);
+      const tip = lv === 'lv-ok' ? 'in target' : lv ? '+' + fmt(over) + ' g oltre' : '';
+      return '<div class="kc-m ' + lv + '"><div><span>' + name + '</span><b>' + fmt(v) + '</b>/' + fmt(t) + ' g</div>' +
+        '<i' + (r > 1 ? ' class="kc-over"' : '') + '><u style="width:' + Math.min(100, r * 100).toFixed(0) + '%' + (lv ? '' : ';background:' + color) + '"></u>' +
+        (r > 1 ? '<s style="left:' + (100 / r).toFixed(1) + '%" aria-hidden="true"></s>' : '') + '</i>' + (tip ? '<em>' + tip + '</em>' : '') + '</div>';
+    };
     el.innerHTML =
       '<div class="kc-top"><div><div class="eyebrow">Calorie di oggi</div><div class="kc-num"><b>' + fmt(e.kcal) + '</b> / ' + fmt(T.kcal) + ' kcal</div></div>' +
       '<div class="kc-left' + (over ? ' over' : '') + '">' + (left >= 0 ? 'ne restano<br><b>' + fmt(left) + '</b>' : 'oltre di<br><b>' + fmt(-left) + '</b>') + '</div></div>' +

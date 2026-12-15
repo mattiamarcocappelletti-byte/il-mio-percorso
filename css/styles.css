@@ -1564,3 +1564,20 @@ body.fab-on .run-pill { bottom: calc(var(--nav-h) + var(--safe-b) + 84px); }
 .run-prs > b { display: flex; align-items: center; gap: 6px; }
 .run-prs ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
 .run-prs li { display: flex; justify-content: space-between; gap: 10px; font-size: .9rem; }
+
+/* ---------- v2.18.1 macro: colore per soglia ---------- */
+.kc-m i { position: relative; height: 7px; }
+.kc-m em { display: inline-block; margin-top: 6px; font-style: normal; font-weight: 800; font-size: .68rem; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
+.kc-m.lv-ok u { background: linear-gradient(90deg, #34d399, #16a34a); box-shadow: 0 0 8px -1px rgba(22, 163, 74, .55); }
+.kc-m.lv-ok em { color: #15803d; background: rgba(34, 197, 94, .14); }
+.kc-m.lv-over u { background: linear-gradient(90deg, #34d399 0%, #fbbf24 55%, #f97316 100%); box-shadow: 0 0 8px -1px rgba(249, 115, 22, .55); }
+.kc-m.lv-over em, .kc-m.lv-over b { color: #ea580c; }
+.kc-m.lv-over em { background: rgba(249, 115, 22, .13); }
+.kc-m.lv-hi u { background: linear-gradient(90deg, #34d399 0%, #fbbf24 35%, #f97316 62%, #ef4444 100%); box-shadow: 0 0 9px -1px rgba(239, 68, 68, .6); }
+.kc-m.lv-hi em, .kc-m.lv-hi b { color: #dc2626; }
+.kc-m.lv-hi em { background: rgba(239, 68, 68, .13); }
+/* tacca bianca dove finisce il target, quando lo superi */
+.kc-m i s { position: absolute; top: -1px; bottom: -1px; width: 2px; margin-left: -1px; background: var(--surface); border-radius: 2px; text-decoration: none; }
+[data-theme='dark'] .kc-m.lv-ok em { color: #4ade80; }
+[data-theme='dark'] .kc-m.lv-over em, [data-theme='dark'] .kc-m.lv-over b { color: #fb923c; }
+[data-theme='dark'] .kc-m.lv-hi em, [data-theme='dark'] .kc-m.lv-hi b { color: #f87171; }
