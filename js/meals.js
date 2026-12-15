@@ -14,29 +14,29 @@
 
   // Stima veloce: valori medi per 100 g di categorie comuni (s = porzione tipica in g)
   const ESTIMATES = [
-    { id: 'biscotti', name: 'Biscotti', icon: '🍪', kcal: 470, p: 7, c: 68, f: 18, s: 30 },
-    { id: 'merendina', name: 'Merendina / brioche', icon: '🧁', kcal: 420, p: 6, c: 55, f: 19, s: 40 },
-    { id: 'cioccolato', name: 'Cioccolato / snack dolce', icon: '🍫', kcal: 530, p: 6, c: 57, f: 30, s: 30 },
-    { id: 'barretta', name: 'Barretta proteica', icon: '💪', kcal: 370, p: 30, c: 35, f: 12, s: 50 },
-    { id: 'cereali', name: 'Cereali colazione', icon: '🥣', kcal: 380, p: 9, c: 75, f: 4, s: 40 },
-    { id: 'cracker', name: 'Cracker / grissini / gallette', icon: '🥨', kcal: 420, p: 11, c: 70, f: 10, s: 30 },
-    { id: 'patatine', name: 'Patatine / snack salato', icon: '🥔', kcal: 530, p: 6, c: 52, f: 33, s: 30 },
-    { id: 'pane', name: 'Pane / piadina / tramezzino', icon: '🥪', kcal: 290, p: 9, c: 50, f: 6, s: 80 },
+    { id: 'biscotti', name: 'Biscotti', icon: '🍪', kcal: 470, p: 7, c: 68, f: 18, fib: 2.5, s: 30 },
+    { id: 'merendina', name: 'Merendina / brioche', icon: '🧁', kcal: 420, p: 6, c: 55, f: 19, fib: 2, s: 40 },
+    { id: 'cioccolato', name: 'Cioccolato / snack dolce', icon: '🍫', kcal: 530, p: 6, c: 57, f: 30, fib: 4, s: 30 },
+    { id: 'barretta', name: 'Barretta proteica', icon: '💪', kcal: 370, p: 30, c: 35, f: 12, fib: 5, s: 50 },
+    { id: 'cereali', name: 'Cereali colazione', icon: '🥣', kcal: 380, p: 9, c: 75, f: 4, fib: 6, s: 40 },
+    { id: 'cracker', name: 'Cracker / grissini / gallette', icon: '🥨', kcal: 420, p: 11, c: 70, f: 10, fib: 4, s: 30 },
+    { id: 'patatine', name: 'Patatine / snack salato', icon: '🥔', kcal: 530, p: 6, c: 52, f: 33, fib: 4, s: 30 },
+    { id: 'pane', name: 'Pane / piadina / tramezzino', icon: '🥪', kcal: 290, p: 9, c: 50, f: 6, fib: 3.5, s: 80 },
     { id: 'yogurt', name: 'Yogurt / dessert al latte', icon: '🥛', kcal: 85, p: 4, c: 12, f: 2.5, s: 125 },
     { id: 'proteico', name: 'Yogurt / budino proteico', icon: '🥄', kcal: 70, p: 10, c: 6, f: 0.5, s: 150 },
     { id: 'drinkpro', name: 'Bevanda proteica', icon: '🥤', kcal: 55, p: 8, c: 5, f: 0.3, s: 300 },
-    { id: 'succo', name: 'Succo / bibita zuccherata', icon: '🧃', kcal: 45, p: 0, c: 11, f: 0, s: 250 },
+    { id: 'succo', name: 'Succo / bibita zuccherata', icon: '🧃', kcal: 45, p: 0, c: 11, f: 0, fib: 0.2, s: 250 },
     { id: 'zero', name: 'Bibita zero', icon: '🫧', kcal: 1, p: 0, c: 0, f: 0, s: 330 },
     { id: 'birra', name: 'Birra', icon: '🍺', kcal: 43, p: 0.5, c: 3.5, f: 0, s: 330 },
-    { id: 'pronto', name: 'Piatto pronto (pasta, riso)', icon: '🍝', kcal: 150, p: 6, c: 20, f: 5, s: 300 },
+    { id: 'pronto', name: 'Piatto pronto (pasta, riso)', icon: '🍝', kcal: 150, p: 6, c: 20, f: 5, fib: 2, s: 300 },
     { id: 'carne', name: 'Carne / pollo cotti', icon: '🍗', kcal: 190, p: 27, c: 1, f: 9, s: 150 },
     { id: 'pesce', name: 'Pesce / tonno in scatola', icon: '🐟', kcal: 150, p: 25, c: 0, f: 5, s: 80 },
     { id: 'salumi', name: 'Salumi', icon: '🥓', kcal: 250, p: 22, c: 1, f: 18, s: 50 },
     { id: 'formaggio', name: 'Formaggio', icon: '🧀', kcal: 350, p: 24, c: 1, f: 28, s: 40 },
-    { id: 'zuppa', name: 'Zuppa / vellutata', icon: '🍲', kcal: 45, p: 1.8, c: 6, f: 1.5, s: 300 },
-    { id: 'insalata', name: 'Insalata / verdure pronte', icon: '🥗', kcal: 25, p: 1.5, c: 3, f: 0.3, s: 125 },
-    { id: 'gelato', name: 'Gelato', icon: '🍦', kcal: 210, p: 3.5, c: 25, f: 10, s: 80 },
-    { id: 'pizza', name: 'Pizza / focaccia', icon: '🍕', kcal: 270, p: 10, c: 33, f: 10, s: 250 },
+    { id: 'zuppa', name: 'Zuppa / vellutata', icon: '🍲', kcal: 45, p: 1.8, c: 6, f: 1.5, fib: 1.5, s: 300 },
+    { id: 'insalata', name: 'Insalata / verdure pronte', icon: '🥗', kcal: 25, p: 1.5, c: 3, f: 0.3, fib: 2, s: 125 },
+    { id: 'gelato', name: 'Gelato', icon: '🍦', kcal: 210, p: 3.5, c: 25, f: 10, fib: 0.7, s: 80 },
+    { id: 'pizza', name: 'Pizza / focaccia', icon: '🍕', kcal: 270, p: 10, c: 33, f: 10, fib: 2.3, s: 250 },
   ];
 
   // I valori per 100 g sono credibili? (proteine+carbo+grassi ≤ 100 g, calorie coerenti con i macro)
@@ -90,14 +90,15 @@
   // prodotti salvati prima della v2.17.1: recupero la foto in silenzio, pochi alla volta
   async function fillImages() {
     if (!navigator.onLine) return;
-    const todo = Object.keys(products).filter((c) => /^\d{6,}$/.test(c) && products[c].src === 'off' && products[c].img === undefined).slice(0, 6);
+    const todo = Object.keys(products).filter((c) => /^\d{6,}$/.test(c) && products[c].src === 'off' && (products[c].img === undefined || products[c].fib === undefined)).slice(0, 6);
     if (!todo.length) return;
     for (const code of todo) {
       try {
-        const res = await fetch('https://world.openfoodfacts.org/api/v2/product/' + code + '.json?fields=image_front_small_url,image_front_thumb_url');
+        const res = await fetch('https://world.openfoodfacts.org/api/v2/product/' + code + '.json?fields=image_front_small_url,image_front_thumb_url,nutriments');
         const d = await res.json();
         const p = d && d.product;
         products[code].img = (p && (p.image_front_small_url || p.image_front_thumb_url)) || '';
+        products[code].fib = round1(p && p.nutriments && p.nutriments.fiber_100g);
       } catch (_) { return; }
     }
     saveProducts();
@@ -185,7 +186,7 @@
     return items.map((it) => (it.food.tag === 'verdure' ? it.food.name + ' a volontà' : it.g + ' g ' + lower(it.food.name))).join(' · ');
   }
 
-  function snap(t) { return { kcal: Math.round(t.kcal), p: Math.round(t.p), c: Math.round(t.c), f: Math.round(t.f) }; }
+  function snap(t) { return { kcal: Math.round(t.kcal), p: Math.round(t.p), c: Math.round(t.c), f: Math.round(t.f), fib: Math.round((t.fib || 0) * 10) / 10 }; }
 
   /* Salva nel giorno le calorie del pasto spuntato (restano fisse nello storico). */
   function onMealToggle(day, mealId, done) {
@@ -211,20 +212,29 @@
       const pl = plan(m, day); if (!pl) return;
       const s = snap(pl.totals);
       const old = day.eaten && day.eaten[m.id];
-      if (!old || old.kcal !== s.kcal || old.p !== s.p) { day.eaten = day.eaten || {}; day.eaten[m.id] = s; changed = true; }
+      if (!old || old.kcal !== s.kcal || old.p !== s.p || old.fib !== s.fib) { day.eaten = day.eaten || {}; day.eaten[m.id] = s; changed = true; }
     });
     return changed;
   }
 
   function eatenTotals(day) {
-    const t = { kcal: 0, p: 0, c: 0, f: 0 };
+    const t = { kcal: 0, p: 0, c: 0, f: 0, fib: 0 };
     if (!day) return t;
     Object.keys(day.eaten || {}).forEach((id) => {
       if (!day.meals || !day.meals[id]) return;
-      const e = day.eaten[id]; t.kcal += e.kcal; t.p += e.p; t.c += e.c; t.f += e.f;
+      const e = day.eaten[id]; t.kcal += e.kcal; t.p += e.p; t.c += e.c; t.f += e.f; t.fib += e.fib || 0;
     });
-    (day.extras || []).forEach((e) => { t.kcal += e.kcal; t.p += e.p; t.c += e.c; t.f += e.f; });
+    (day.extras || []).forEach((e) => { t.kcal += e.kcal; t.p += e.p; t.c += e.c; t.f += e.f; t.fib += e.fib || 0; });
     return t;
+  }
+
+  /* Fibre: 14 g ogni 1000 kcal (tra 25 e 35 g al giorno). Di più non è un problema: niente arancio o rosso. */
+  function fibTarget(T) { return Math.max(25, Math.min(35, Math.round((T.kcal * 14) / 1000))); }
+  function fibBar(v, t) {
+    const r = t ? v / t : 0, ok = r >= 0.85;
+    return '<div class="kc-m kc-fib' + (ok ? ' lv-ok' : '') + '"><div><span>Fibre</span><b>' + fmt(v) + '</b>/' + fmt(t) + ' g</div>' +
+      '<i><u style="width:' + Math.min(100, r * 100).toFixed(0) + '%' + (ok ? '' : ';background:var(--riposo)') + '"></u></i>' +
+      '<em>' + (ok ? 'in target' : 'verdure, legumi, frutta, integrali') + '</em></div>';
   }
 
   /* ---------------- Card calorie in Oggi ---------------- */
@@ -258,7 +268,7 @@
       '<div class="kc-left' + (over ? ' over' : '') + '">' + (left >= 0 ? 'ne restano<br><b>' + fmt(left) + '</b>' : 'oltre di<br><b>' + fmt(-left) + '</b>') + '</div></div>' +
       (mv.total ? '<p class="kc-move">🔥 Movimento: ≈ ' + fmt(mv.total) + ' kcal bruciate' + (mv.bonus ? ' · <b>+' + fmt(mv.bonus) + '</b> nel conto (metà, per non annullare il deficit)' : '') + '</p>' : '') +
       '<div class="kc-bar' + (over ? ' over' : '') + '"><i style="width:' + Math.min(100, pct * 100).toFixed(1) + '%"></i></div>' +
-      '<div class="kc-macros">' + bar('Proteine', e.p, T.p, 'var(--forza)') + bar('Carboidrati', e.c, T.c, 'var(--diet)') + bar('Grassi', e.f, T.f, 'var(--water)') + '</div>' +
+      '<div class="kc-macros">' + bar('Proteine', e.p, T.p, 'var(--forza)') + bar('Carboidrati', e.c, T.c, 'var(--diet)') + bar('Grassi', e.f, T.f, 'var(--water)') + fibBar(e.fib, fibTarget(T)) + '</div>' +
       ((day.extras || []).length ? '<ul class="kc-extras">' + (showAllExtras ? day.extras : day.extras.slice(-3)).map((x) => {
         const m = x.meal && A().settings().meals.find((mm) => mm.id === x.meal);
         return '<li><button class="kx-name" data-meals="edit-extra" data-id="' + esc(x.id) + '">' + thumb(x, foodIcon(x.name, m ? m.icon : '➕')) + '<span class="kx-t"><span class="kx-n">' + esc(prettyName(x.name)) + '</span><small>' + fmt(x.grams) + ' ' + umOf(x) + (m ? ' · al posto di ' + esc(lower(m.name)) : '') + (x.est ? ' · stima' : '') + '</small></span></button><b>' + fmt(x.kcal) + ' kcal</b><button class="x" data-meals="del-extra" data-id="' + esc(x.id) + '" aria-label="Elimina">×</button></li>';
@@ -424,7 +434,7 @@
         '<label class="base-row"><span>Valori dell\'etichetta riferiti a</span><input type="number" inputmode="decimal" min="1" id="mBase" value="' + (m.base || 100) + '" aria-label="Quantità di riferimento"><span class="u-l">' + u + '</span></label>' +
         '<div class="form-grid">' +
         mf('mKcal', 'kcal', '', m.kcal, true) + mf('mP', 'Proteine', 'g', m.p) + mf('mC', 'Carboidrati', 'g', m.c) +
-        mf('mF', 'Grassi', 'g', m.f) + mf('mG', 'Quantità', '<span class="u-l">' + u + '</span> ' + (u === 'ml' ? 'bevuti' : 'mangiati'), m.grams || 100, true) + '</div>' +
+        mf('mF', 'Grassi', 'g', m.f) + mf('mFib', 'Fibre', 'g', m.fib) + mf('mG', 'Quantità', '<span class="u-l">' + u + '</span> ' + (u === 'ml' ? 'bevuti' : 'mangiati'), m.grams || 100, true) + '</div>' +
         '<p class="hint small">Di solito l\'etichetta indica "per 100 g" o, per le bevande, "per 100 ml": se usi i valori "per porzione" o "per confezione", scrivi sopra quanto è.</p>' +
         destPicker() +
         (m.barcode ? '<p class="hint small">Codice: ' + esc(m.barcode) + '</p>' : '') +
@@ -469,8 +479,8 @@
         const k = x.name.trim().toLowerCase();
         if (seen.has(k) || !x.grams) continue;
         seen.add(k);
-        const per = x.per100 || { kcal: (x.kcal / x.grams) * 100, p: (x.p / x.grams) * 100, c: (x.c / x.grams) * 100, f: (x.f / x.grams) * 100 };
-        out.push({ id: 'rec:' + out.length, um: x.um, name: x.name, barcode: x.barcode, est: x.est, grams: x.grams, kcal: Math.round(per.kcal), p: Math.round(per.p * 10) / 10, c: Math.round(per.c * 10) / 10, f: Math.round(per.f * 10) / 10, tag: 'recente' });
+        const per = x.per100 || { kcal: (x.kcal / x.grams) * 100, p: (x.p / x.grams) * 100, c: (x.c / x.grams) * 100, f: (x.f / x.grams) * 100, fib: ((x.fib || 0) / x.grams) * 100 };
+        out.push({ id: 'rec:' + out.length, um: x.um, name: x.name, barcode: x.barcode, est: x.est, grams: x.grams, kcal: Math.round(per.kcal), p: Math.round(per.p * 10) / 10, c: Math.round(per.c * 10) / 10, f: Math.round(per.f * 10) / 10, fib: Math.round((per.fib || 0) * 10) / 10, tag: 'recente' });
         if (out.length >= (limit || 8)) return out;
       }
     }
@@ -494,7 +504,7 @@
   function updateQty() {
     const f = cur.sel, g = num($('#qtyG').value);
     const t = F.totals([{ food: f, g }]);
-    $('#qtyRes').innerHTML = '<b>' + fmt(t.kcal) + ' kcal</b><small>P ' + fmt(t.p) + ' · C ' + fmt(t.c) + ' · G ' + fmt(t.f) + '</small>';
+    $('#qtyRes').innerHTML = '<b>' + fmt(t.kcal) + ' kcal</b><small>P ' + fmt(t.p) + ' · C ' + fmt(t.c) + ' · G ' + fmt(t.f) + (t.fib >= 0.5 ? ' · Fibre ' + fmt(t.fib, t.fib < 10 ? 1 : 0) : '') + '</small>';
   }
 
   function pickedDest() { const r = document.querySelector('input[name="dest"]:checked'); return r ? r.value : (cur.dest || ''); }
@@ -505,8 +515,8 @@
     const dest = pickedDest();
     const isEdit = !!cur.editId;
     day.extras = day.extras || [];
-    const item = { id: cur.editId || Date.now().toString(36), name: f.name, grams, kcal: Math.round(t.kcal), p: Math.round(t.p), c: Math.round(t.c), f: Math.round(t.f), barcode: f.barcode || undefined, img: f.img || undefined, est: f.est ? true : undefined, meal: dest || undefined, um: umOf(f),
-      per100: { kcal: num(f.kcal), p: num(f.p), c: num(f.c), f: num(f.f) } };
+    const item = { id: cur.editId || Date.now().toString(36), name: f.name, grams, kcal: Math.round(t.kcal), p: Math.round(t.p), c: Math.round(t.c), f: Math.round(t.f), fib: Math.round(t.fib * 10) / 10, barcode: f.barcode || undefined, img: f.img || undefined, est: f.est ? true : undefined, meal: dest || undefined, um: umOf(f),
+      per100: { kcal: num(f.kcal), p: num(f.p), c: num(f.c), f: num(f.f), fib: num(f.fib) } };
     const oldIdx = cur.editId ? day.extras.findIndex((x) => x.id === cur.editId) : -1;
     const oldMeal = oldIdx >= 0 ? day.extras[oldIdx].meal : null;
     if (oldIdx >= 0) day.extras[oldIdx] = item; else day.extras.push(item);
@@ -529,7 +539,7 @@
     const e = ESTIMATES.find((x) => x.id === id); if (!e) return;
     const bc = cur.manual && cur.manual.barcode;
     const nm = ($('#estName') && $('#estName').value.trim()) || (cur.manual && cur.manual.name) || e.name;
-    const prod = { src: 'stima', est: true, estName: e.name, name: nm, kcal: e.kcal, p: e.p, c: e.c, f: e.f, serving: e.s };
+    const prod = { src: 'stima', est: true, estName: e.name, name: nm, kcal: e.kcal, p: e.p, c: e.c, f: e.f, fib: e.fib || 0, serving: e.s };
     if (bc) { products[bc] = prod; saveProducts(); }
     cur.sel = Object.assign({ id: bc ? 'bc:' + bc : 'est:' + id, barcode: bc }, prod);
     cur.view = 'qty'; renderAdd();
@@ -540,7 +550,7 @@
     const s = cur.sel || {};
     const g = $('#qtyG') ? num($('#qtyG').value) : 100;
     cur.manual = Object.assign({}, cur.manual || {}, { barcode: s.barcode || (cur.manual && cur.manual.barcode), name: s.name || (cur.manual && cur.manual.name) || '', grams: g || 100 });
-    if (s.kcal != null && !s.est) Object.assign(cur.manual, { kcal: s.kcal, p: s.p, c: s.c, f: s.f });
+    if (s.kcal != null && !s.est) Object.assign(cur.manual, { kcal: s.kcal, p: s.p, c: s.c, f: s.f, fib: s.fib });
     cur.view = 'manual'; cur.msg = 'Copia i valori dall\'etichetta'; cur.warn = '';
     renderAdd();
   }
@@ -548,11 +558,11 @@
   function editExtra(id) {
     const day = A().getDay(A().viewKey());
     const x = (day.extras || []).find((e) => e.id === id); if (!x) return;
-    const per = x.per100 || { kcal: x.grams ? x.kcal / x.grams * 100 : 0, p: x.grams ? x.p / x.grams * 100 : 0, c: x.grams ? x.c / x.grams * 100 : 0, f: x.grams ? x.f / x.grams * 100 : 0 };
+    const per = x.per100 || { kcal: x.grams ? x.kcal / x.grams * 100 : 0, p: x.grams ? x.p / x.grams * 100 : 0, c: x.grams ? x.c / x.grams * 100 : 0, f: x.grams ? x.f / x.grams * 100 : 0, fib: x.grams ? (x.fib || 0) / x.grams * 100 : 0 };
     const r = (v) => Math.round(v * 10) / 10;
     openAdd('manual', x.meal || '');
     cur.editId = id;
-    cur.manual = { name: x.name, barcode: x.barcode, grams: x.grams, kcal: r(per.kcal), p: r(per.p), c: r(per.c), f: r(per.f) };
+    cur.manual = { name: x.name, barcode: x.barcode, grams: x.grams, kcal: r(per.kcal), p: r(per.p), c: r(per.c), f: r(per.f), fib: r(per.fib || 0) };
     if (x.um) cur.umSet = x.um;
     cur.msg = 'Valori per 100 ' + umOf(x) + ' · cambia quello che non torna';
     renderAdd();
@@ -648,7 +658,7 @@
       if (kcal == null && n.energy_100g != null) kcal = n.energy_100g / 4.184;
       const name = p ? prettyName(p.product_name_it || p.product_name || '') : '';
       if (p && kcal != null) {
-        const prod = { src: 'off', name: name || 'Prodotto ' + code, brand: (p.brands || '').split(',')[0].trim(), kcal: Math.round(kcal), p: round1(n.proteins_100g), c: round1(n.carbohydrates_100g), f: round1(n.fat_100g), serving: num(p.serving_quantity) || undefined, img: p.image_front_small_url || p.image_front_thumb_url || '' };
+        const prod = { src: 'off', name: name || 'Prodotto ' + code, brand: (p.brands || '').split(',')[0].trim(), kcal: Math.round(kcal), p: round1(n.proteins_100g), c: round1(n.carbohydrates_100g), f: round1(n.fat_100g), fib: round1(n.fiber_100g), serving: num(p.serving_quantity) || undefined, img: p.image_front_small_url || p.image_front_thumb_url || '' };
         // dati sbagliati nel database: se i macro sono credibili ricalcolo le calorie da quelli
         const chk = checkValues(prod);
         if (!chk.ok && prod.p + prod.c + prod.f > 3 && prod.p + prod.c + prod.f <= 102) prod.kcal = Math.round(chk.macro);
@@ -807,7 +817,7 @@
       e.preventDefault();
       const base = num($('#mBase').value) || 100;
       const k = 100 / base, r1 = (v) => Math.round(v * k * 10) / 10;
-      const f = { name: $('#mName').value.trim() || 'Alimento', kcal: Math.round(num($('#mKcal').value) * k), p: r1(num($('#mP').value)), c: r1(num($('#mC').value)), f: r1(num($('#mF').value)) };
+      const f = { name: $('#mName').value.trim() || 'Alimento', kcal: Math.round(num($('#mKcal').value) * k), p: r1(num($('#mP').value)), c: r1(num($('#mC').value)), f: r1(num($('#mF').value)), fib: Math.min(100, r1(num($('#mFib').value))) };
       const g = num($('#mG').value) || 100;
       f.um = manualUm();
       const code = cur.manual && cur.manual.barcode;
@@ -815,7 +825,7 @@
       const sig = JSON.stringify([f.kcal, f.p, f.c, f.f]);
       if (!chk.ok && cur.warnSig !== sig) {
         cur.warn = chk.why; cur.warnSig = sig;
-        cur.manual = Object.assign({}, cur.manual, { name: f.name, kcal: $('#mKcal').value, p: $('#mP').value, c: $('#mC').value, f: $('#mF').value, grams: g, base });
+        cur.manual = Object.assign({}, cur.manual, { name: f.name, kcal: $('#mKcal').value, p: $('#mP').value, c: $('#mC').value, f: $('#mF').value, fib: $('#mFib').value, grams: g, base });
         cur.dest = pickedDest();
         renderAdd(); return true;
       }

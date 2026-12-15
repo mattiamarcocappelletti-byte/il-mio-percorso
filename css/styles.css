@@ -1666,3 +1666,12 @@ body.fab-on .run-pill { bottom: calc(var(--nav-h) + var(--safe-b) + 84px); }
 .sch-bcard li small { color: var(--muted); font-size: .78rem; }
 .sch-bcard li svg { color: var(--muted); flex: none; }
 .sch-bmake { width: 100%; min-height: 48px; margin-top: 6px; gap: 6px; font-weight: 700; }
+
+/* v2.23 · fibre nel conto del giorno */
+.kc-m.kc-fib { grid-column: 1 / -1; }
+.kc-m.kc-fib > div span { flex: 0 1 auto; margin-right: auto; }
+.kc-m.kc-fib > div { align-items: baseline; gap: 0 6px; }
+.kc-m.kc-fib:not(.lv-ok) em { color: var(--muted); background: var(--surface-2); font-weight: 700; }
+/* le illustrazioni hanno già lo sfondo trasparente: niente "multiply" (in tema scuro le scuriva) */
+.fthumb.has-pic .pic { position: static; padding: 0; mix-blend-mode: normal; }
+:root[data-theme='dark'] .fthumb.has-pic .pic { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .45)); }

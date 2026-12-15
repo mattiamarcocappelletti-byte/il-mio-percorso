@@ -89,8 +89,10 @@
     ['aperitivo', 'Spritz', 'extra', 120, 0, 12, 0, { unit: [200, 'bicchiere', 'bicchieri'] }],
   ];
 
+  // fibre per 100 g (valori medi, crudo); quello che manca ne ha ~0 (carne, pesce, latticini, olio, bevande)
+  const FIB = { pasta_int: 7, pasta: 3, riso_basmati: 1.3, riso_int: 3.5, farro: 7, quinoa: 7, couscous: 5, pane_int: 7, patate: 2, patate_dolci: 3, gallette: 3, avena: 10, fette_bisc: 7, muesli: 8, pane_int_c: 7, gallette_c: 3, lenticchie: 14, ceci_sc: 5, fagioli_sc: 6, tofu: 1, uova: 0, albume: 0, fiocchi_latte: 0, soia: 0.5, verdure: 2.5, insalata: 1.5, zucchine: 1.2, broccoli: 2.6, spinaci: 2.2, pomodori: 1.2, minestrone: 2, mandorle: 12.5, noci: 6.5, burro_arachidi: 6, avocado: 6.7, cioccolato85: 11, mela: 2.4, banana: 2.6, bosco: 5, kiwi: 3, arancia: 2.2, pera: 3.1, fragole: 2, ananas: 1.4, pizza: 2.3, gelato: 0.7, patatine: 4, biscotti: 2.5, cornetto: 2, hamburger: 1.5, sushi: 0.5, tiramisu: 0.5 };
   const FOOD = {};
-  RAW.forEach(([id, name, tag, kcal, p, c, f, x]) => { FOOD[id] = Object.assign({ id, name, tag, kcal, p, c, f }, x); });
+  RAW.forEach(([id, name, tag, kcal, p, c, f, x]) => { FOOD[id] = Object.assign({ id, name, tag, kcal, p, c, f, fib: FIB[id] || 0 }, x); });
 
   const TAG_LABEL = {
     carbo: 'Carboidrati', colazione: 'Cereali per colazione', proteine: 'Proteine', latticini: 'Latticini e proteici',
@@ -165,9 +167,9 @@
   function totals(list) {
     return list.reduce((t, it) => {
       const g = it.g || 0, f = it.food || it;
-      t.kcal += (g * f.kcal) / 100; t.p += (g * f.p) / 100; t.c += (g * f.c) / 100; t.f += (g * f.f) / 100;
+      t.kcal += (g * f.kcal) / 100; t.p += (g * f.p) / 100; t.c += (g * f.c) / 100; t.f += (g * f.f) / 100; t.fib += (g * (+f.fib || 0)) / 100;
       return t;
-    }, { kcal: 0, p: 0, c: 0, f: 0 });
+    }, { kcal: 0, p: 0, c: 0, f: 0, fib: 0 });
   }
 
   function fraction(n) {
