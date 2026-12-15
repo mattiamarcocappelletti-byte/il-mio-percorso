@@ -102,21 +102,23 @@
     return a.sets.length + ' eserciz' + (a.sets.length === 1 ? 'io' : 'i') + ' · ' + ser + ' serie' + (vol ? ' · ' + fmt(vol) + ' kg sollevati' : '');
   }
   function setRow(x, i) {
-    return '<div class="set-row" data-i="' + i + '">' +
-      '<input type="text" list="exList" data-sf="n" value="' + esc(x.n || '') + '" placeholder="Esercizio" aria-label="Esercizio" autocomplete="off">' +
+    const open = cur.oxRow === i;
+    return '<div class="set-row' + (open ? ' ox-open-row' : '') + '" data-i="' + i + '">' +
+      '<span class="set-n"><input type="search" data-sf="n" name="ox-n' + i + '" value="' + esc(x.n || '') + '" placeholder="Esercizio" aria-label="Esercizio" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next">' +
+      '<button type="button" class="set-dd' + (open ? ' on' : '') + '" data-ax="ox-row" data-i="' + i + '" aria-label="Scegli l\'esercizio dall\'elenco" aria-expanded="' + open + '">' + '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6') + '"/></svg>' + '</button></span>' +
       '<input type="number" inputmode="numeric" min="1" data-sf="s" value="' + esc(x.s || '') + '" placeholder="3" aria-label="Serie">' +
       '<input type="number" inputmode="numeric" min="1" data-sf="r" value="' + esc(x.r || '') + '" placeholder="' + (x.isSec ? 'sec' : '10') + '" aria-label="' + (x.isSec ? 'Secondi' : 'Ripetizioni') + '"' + (x.isSec ? ' class="is-sec"' : '') + '>' +
       '<input type="number" inputmode="decimal" min="0" step="0.5" data-sf="kg" value="' + esc(x.kg || '') + '" placeholder="–" aria-label="Kg">' +
       '<button type="button" class="x" data-ax="set-del" data-i="' + i + '" aria-label="Togli esercizio">×</button>' +
-      '<small class="set-hint" id="sh' + i + '">' + (x.isSec ? '⏱️ in secondi · ' : '') + esc(suggestion(lastFor(x.n))) + '</small></div>';
+      '<small class="set-hint" id="sh' + i + '">' + (x.isSec ? 'In secondi · ' : '') + esc(suggestion(lastFor(x.n))) + '</small>' +
+      '<div class="set-ox" id="sx' + i + '">' + (open ? oxMenuHtml(i) : '') + '</div></div>';
   }
   function setsBlock() {
     const hasLast = (A().allDays() || []).some((d) => (d.acts || []).some((a) => a.type === cur.type && a.sets && a.sets.length));
     return '<div class="sets"><div class="sets-head"><span class="field-label">Esercizi</span><span>Serie</span><span>Rip.</span><span>Kg</span><span></span></div>' +
       '<div id="setRows">' + cur.sets.map(setRow).join('') + '</div>' +
       '<div class="sets-actions"><button type="button" class="btn btn-small" data-ax="set-add">＋ Esercizio</button>' +
-      (hasLast ? '<button type="button" class="btn btn-small" data-ax="set-repeat">📋 Ripeti l\'ultimo</button>' : '') + '</div>' +
-      '<datalist id="exList">' + EX_NAMES.map((n) => '<option value="' + esc(n) + '">').join('') + '</datalist></div>';
+      (hasLast ? '<button type="button" class="btn btn-small" data-ax="set-repeat">' + (window.ICO ? window.ICO.svg('recent', 16) : '') + 'Ripeti l\'ultimo</button>' : '') + '</div></div>';
   }
   // minuti per serie (esecuzione + recupero): più intensità = recuperi più corti
   const REST = [3, 2.5, 2.2];
@@ -415,8 +417,9 @@
       updateEstimate(); return true;
     }
     if (a === 'ox-menu') { keepOne(); cur.oMenu = !cur.oMenu; render(); return true; }
-    if (a === 'ox-tab') { cur.oTab = b.dataset.v; const m = $('#oxMenu'); if (m) m.outerHTML = oxMenuHtml(); return true; }
-    if (a === 'ox-pick') { oxPick(b.dataset.n, b.dataset.id); return true; }
+    if (a === 'ox-row') { keepForm(); const i = Number(b.dataset.i); cur.oxRow = cur.oxRow === i ? null : i; render(); const m = $('#sx' + i); if (m && cur.oxRow === i) m.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return true; }
+    if (a === 'ox-tab') { cur.oTab = b.dataset.v; const m = $('#oxMenu'); const row = b.dataset.i != null ? Number(b.dataset.i) : null; if (m) m.outerHTML = oxMenuHtml(row); return true; }
+    if (a === 'ox-pick') { if (b.dataset.i != null) oxPickRow(Number(b.dataset.i), b.dataset.n, b.dataset.id); else oxPick(b.dataset.n, b.dataset.id); return true; }
     if (a === 'one-mode') { keepOne(); cur.oneSec = b.dataset.v === 'sec'; render(); return true; }
     if (a === 'wo-cat') { cur.cat = b.dataset.c; render(); const el = document.querySelector('.wo-cat.on'); if (el) el.scrollIntoView({ inline: 'center', block: 'nearest' }); return true; }
     if (a === 'wo') { cur.wo = b.dataset.id; cur.done = {}; cur.view = 'wo'; render(); return true; }
@@ -449,7 +452,7 @@
     if (t.dataset && t.dataset.sf && cur && cur.sets) {
       const i = Number(t.closest('.set-row').dataset.i);
       cur.sets[i][t.dataset.sf] = t.value;
-      if (t.dataset.sf === 'n') { const h = $('#sh' + i); if (h) h.textContent = suggestion(lastFor(t.value)); }
+      if (t.dataset.sf === 'n') { const h = $('#sh' + i); if (h) h.textContent = suggestion(lastFor(t.value)); if (e.type === 'input') { const sx = $('#sx' + i); if (sx) sx.innerHTML = oxRowSug(i, t.value); } }
       updateEstimate();
       return true;
     }
@@ -551,14 +554,15 @@
     t.push(['altri', 'Altri']);
     return t;
   }
-  function oxBtn(it) {
-    return '<li><button type="button" class="ox-item" data-ax="ox-pick" data-n="' + esc(it.n) + '"' + (it.id ? ' data-id="' + esc(it.id) + '"' : '') + '><b>' + esc(it.n) + '</b>' + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</button></li>';
+  function oxBtn(it, row) {
+    return '<li><button type="button" class="ox-item" data-ax="ox-pick" data-n="' + esc(it.n) + '"' + (it.id ? ' data-id="' + esc(it.id) + '"' : '') + (row != null ? ' data-i="' + row + '"' : '') + '><b>' + esc(it.n) + '</b>' + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</button></li>';
   }
-  function oxMenuHtml() {
+  function oxMenuHtml(row) {
     const tabs = oxTabs();
     if (!tabs.some((t) => t[0] === cur.oTab)) cur.oTab = tabs[0][0];
-    return '<div class="ox-menu" id="oxMenu"><div class="ox-tabs" role="tablist">' + tabs.map(([k, l]) => '<button type="button" role="tab" class="ox-tab" data-ax="ox-tab" data-v="' + k + '" aria-selected="' + (cur.oTab === k) + '">' + l + '</button>').join('') + '</div>' +
-      '<ul class="ox-list">' + oxItems(cur.oTab).map(oxBtn).join('') + '</ul></div>';
+    const r = row != null ? ' data-i="' + row + '"' : '';
+    return '<div class="ox-menu" id="oxMenu"' + r + '><div class="ox-tabs" role="tablist">' + tabs.map(([k, l]) => '<button type="button" role="tab" class="ox-tab" data-ax="ox-tab" data-v="' + k + '"' + r + ' aria-selected="' + (cur.oTab === k) + '">' + l + '</button>').join('') + '</div>' +
+      '<ul class="ox-list">' + oxItems(cur.oTab).map((it) => oxBtn(it, row)).join('') + '</ul></div>';
   }
   // suggerimenti mentre scrivi (o recenti a campo vuoto)
   function oxSugHtml() {
@@ -568,13 +572,37 @@
       const r = oxRecent().slice(0, 5);
       return r.length ? '<div class="ox-chips"><span>Recenti</span>' + r.map((n) => '<button type="button" class="ox-chip" data-ax="ox-pick" data-n="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>' : '';
     }
+    const out = oxMatches(q);
+    return out.length ? '<ul class="ox-list ox-list-sug">' + out.slice(0, 6).map((it) => oxBtn(it)).join('') + '</ul>' : '';
+  }
+  function oxMatches(q) {
     const words = q.split(' ');
     const pool = oxLib().map((e) => ({ n: e.n, id: e.id, sub: window.EXLIB.GROUPS[e.g].label, h: oxNorm(e.n + ' ' + window.EXLIB.GROUPS[e.g].label + ' ' + window.EXLIB.MUSCLES[e.pri]) }))
       .concat(oxOthers().concat(oxRecent()).map((n) => ({ n, sub: '', h: oxNorm(n) })));
     const seen = new Set(); const out = [];
     pool.forEach((it) => { const k = oxNorm(it.n); if (seen.has(k) || k === q) return; if (words.every((w) => it.h.includes(w))) { seen.add(k); out.push(it); } });
     out.sort((a, b) => (oxNorm(a.n).startsWith(q) ? 0 : 1) - (oxNorm(b.n).startsWith(q) ? 0 : 1));
-    return out.length ? '<ul class="ox-list ox-list-sug">' + out.slice(0, 6).map(oxBtn).join('') + '</ul>' : '';
+    return out;
+  }
+  function oxRowSug(i, v) {
+    const q = oxNorm(v); if (!q || cur.oxRow === i) return cur.oxRow === i ? oxMenuHtml(i) : '';
+    const out = oxMatches(q);
+    return out.length ? '<ul class="ox-list ox-list-sug">' + out.slice(0, 5).map((it) => oxBtn(it, i)).join('') + '</ul>' : '';
+  }
+  // scelta per una riga del modulo palestra
+  function oxPickRow(i, n, id) {
+    keepForm();
+    const x = cur.sets[i]; if (!x) return;
+    const ex = id && window.EXLIB ? window.EXLIB.byId(id) : (window.EXLIB ? window.EXLIB.EXERCISES.find((e) => oxNorm(e.n) === oxNorm(n)) : null);
+    x.n = n;
+    if (ex) {
+      x.isSec = !!ex.t;
+      if (!x.s) x.s = ex.s;
+      if (!x.r) { const f = parseInt(String(ex.r), 10); if (f) x.r = f; }
+    }
+    cur.oxRow = null; render(); updateEstimate();
+    const r = document.querySelector('.set-row[data-i="' + i + '"] [data-sf="kg"]');
+    if (r && !x.isSec && !r.value) r.focus();
   }
   function oxPick(n, id) {
     keepOne();

@@ -1355,3 +1355,14 @@ body.kb-open .sheet-panel { max-height: calc(var(--vvh, 100dvh) - 10px); padding
 .ox-item b { font-size: .95rem; }
 .ox-item small { font-size: .76rem; color: var(--muted); }
 .ox-list li + li .ox-item { border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); border-radius: 0; }
+
+/* ---------- v2.15.2 Menu a tendina nelle righe del modulo palestra ---------- */
+.set-n { position: relative; display: block; min-width: 0; }
+.set-n input[data-sf='n'] { width: 100%; padding-right: 38px; }
+.set-n input::-webkit-search-cancel-button { display: none; }
+.set-dd { position: absolute; top: 3px; right: 3px; bottom: 3px; width: 36px; display: grid; place-items: center; border: 0; border-radius: 8px; background: var(--surface); color: var(--forza); cursor: pointer; }
+.set-dd.on { background: var(--forza); color: #fff; }
+.set-ox { grid-column: 1 / -1; }
+.set-ox:empty { display: none; }
+.set-ox .ox-list { max-height: 260px; }
+.sets-actions .btn .ico { margin-right: 2px; }
