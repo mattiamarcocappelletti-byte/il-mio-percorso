@@ -79,12 +79,10 @@
   function thumb(x, fallback, cls) {
     const src = imgOf(x);
     const em = '<span class="fthumb-em" aria-hidden="true">' + esc(fallback) + '</span>';
-    if (!/^https:\/\/[a-z.]*openfoodfacts\.org\//.test(src)) {
-      // illustrazione 3D del tipo di cibo, se c'è
-      const k = window.PICS ? window.PICS.forFood(x && x.name) : '';
-      if (k) return '<span class="fthumb has-pic ' + (cls || '') + '">' + window.PICS.img(k, 46) + '</span>';
-      return '<span class="fthumb ' + (cls || '') + '">' + em + '</span>';
-    }
+    // prima l'illustrazione 3D del tipo di cibo; la foto del prodotto solo se non c'è un'illustrazione adatta
+    const k = window.PICS ? window.PICS.forFood(x && x.name) : '';
+    if (k) return '<span class="fthumb has-pic ' + (cls || '') + '">' + window.PICS.img(k, 46) + '</span>';
+    if (!/^https:\/\/[a-z.]*openfoodfacts\.org\//.test(src)) return '<span class="fthumb ' + (cls || '') + '">' + em + '</span>';
     return '<span class="fthumb has-img ' + (cls || '') + '"><img src="' + esc(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove(\'has-img\');this.remove()">' + em + '</span>';
   }
   // prodotti salvati prima della v2.17.1: recupero la foto in silenzio, pochi alla volta
