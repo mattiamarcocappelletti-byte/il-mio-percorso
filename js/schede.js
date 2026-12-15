@@ -242,6 +242,7 @@
     const t = top();
     root.innerHTML = t.v === 'ex' ? exHtml(t.id) : t.v === 'group' ? groupHtml(t.g) : t.v === 'plan' ? planHtml(t.id) : t.v === 'pick' ? pickHtml(t.id) : homeHtml();
     root.classList.toggle('sch-picking', t.v === 'pick');
+    const view = $('#view-schede'); if (view) view.classList.toggle('sch-no-fab', t.v === 'pick');
   }
 
   // aggiorna solo la lista (per non perdere il focus della tastiera mentre si scrive)
@@ -317,9 +318,53 @@
   }
   let pendingEx = null; // esercizio da mettere nella scheda appena creata
 
+  /* ---------- pannello "Aggiungi allenamento" (pulsante col bilanciere) ---------- */
+  function hubSheet() {
+    const D = window.APP_DATA; let plan = null;
+    try { plan = D && D.planFor ? D.planFor(new Date()) : null; } catch (_) { plan = null; }
+    const T = [
+      ['today', 'today', 'Allenamento di oggi', plan && plan.title ? plan.title : 'Spunta gli esercizi del giorno', 'c-today'],
+      ['one', 'dumbbell', 'Esercizio singolo', 'Registra solo quello che hai fatto', 'c-str'],
+      ['gym', 'barbell', 'Palestra / pesi', 'Più esercizi con serie e kg', 'c-gym'],
+      ['run', 'run', 'Corsa', 'Km, minuti e ritmo', 'c-run'],
+      ['walk', 'walk', 'Camminata', 'Uscita a piedi o tapis roulant', 'c-walk'],
+      ['abs', 'core', 'Addominali', 'Il circuito di oggi', 'c-abs'],
+      ['act', 'pulse', 'Altra attività', 'Bici, nuoto, sport, yoga…', 'c-act'],
+      ['sug', 'sparkle', 'Allenamenti consigliati', 'Pronti da fare, per livello', 'c-sug'],
+      ['plan', 'newplan', 'Nuova scheda', 'Crea la tua scheda', 'c-plan'],
+      ['steps', 'route', 'Passi', 'Aggiorna i passi di oggi', 'c-step'],
+    ];
+    A().openSheet(
+      '<div class="sheet-head"><div><h3>Aggiungi allenamento</h3><p class="muted">Scegli cosa registrare o cosa fare</p></div><button class="icon-btn" data-close aria-label="Chiudi">×</button></div>' +
+      '<div class="ahub">' + T.map((t) => '<button type="button" class="ahub-tile ' + t[4] + '" data-schs="hub-' + t[0] + '"><span class="hub-ico">' + ico(t[1], 22) + '</span><span class="ahub-t"><b>' + esc(t[2]) + '</b><small>' + esc(t[3]) + '</small></span></button>').join('') + '</div>' +
+      '<button type="button" class="btn btn-block ahub-search" data-schs="hub-search">' + ico('search', 18) + 'Cerca un esercizio nella libreria</button>'
+    );
+  }
+  function hubGo(a) {
+    const ACT = window.ACT; const later = (fn) => { A().closeSheet(); setTimeout(fn, 260); };
+    const toOggi = (sel) => later(() => {
+      A().showTab('oggi'); if (A().showPane) A().showPane('move');
+      const el = document.querySelector(sel); if (!el) return;
+      const t = el.previousElementSibling || el; t.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    });
+    if (a === 'hub-today') return toOggi('#workoutHead');
+    if (a === 'hub-abs') return toOggi('#absBox');
+    if (a === 'hub-one') return later(() => ACT && ACT.open('one'));
+    if (a === 'hub-gym') return later(() => ACT && ACT.open('form', { type: 'palestra' }));
+    if (a === 'hub-run') return later(() => ACT && ACT.open('form', { type: 'corsa' }));
+    if (a === 'hub-walk') return later(() => ACT && ACT.open('form', { type: 'camminata' }));
+    if (a === 'hub-act') return later(() => ACT && ACT.open('log'));
+    if (a === 'hub-sug') return later(() => ACT && ACT.open('sug'));
+    if (a === 'hub-steps') return later(() => { if (!ACT) return; ACT.open('log'); setTimeout(() => { const i = $('#stepIn'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 250); });
+    if (a === 'hub-plan') { pendingEx = null; return nameSheet('new'); }
+    if (a === 'hub-search') return later(() => { nav.stack = [{ v: 'home' }]; nav.q = ''; render(); window.scrollTo({ top: 0 }); const i = $('#schQ'); if (i) i.focus(); });
+  }
+
   async function onSheetClick(e) {
     const b = e.target.closest('[data-schs]'); if (!b) return;
     const a = b.dataset.schs;
+    if (a.startsWith('hub-')) return hubGo(a);
     if (a === 'sugg') { const i = $('#schsName'); if (i) { i.value = b.dataset.v; i.focus(); } return; }
     if (a === 'del-ok') {
       const id = b.dataset.id; const p = store.get(id);
@@ -362,7 +407,8 @@
   async function onClick(e) {
     const b = e.target.closest('[data-sch]'); if (!b || b.disabled) return;
     const a = b.dataset.sch; const pid = curPlanId();
-    if (a === 'back') back();
+    if (a === 'hub') hubSheet();
+    else if (a === 'back') back();
     else if (a === 'group') { nav.q = ''; nav.eq = ''; go({ v: 'group', g: b.dataset.g }); }
     else if (a === 'ex') go({ v: 'ex', id: b.dataset.id });
     else if (a === 'eq') { nav.eq = b.dataset.eq; render(); }
@@ -448,6 +494,7 @@
   function init() {
     const root = $('#schedeRoot'); if (!root) return;
     root.addEventListener('click', onClick);
+    const fab = $('#schFab'); if (fab) fab.addEventListener('click', hubSheet);
     root.addEventListener('input', onInput);
     root.addEventListener('change', onChange);
     root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.reps) e.target.blur(); });

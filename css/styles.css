@@ -1389,3 +1389,23 @@ body.kb-open .sheet-panel { max-height: calc(var(--vvh, 100dvh) - 10px); padding
 .cal-section .cal-head { margin-top: 0; }
 .sch-bar-root { margin-top: 8px; }
 .sch-bar-root .sch-bar-t h2 { font-size: 1.5rem; }
+
+/* ---------- v2.16.1 Pulsante bilanciere e pannello "Aggiungi allenamento" ---------- */
+.sch-fab { position: fixed; z-index: 25; right: max(16px, calc(50vw - 320px + 16px)); bottom: calc(var(--nav-h) + var(--safe-b) + 14px); width: 62px; height: 62px; border-radius: 22px; border: 0; display: grid; place-items: center; color: #fff; cursor: pointer;
+  background: linear-gradient(145deg, #a78bfa, #6d28d9); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 10px 26px -8px rgba(109, 40, 217, .75), 0 0 0 3px rgba(42, 19, 66, .08); transition: transform .15s; }
+.sch-fab:active { transform: scale(.93); }
+.sch-no-fab .sch-fab { display: none; }
+#view-schede { padding-bottom: 72px; }
+.ahub { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ahub-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 112px; padding: 12px; border-radius: 18px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: transform .12s; }
+.ahub-tile:active { transform: scale(.97); }
+.ahub-t { display: flex; flex-direction: column; gap: 2px; }
+.ahub-t b { font-size: .92rem; line-height: 1.2; }
+.ahub-t small { font-size: .74rem; color: var(--muted); line-height: 1.3; }
+.ahub-tile .hub-ico { width: 40px; height: 40px; border-radius: 13px; }
+.c-today .hub-ico { --c1: #c8f53c; --c2: #84cc16; color: #1d2a00; }
+.c-gym .hub-ico { --c1: #818cf8; --c2: #4f46e5; }
+.c-walk .hub-ico { --c1: #2dd4bf; --c2: #0f766e; }
+.c-act .hub-ico { --c1: #fb923c; --c2: #ea580c; }
+.c-sug .hub-ico { --c1: #fbbf24; --c2: #d97706; }
+.ahub-search { min-height: 52px; gap: 8px; margin-top: 10px; font-weight: 700; }
