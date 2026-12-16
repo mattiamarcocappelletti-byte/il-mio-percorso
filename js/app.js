@@ -1077,7 +1077,8 @@
     updateNotifStatus();
     $('#mealSettings').innerHTML = st.meals.map((m, i) =>
       '<div class="meal-edit" data-meal="' + i + '">' +
-      '<input type="text" data-f="icon" value="' + esc(m.icon) + '" aria-label="Icona" maxlength="4">' +
+      // icona: tocca per cambiarla (disegni del set, non emoji da tastiera)
+      '<button type="button" class="meal-ico-btn" data-meal-ico aria-label="Cambia icona di ' + esc(m.name) + '">' + esc(m.icon) + '</button>' +
       '<input type="text" data-f="name" value="' + esc(m.name) + '" aria-label="Nome pasto">' +
       '<input type="time" data-f="time" value="' + esc(m.time) + '" aria-label="Orario">' +
       '<textarea data-f="detail" rows="2" aria-label="Dettaglio">' + esc(m.detail) + '</textarea></div>').join('') +
@@ -1510,6 +1511,16 @@
       clearTimeout(bind.mt); bind.mt = setTimeout(saveSettings, 300);
     });
     $('#mealSettings').addEventListener('click', (e) => {
+      const ib = e.target.closest('[data-meal-ico]');
+      if (ib) {
+        const MEAL_ICONS = ['☀️', '☕', '🥣', '🍏', '🍌', '🥜', '🥗', '🍽️', '🍲', '🥛', '🥚', '🍞', '🐟', '🌙'];
+        const m = state.settings.meals[Number(ib.closest('[data-meal]').dataset.meal)];
+        const i = MEAL_ICONS.indexOf(m.icon);
+        m.icon = MEAL_ICONS[(i + 1) % MEAL_ICONS.length];
+        ib.textContent = m.icon;
+        saveSettings();
+        return;
+      }
       if (e.target.id !== 'resetMeals') return;
       if (!confirm('Ripristinare nomi, orari e dettagli predefiniti dei pasti?')) return;
       state.settings.meals = clone(D.DEFAULT_SETTINGS.meals);

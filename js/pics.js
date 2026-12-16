@@ -55,7 +55,7 @@
     [/pollo arrost|pollo al forno|pollo intero|girarrost/, 'pollo-arrosto'],
     [/cosc[ei]|fusi di|sovracosc|alette|\bali\b/, 'cosce'],
     [/pollo|tacchin|cotolett|nugget|anatra/, 'pollo'],
-    [/manzo|carne|bistecc|tagliata|hamburger|burger|maiale|vitell|filetto|arrost|polpett|ragù|ragu|salsicc|agnell|kebab|lonza/, 'manzo'],
+    [/manzo|carne|bistecc|fegat|trippa|ossobuc|spezzatin|scaloppin|involtin|brasato|bollito|cotechin|zampone|rognon|cuore di|coniglio|cervo|cinghial|capriol|roastbeef|carpaccio|tartare|stinco|tagliata|hamburger|burger|maiale|vitell|filetto|arrost|polpett|ragù|ragu|salsicc|agnell|kebab|lonza/, 'manzo'],
     [/avena|porridge|muesli|granola|cereal/, 'avena'],
     [/pane integrale|pan ?bauletto|pancarr|fette biscott|segale|pane (di|ai) cereal|toast|tramezzin|wasa|gallett/, 'pane-integrale'],
     [/pane|panin|piadin|wrap|bagel|cracker|grissin|focacc|baguette|ciabatt/, 'pane'],

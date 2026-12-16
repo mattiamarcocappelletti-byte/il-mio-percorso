@@ -1824,3 +1824,5 @@ svg.ico.emo-solo { width: 1.1em; height: 1.1em; vertical-align: middle; color: v
 .lvl-badge { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: inline-grid; place-items: center; flex-shrink: 0; }
 .lvl-badge svg.ico { width: 18px; height: 18px; stroke-width: 2.2; }
 .pts-pill { padding-left: 6px; }
+.meal-ico-btn { min-height: 48px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; color: var(--forza); font-size: 1.35rem; padding: 0; }
+.meal-ico-btn:active { transform: scale(.95); }
