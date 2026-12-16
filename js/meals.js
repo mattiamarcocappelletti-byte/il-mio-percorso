@@ -398,7 +398,8 @@
         '<label class="food-search">' + ico('search', 19) + '<input type="search" id="foodQ" placeholder="Cerca cibo: pizza, birra, mandorle…" value="' + esc(cur.q) + '" aria-label="Cerca alimento" autocomplete="off"></label>' +
         '<div class="kc-actions kc-3 food-modes"><button class="btn fm-btn c-scan" data-meals="to-scan">' + ico('scan', 19) + 'Scansiona</button><button class="btn fm-btn c-est" data-meals="to-est">' + ico('sparkle', 19) + 'Stima</button><button class="btn fm-btn c-man" data-meals="to-manual">' + ico('pen', 19) + 'A mano</button></div>' +
         '<div id="recentBox" class="recent-box"></div>' +
-        '<ul class="swap-list" id="foodRes"></ul>';
+        '<ul class="swap-list" id="foodRes"></ul>' +
+        '<div id="offBox" class="off-box" aria-live="polite"></div>';
       renderResults();
       return;
     }
@@ -493,7 +494,84 @@
     const res = F.search(cur.q, myProductList());
     $('#foodRes').innerHTML = res.length ? res.map((f) =>
       '<li><button class="swap-item has-thumb" data-meals="sel" data-food="' + esc(f.id) + '">' + thumb(f, foodIcon(f.name, f.tag === 'mio' ? '📦' : '🍽️'), 'fthumb-sm') + '<span class="swap-t"><strong>' + esc(f.name) + '</strong><small>' + (f.tag === 'mio' ? ico('box', 13, 'ico-inl') + ' ' + esc(f.brand || 'I miei prodotti') + ' · ' : esc(F.TAG_LABEL[f.tag] || '') + ' · ') + fmt(f.kcal) + ' kcal/100 ' + umOf(f) + '</small></span><b>›</b></button></li>').join('')
-      : '<li class="hint">Nessun risultato. Prova "Inserisci a mano" o lo scanner.</li>';
+      : '<li class="hint">' + (cur.q.trim().length >= 3 ? 'Nessun alimento base con questo nome: guarda i prodotti di marca qui sotto.' : 'Nessun risultato. Prova "Inserisci a mano" o lo scanner.') + '</li>';
+    scheduleOff();
+  }
+
+  /* ---------------- Prodotti di marca: ricerca per nome su Open Food Facts ----------------
+     Dal telefono, come lo scanner. Solo prodotti con valori completi e credibili; prima quelli venduti in Italia. */
+  const OFF_FIELDS = 'code,product_name,product_name_it,brands,nutriments,serving_quantity,image_front_small_url,image_front_thumb_url,countries_tags';
+  const offCache = new Map();
+  let offTimer = null, offSeq = 0;
+  // prodotto del database → nostro formato; null se i dati non sono di qualità
+  function offProd(p, strict) {
+    const n = (p && p.nutriments) || {};
+    let kcal = n['energy-kcal_100g'];
+    if (kcal == null && n.energy_100g != null) kcal = n.energy_100g / 4.184;
+    const has = (k) => n[k] !== undefined && n[k] !== null && n[k] !== '' && isFinite(Number(n[k]));
+    if (kcal == null || (strict && !(has('proteins_100g') && has('carbohydrates_100g') && has('fat_100g')))) return null;
+    const name = prettyName(p.product_name_it || p.product_name || '');
+    if (strict && (!name || name.length < 3)) return null;
+    const prod = { src: 'off', name: name || 'Prodotto ' + p.code, brand: prettyName((p.brands || '').split(',')[0].trim()), kcal: Math.round(kcal), p: round1(n.proteins_100g), c: round1(n.carbohydrates_100g), f: round1(n.fat_100g), fib: round1(n.fiber_100g), serving: num(p.serving_quantity) || undefined, img: p.image_front_small_url || p.image_front_thumb_url || '' };
+    const chk = checkValues(prod);
+    if (!chk.ok) {
+      if (strict) return null; // nella ricerca scarto i dati incoerenti
+      if (prod.p + prod.c + prod.f > 3 && prod.p + prod.c + prod.f <= 102) prod.kcal = Math.round(chk.macro);
+    }
+    return prod;
+  }
+  function scheduleOff() {
+    clearTimeout(offTimer);
+    const box = $('#offBox'); if (!box) return;
+    const q = (cur.q || '').trim();
+    if (q.length < 3) { box.innerHTML = ''; return; }
+    if (!navigator.onLine) { box.innerHTML = '<p class="hint small">Sei offline: la ricerca tra i prodotti di marca torna quando sei connesso.</p>'; return; }
+    if (offCache.has(q.toLowerCase())) { renderOff(q, offCache.get(q.toLowerCase())); return; }
+    box.innerHTML = '<p class="off-wait"><span class="off-spin" aria-hidden="true"></span>Cerco «' + esc(q) + '» tra i prodotti di marca…</p>';
+    offTimer = setTimeout(() => offSearch(q, 1), 650);
+  }
+  async function offSearch(q, page) {
+    const seq = ++offSeq;
+    const key = q.toLowerCase();
+    try {
+      const ctrl = new AbortController();
+      const to = setTimeout(() => ctrl.abort(), 12000);
+      const url = 'https://it.openfoodfacts.org/cgi/search.pl?action=process&json=1&search_simple=1&sort_by=unique_scans_n&page_size=50&page=' + page +
+        '&search_terms=' + encodeURIComponent(q) + '&fields=' + OFF_FIELDS;
+      const res = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(to);
+      const data = await res.json();
+      if (seq !== offSeq || !cur || (cur.q || '').trim().toLowerCase() !== key) return; // nel frattempo hai scritto altro
+      const prev = page > 1 && offCache.get(key) ? offCache.get(key) : { list: [], seen: new Set(), page: 0, more: false };
+      (data.products || []).forEach((p) => {
+        if (!p || !p.code) return;
+        const prod = offProd(p, true); if (!prod) return;
+        const sig = (prod.name + '|' + prod.brand).toLowerCase();
+        if (prev.seen.has(sig) || prev.seen.has(p.code)) return;
+        prev.seen.add(sig); prev.seen.add(p.code);
+        prod.it = (p.countries_tags || []).includes('en:italy');
+        prev.list.push(Object.assign({ id: 'off:' + p.code, barcode: String(p.code) }, prod));
+      });
+      // prima i prodotti venduti in Italia, poi gli altri (dentro ogni gruppo resta l'ordine di popolarità)
+      prev.list.sort((a, b) => (b.it ? 1 : 0) - (a.it ? 1 : 0));
+      prev.page = page; prev.more = (data.count || 0) > page * 50;
+      offCache.set(key, prev);
+      renderOff(q, prev);
+    } catch (e) {
+      if (seq !== offSeq) return;
+      const box = $('#offBox');
+      if (box) box.innerHTML = '<p class="hint small">Ricerca tra i prodotti di marca non riuscita. <button class="linkbtn" data-meals="off-retry">Riprova</button></p>';
+    }
+  }
+  function renderOff(q, r) {
+    const box = $('#offBox'); if (!box) return;
+    cur.off = r.list;
+    box.innerHTML = '<span class="eyebrow eb-ico">' + ico('box', 14) + 'Prodotti di marca' + (r.list.length ? ' · ' + r.list.length : '') + '</span>' +
+      (r.list.length ? '<ul class="swap-list">' + r.list.map((f, i) =>
+        '<li><button class="swap-item has-thumb" data-meals="sel-off" data-i="' + i + '">' + thumb(f, foodIcon(f.name, '📦'), 'fthumb-sm') + '<span class="swap-t"><strong>' + esc(f.name) + '</strong><small>' + (f.brand ? esc(f.brand) + ' · ' : '') + fmt(f.kcal) + ' kcal/100 ' + umOf(f) + ' · P ' + fmt(f.p) + ' · C ' + fmt(f.c) + ' · G ' + fmt(f.f) + '</small></span><b>›</b></button></li>').join('') + '</ul>'
+        : '<p class="hint small">Nessun prodotto di marca con valori completi per «' + esc(q) + '».</p>') +
+      (r.more ? '<button class="btn btn-block off-more" data-meals="off-more">Mostra altri prodotti</button>' : '') +
+      '<p class="hint small off-src">Dati: Open Food Facts (licenza ODbL). Mostro solo prodotti con calorie e macro completi e coerenti.</p>';
   }
 
   function updateQty() {
@@ -785,7 +863,16 @@
       cur.view = 'qty'; renderAdd(); return true;
     }
     if (a === 'qty-unit') { $('#qtyG').value = b.dataset.g; const mo = $('#qtyMore'); if (mo) mo.value = ''; updateQty(); return true; }
-    if (a === 'add-confirm') { const g = num($('#qtyG').value); if (g > 0) addExtra(cur.sel, g); return true; }
+    if (a === 'add-confirm') {
+      const g = num($('#qtyG').value); if (!(g > 0)) return true;
+      // prodotto trovato con la ricerca: lo salvo in "I miei prodotti" (poi lo trovi anche offline)
+      const s = cur.sel;
+      if (s && s.src === 'off' && s.barcode && !products[s.barcode]) { const keep = Object.assign({}, s); delete keep.id; delete keep.barcode; delete keep.it; products[s.barcode] = keep; saveProducts(); }
+      addExtra(s, g); return true;
+    }
+    if (a === 'sel-off') { const f = cur.off && cur.off[Number(b.dataset.i)]; if (f) { cur.sel = Object.assign({}, f); cur.view = 'qty'; renderAdd(); } return true; }
+    if (a === 'off-more') { const r = offCache.get((cur.q || '').trim().toLowerCase()); if (r) { b.disabled = true; b.textContent = 'Carico…'; offSearch(cur.q.trim(), r.page + 1); } return true; }
+    if (a === 'off-retry') { offCache.delete((cur.q || '').trim().toLowerCase()); scheduleOff(); return true; }
     if (a === 'prefs') { openPrefs(); return true; }
     if (a === 'products') { openProducts(); return true; }
     if (a === 'ren-product') {

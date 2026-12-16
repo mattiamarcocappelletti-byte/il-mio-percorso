@@ -1769,3 +1769,12 @@ body.fab-on .run-pill { bottom: calc(var(--nav-h) + var(--safe-b) + 84px); }
 .mv-one button:last-child { background: var(--riposo); border-color: transparent; color: #1d2a00; }
 .mv-one button:disabled { opacity: .4; }
 .mv-one button:active { transform: scale(.94); }
+/* v2.25 · prodotti di marca (ricerca per nome) */
+.off-box { margin-top: 14px; }
+.off-box .swap-list { margin-top: 8px; }
+.off-wait { display: flex; align-items: center; gap: 10px; font-size: .86rem; color: var(--muted); padding: 10px 2px; }
+.off-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--forza); animation: offspin .8s linear infinite; flex: none; }
+@keyframes offspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .off-spin { animation-duration: 2.4s; } }
+.off-more { min-height: 48px; margin-top: 8px; }
+.off-src { margin-top: 8px; }
