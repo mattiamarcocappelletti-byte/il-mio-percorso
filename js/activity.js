@@ -165,7 +165,7 @@
     const free = Math.max(0, (day.steps || 0) - inActs);
     const steps = stepKcal(free);
     const overSteps = stepKcal(Math.max(0, free - stepGoal()));
-    return { acts, steps, total: acts + steps, bonus: Math.round((extraActs + overSteps) * 0.5), inActs, free };
+    return { acts, steps, total: acts + steps, extra: Math.round(extraActs + overSteps), bonus: Math.round((extraActs + overSteps) * 0.5), inActs, free };
   }
 
   /* ---------------- Card "Movimento" in Oggi ---------------- */

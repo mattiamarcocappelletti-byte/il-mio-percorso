@@ -261,7 +261,7 @@
     const p = Object.assign({}, profile);
     if (!num(p.weight)) p.weight = window.APP.latestWeight() || '';
     const r = calc(p);
-    return r ? { kcal: r.kcal, p: r.prot, c: r.carb, f: r.fat } : null;
+    return r ? { kcal: r.kcal, p: r.prot, c: r.carb, f: r.fat, tdee: r.tdee, bmr: r.bmr, delta: r.delta, calibrated: r.calibrated, goal: p.goal || '' } : null;
   }
 
   window.BODY = {

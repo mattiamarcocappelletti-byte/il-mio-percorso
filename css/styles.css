@@ -1778,3 +1778,28 @@ body.fab-on .run-pill { bottom: calc(var(--nav-h) + var(--safe-b) + 84px); }
 @media (prefers-reduced-motion: reduce) { .off-spin { animation-duration: 2.4s; } }
 .off-more { min-height: 48px; margin-top: 8px; }
 .off-src { margin-top: 8px; }
+/* v2.26 · bilancio del giorno: bruci − mangiato = deficit/surplus */
+.kb { margin: 12px 0 14px; padding: 12px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--border); }
+.kb-eq { display: grid; grid-template-columns: 1fr auto 1fr auto 1.15fr; align-items: center; gap: 6px; text-align: center; }
+.kb-eq > div { display: grid; gap: 1px; min-width: 0; }
+.kb-eq small { font-size: .68rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.kb-eq b { font-family: 'Archivo', sans-serif; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.kb-eq i { font-style: normal; font-weight: 800; color: var(--muted); font-size: 1.1rem; }
+.kb-res { padding: 6px 4px; border-radius: 12px; background: var(--surface); }
+.kb-ok .kb-res { background: rgba(34, 197, 94, .14); } .kb-ok .kb-res b, .kb-ok .kb-note b { color: #15803d; }
+.kb-mid .kb-res { background: rgba(245, 158, 11, .15); } .kb-mid .kb-res b, .kb-mid .kb-note b { color: #c2410c; }
+.kb-bad .kb-res { background: rgba(239, 68, 68, .14); } .kb-bad .kb-res b, .kb-bad .kb-note b { color: #dc2626; }
+[data-theme='dark'] .kb-ok .kb-res b, [data-theme='dark'] .kb-ok .kb-note b { color: #4ade80; }
+[data-theme='dark'] .kb-mid .kb-res b, [data-theme='dark'] .kb-mid .kb-note b { color: #fb923c; }
+[data-theme='dark'] .kb-bad .kb-res b, [data-theme='dark'] .kb-bad .kb-note b { color: #f87171; }
+.kb-bar { height: 6px; margin-top: 10px; border-radius: 99px; background: var(--surface); overflow: hidden; }
+.kb-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #fbbf24, #22c55e); }
+.kb-note { margin: 8px 0 0; font-size: .8rem; color: var(--muted); }
+.kb-how { margin-top: 8px; font-size: .8rem; color: var(--muted); }
+.kb-how summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: var(--forza); }
+.kb-how ul { list-style: none; margin: 4px 0 8px; padding: 0; }
+.kb-how li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--border); }
+.kb-how li small { display: block; font-size: .72rem; }
+.kb-how li b { color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kb-how .kb-tot { font-weight: 700; color: var(--text); }
+.kb-how p { margin: 0; line-height: 1.45; }

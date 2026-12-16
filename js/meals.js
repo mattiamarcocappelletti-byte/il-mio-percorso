@@ -226,6 +226,44 @@
     return t;
   }
 
+  /* Bilancio del giorno: quanto bruci (stima) − quanto mangi = deficit o surplus, confrontato con l'obiettivo */
+  function balanceHtml(T, e, mv) {
+    if (!T || !T.tdee) return '';
+    // prudente: del movimento extra conto metà, come per le calorie da mangiare (così i due numeri tornano)
+    const burn = Math.round(T.tdee + (mv.bonus || 0));
+    const bal = Math.round(burn - e.kcal); // > 0 = deficit
+    const goalDef = Math.round(-(T.delta || 0)); // > 0 = deficit voluto, < 0 = surplus voluto (massa)
+    const isDef = bal >= 0;
+    let state, note;
+    if (!e.kcal) { state = 'none'; note = 'Segna cosa mangi: qui vedi il bilancio della giornata'; }
+    else if (goalDef > 0) {
+      if (!isDef) { state = 'bad'; note = 'Oggi sei in surplus: niente deficit'; }
+      else if (bal > goalDef * 1.5) { state = 'mid'; note = 'Deficit molto alto: non esagerare, recupera bene'; }
+      else if (bal >= goalDef * 0.85) { state = 'ok'; note = 'Obiettivo di deficit raggiunto'; }
+      else { state = 'mid'; note = 'Deficit sotto l\'obiettivo di ' + fmt(goalDef) + ' kcal'; }
+    } else if (goalDef < 0) { const want = -goalDef; state = !isDef && -bal >= want * 0.6 ? 'ok' : 'mid'; note = 'Obiettivo massa: surplus di circa ' + fmt(want) + ' kcal'; }
+    else { state = Math.abs(bal) <= 200 ? 'ok' : 'mid'; note = 'Obiettivo mantenimento: bilancio vicino a zero'; }
+    const fatG = Math.round((Math.abs(bal) / 7700) * 1000);
+    const goalTxt = goalDef > 0 ? 'Obiettivo: deficit di ' + fmt(goalDef) + ' kcal' : goalDef < 0 ? 'Obiettivo: surplus di ' + fmt(-goalDef) + ' kcal' : 'Obiettivo: pareggio';
+    const pct = goalDef > 0 && isDef ? Math.min(100, (bal / goalDef) * 100) : 0;
+    return '<div class="kb kb-' + state + '">' +
+      '<div class="kb-eq">' +
+        '<div><small>Bruci oggi</small><b>' + fmt(burn) + '</b></div><i aria-hidden="true">−</i>' +
+        '<div><small>Mangiato</small><b>' + fmt(e.kcal) + '</b></div><i aria-hidden="true">=</i>' +
+        '<div class="kb-res"><small>' + (e.kcal ? (isDef ? 'Deficit' : 'Surplus') : 'Bilancio') + '</small><b>' + (e.kcal ? fmt(Math.abs(bal)) : '—') + '</b></div>' +
+      '</div>' +
+      (goalDef > 0 ? '<div class="kb-bar" role="img" aria-label="Deficit ' + fmt(Math.max(0, bal)) + ' su ' + fmt(goalDef) + ' kcal"><i style="width:' + pct.toFixed(0) + '%"></i></div>' : '') +
+      '<p class="kb-note"><b>' + esc(note) + '</b>' + (e.kcal && fatG >= 10 ? ' · ≈ ' + fmt(fatG) + ' g di grasso ' + (isDef ? 'in meno' : 'in più') : '') + '</p>' +
+      '<details class="kb-how"><summary>Come lo calcolo · ' + esc(goalTxt) + '</summary><ul>' +
+        '<li><span>Metabolismo basale</span><b>' + fmt(T.bmr) + ' kcal</b></li>' +
+        '<li><span>Attività di tutti i giorni' + (T.calibrated ? ' (calibrata sul tuo peso)' : '') + '</span><b>+' + fmt(T.tdee - T.bmr) + ' kcal</b></li>' +
+        '<li><span>Movimento extra di oggi, metà' + (mv.extra ? ' <small>(allenamenti e passi oltre l\'obiettivo ≈ ' + fmt(mv.extra) + ' kcal: ne conto metà per prudenza)</small>' : '') + '</span><b>+' + fmt(mv.bonus || 0) + ' kcal</b></li>' +
+        '<li class="kb-tot"><span>Bruci oggi (stima)</span><b>' + fmt(burn) + ' kcal</b></li>' +
+        '<li><span>Mangiato</span><b>−' + fmt(e.kcal) + ' kcal</b></li>' +
+      '</ul><p>Calorie da mangiare = bruci oggi ' + (goalDef > 0 ? '− deficit voluto' : goalDef < 0 ? '+ surplus voluto' : '') + ' = <b>' + fmt(Math.round(burn - goalDef)) + ' kcal</b>. Del movimento extra conto solo metà perché i consumi stimati sono spesso ottimistici: così il deficit è vero. 7.700 kcal ≈ 1 kg di grasso.</p></details>' +
+    '</div>';
+  }
+
   /* ---------------- Card calorie in Oggi ---------------- */
   let showAllExtras = false;
   function renderCard(day) {
@@ -241,6 +279,7 @@
     if ((A().isTodayView() && refreshSnapshots(day)) || fixed) A().saveDay(day);
     const e = eatenTotals(day);
     const mv = window.ACT ? window.ACT.burned(day) : { bonus: 0, total: 0 };
+    const T0 = T;
     T = Object.assign({}, T, { kcal: T.kcal + mv.bonus });
     const pct = Math.min(1.15, e.kcal / T.kcal);
     const left = Math.round(T.kcal - e.kcal);
@@ -258,7 +297,7 @@
     el.innerHTML =
       '<div class="kc-top"><div><div class="eyebrow">Calorie di oggi</div><div class="kc-num"><b>' + fmt(e.kcal) + '</b> / ' + fmt(T.kcal) + ' kcal</div></div>' +
       '<div class="kc-left' + (over ? ' over' : '') + '">' + (left >= 0 ? 'ne restano<br><b>' + fmt(left) + '</b>' : 'oltre di<br><b>' + fmt(-left) + '</b>') + '</div></div>' +
-      (mv.total ? '<p class="kc-move">🔥 Movimento: ≈ ' + fmt(mv.total) + ' kcal bruciate' + (mv.bonus ? ' · <b>+' + fmt(mv.bonus) + '</b> nel conto (metà, per non annullare il deficit)' : '') + '</p>' : '') +
+      balanceHtml(T0, e, mv) +
       '<div class="kc-bar' + (over ? ' over' : '') + '"><i style="width:' + Math.min(100, pct * 100).toFixed(1) + '%"></i></div>' +
       '<div class="kc-macros">' + bar('Proteine', e.p, T.p, 'var(--forza)') + bar('Carboidrati', e.c, T.c, 'var(--diet)') + bar('Grassi', e.f, T.f, 'var(--water)') + '</div>' +
       (e.fib >= 0.5 ? '<p class="kc-fib">Fibre <b>' + fmt(e.fib) + ' g</b></p>' : '') +
