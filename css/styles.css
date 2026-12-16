@@ -1803,3 +1803,7 @@ body.fab-on .run-pill { bottom: calc(var(--nav-h) + var(--safe-b) + 84px); }
 .kb-how li b { color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .kb-how .kb-tot { font-weight: 700; color: var(--text); }
 .kb-how p { margin: 0; line-height: 1.45; }
+
+/* Icone FitNut al posto delle emoji (js/emoicons.js) */
+svg.ico.emo { width: 1.15em; height: 1.15em; vertical-align: -0.2em; display: inline-block; flex-shrink: 0; stroke-width: 1.9; }
+svg.ico.emo-solo { width: 1.1em; height: 1.1em; vertical-align: middle; color: var(--emo-ink, currentColor); }
