@@ -152,7 +152,11 @@
     if (window.SCORE) {
       const L = window.SCORE.level(window.SCORE.totalPoints());
       $('#ptsCount').textContent = L.points.toLocaleString('it-IT');
-      $('#lvlIcon').textContent = L.icon;
+      // icona del livello: disegno pulito su cerchio (al posto dell'emoji)
+      const LV = { '🌱': 'sprout', '🚶': 'steps', '🏃': 'run', '💪': 'dumbbell', '🔥': 'flame', '⚡': 'bolt', '🏆': 'trophy', '👑': 'crown' };
+      const lvEl = $('#lvlIcon');
+      if (window.ICO && LV[L.icon]) { lvEl.className = 'lvl-badge'; lvEl.innerHTML = window.ICO.svg('lv-' + LV[L.icon], 18); lvEl.title = L.name; }
+      else lvEl.textContent = L.icon;
       if (lastLevel && L.n > lastLevel) {
         setTimeout(() => { confetti(); Sound.reward(); toast(L.icon + ' Livello ' + L.n + ': ' + L.name + '! Continua così 🚀', 'var(--accent)', 3800); }, 600);
       }

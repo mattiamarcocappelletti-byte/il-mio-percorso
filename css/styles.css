@@ -1819,3 +1819,8 @@ svg.ico.emo-solo { width: 1.1em; height: 1.1em; vertical-align: middle; color: v
 .db-st li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--muted) 20%, transparent); font-size: .92em; }
 .db-st b { text-align: right; }
 #dbClear { min-height: 48px; }
+
+/* Icona del livello nella barra in alto */
+.lvl-badge { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: inline-grid; place-items: center; flex-shrink: 0; }
+.lvl-badge svg.ico { width: 18px; height: 18px; stroke-width: 2.2; }
+.pts-pill { padding-left: 6px; }
