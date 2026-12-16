@@ -5,7 +5,7 @@
   const KEYS = ['pollo', 'manzo', 'salmone', 'tonno', 'uova', 'formaggio', 'mozzarella', 'ricotta', 'prosciutto', 'bresaola', 'pane', 'riso', 'pasta', 'patate', 'avena', 'legumi',
     'verdure', 'insalata', 'avocado', 'olio', 'fruttasecca', 'frutta', 'bosco', 'yogurt', 'cola', 'acqua', 'caffe', 'tisana', 'proteine', 'integratori', 'allenamento', 'salute',
     'calorie', 'peso', 'progressi', 'obiettivi', 'pasti', 'piano', 'misure', 'risultati',
-    'gamberi', 'pancetta', 'cosce', 'pollo-arrosto', 'pane-integrale', 'patate-dolci', 'quinoa', 'couscous', 'zucchine', 'carote', 'peperoni', 'pomodori', 'spinaci', 'banana',
+    'piselli', 'gamberi', 'pancetta', 'cosce', 'pollo-arrosto', 'pane-integrale', 'patate-dolci', 'quinoa', 'couscous', 'zucchine', 'carote', 'peperoni', 'pomodori', 'spinaci', 'banana',
     'mela', 'cocco', 'noci', 'anacardi', 'pistacchi', 'nocciole', 'cioccolato', 'burro-arachidi', 'miele', 'latte', 'energy', 'whey', 'creatina', 'acqua-limone', 'smoothie',
     'centrifugato', 'mealprep', 'zuppa'];
   // l'ordine conta: bevande e piatti composti prima degli ingredienti ("pasta al pomodoro" è pasta)
@@ -61,7 +61,8 @@
     [/pane|panin|piadin|wrap|bagel|cracker|grissin|focacc|baguette|ciabatt/, 'pane'],
     [/patat[ae] dolc|patata americana|batat/, 'patate-dolci'],
     [/patat|chips|fries/, 'patate'],
-    [/fagiol(?!in)|ceci|lenticch|legum|pisell|edamame|hummus|soia|tofu/, 'legumi'],
+    [/pisell|taccol|edamame/, 'piselli'],
+    [/fagiol(?!in)|ceci|lenticch|legum|edamame|hummus|soia|tofu/, 'legumi'],
     [/avocado|guacamole/, 'avocado'],
     [/olio|\bburro\b/, 'olio'],
     [/mirtill|lampon|frutti di bosco|\bmore\b|ribes|frago/, 'bosco'],
@@ -69,10 +70,10 @@
     [/\bmel[ae]\b|mela /, 'mela'],
     [/frutt|aranc|\bper[ae]\b|kiwi|\buva\b|anguri|melone|ananas|pesc[ah]e?\b|albicocc|mandarin|ciliegi|prugn/, 'frutta'],
     [/insalat|lattug|rucol|valerian|misticanza/, 'insalata'],
-    [/spinac|bietol|cavolo nero|kale/, 'spinaci'],
+    [/spinac|bietol|cavolo nero|kale|cicori|catalogn|scarol|indivi|puntarell|cime di rap|friariell|broccolett|erbett|tarassac/, 'spinaci'],
     [/zucchin/, 'zucchine'],
     [/carot/, 'carote'],
-    [/peperon/, 'peperoni'],
+    [/peperon(?!cin)/, 'peperoni'],
     [/pomodor|pachino|ciliegin|datterin/, 'pomodori'],
     [/verdur|broccol|melanzan|fagiolin|cavol|finocch|asparag|funghi/, 'verdure'],
   ];

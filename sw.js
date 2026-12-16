@@ -1,5 +1,5 @@
 /* Service worker: cache offline + promemoria locali. */
-const VERSION = 'v2.28.0';
+const VERSION = 'v2.28.1';
 const CACHE = 'percorso-' + VERSION;
 const ASSETS = [
   './icons/pics/gamberi.webp',
@@ -49,6 +49,7 @@ const ASSETS = [
   './icons/pics/insalata.webp',
   './icons/pics/integratori.webp',
   './icons/pics/legumi.webp',
+  './icons/pics/piselli.webp',
   './icons/pics/manzo.webp',
   './icons/pics/misure.webp',
   './icons/pics/mozzarella.webp',

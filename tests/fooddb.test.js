@@ -167,3 +167,23 @@ test('funzione Supabase: senza chiave USDA risponde 503, limite di richieste', a
   for (let i = 0; i < 62; i++) last = await h(post({ action: 'nulla' }));
   assert.strictEqual(last.status, 429);
 });
+
+test('importatore: dati uguali → file non riscritto', () => {
+  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'fdb-'));
+  const out = path.join(tmp, 'usda.json');
+  const run = () => execFileSync('python3', ['-I', path.join(ROOT, 'tools/import_usda.py'), '--from-file', path.join(__dirname, 'fixtures/usda-list.json'), '--out', out]).toString();
+  run();
+  const first = fs.readFileSync(out, 'utf8');
+  assert.match(run(), /Nessun cambiamento/);
+  assert.strictEqual(fs.readFileSync(out, 'utf8'), first);
+});
+
+test('illustrazioni: piselli e cicoria', () => {
+  global.window = {};
+  require('../js/pics.js');
+  const P = global.window.PICS;
+  assert.strictEqual(P.forFood('Piselli stufati con cipolla'), 'piselli');
+  assert.strictEqual(P.forFood('Cicoria Aglio E Peperoncino'), 'spinaci');
+  assert.strictEqual(P.forFood('Peperoni ripieni'), 'peperoni');
+  assert.ok(fs.existsSync(path.join(ROOT, 'icons/pics/piselli.webp')));
+});

@@ -1,8 +1,11 @@
 # Importa le banche dati alimentari nei pacchetti locali (data/usda.json, data/crea.json) e ripubblica l'app.
-# Si avvia a mano: GitHub → Actions → "Importa banche dati alimenti" → Run workflow.
+# Parte da solo il 3 di ogni mese (solo USDA) e si può avviare a mano:
+# GitHub → Actions → "Importa banche dati alimenti" → Run workflow.
 name: Importa banche dati alimenti
 
 on:
+  schedule:
+    - cron: "17 4 3 * *"
   workflow_dispatch:
     inputs:
       usda:
@@ -33,13 +36,16 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: USDA FoodData Central
-        if: ${{ inputs.usda }}
+        if: ${{ github.event_name == 'schedule' || inputs.usda }}
         env:
           USDA_API_KEY: ${{ secrets.USDA_API_KEY }}
-        run: python3 tools/import_usda.py --out data/usda.json
+        run: |
+          # avvio automatico senza chiave configurata: salta senza errori
+          if [ -z "$USDA_API_KEY" ] && [ "${{ github.event_name }}" = "schedule" ]; then echo "USDA_API_KEY non ancora impostata: salto"; exit 0; fi
+          python3 tools/import_usda.py --out data/usda.json
 
       - name: CREA
-        if: ${{ inputs.crea }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.crea }}
         env:
           CREA_OK: ${{ inputs.crea_license_ok }}
           CREA_VERSION: ${{ inputs.crea_version }}

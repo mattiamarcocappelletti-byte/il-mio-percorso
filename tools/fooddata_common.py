@@ -39,6 +39,15 @@ def write_dataset(path, source, version, items, extra=None):
     }
     ds.update(extra or {})
     p = pathlib.Path(path)
+    # stessi alimenti di prima: il file resta com'è (niente ripubblicazioni inutili)
+    if p.exists():
+        try:
+            old = json.loads(p.read_text(encoding='utf8'))
+            if old.get('items') == json.loads(json.dumps(items)) and old.get('version') == version:
+                print('Nessun cambiamento nei dati: file lasciato com\'è.')
+                return old
+        except (ValueError, OSError):
+            pass
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(ds, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
     return ds
