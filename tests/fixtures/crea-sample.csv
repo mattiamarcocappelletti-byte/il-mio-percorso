@@ -1,0 +1,7 @@
+Tabelle CREA (estratto di prova)
+
+Codice;Alimento;Categoria;Energia (kcal);Proteine (g);Lipidi (g);Lipidi saturi (g);Carboidrati disponibili (g);Fibra alimentare totale (g)
+001;Mela, fresca;Frutta;53;0,2;0,1;0;13,7;2
+002;Petto di pollo, crudo;Carni;100;23,3;0,8;0,2;0;0
+003;Riga sbagliata;Varie;500;5;1;0;5;0
+004;Olio extravergine di oliva;Grassi;899;0;99,9;14;0;tr

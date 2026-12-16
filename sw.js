@@ -1,5 +1,5 @@
 /* Service worker: cache offline + promemoria locali. */
-const VERSION = 'v2.27.0';
+const VERSION = 'v2.28.0';
 const CACHE = 'percorso-' + VERSION;
 const ASSETS = [
   './icons/pics/gamberi.webp',
@@ -83,6 +83,10 @@ const ASSETS = [
   './js/body.js',
   './js/icons.js',
   './js/emoicons.js',
+  './js/config.js',
+  './js/fooddb-core.js',
+  './js/fooddb.js',
+  './data/synonyms.json',
   './js/pics.js',
   './js/meals.js',
   './js/tips.js',

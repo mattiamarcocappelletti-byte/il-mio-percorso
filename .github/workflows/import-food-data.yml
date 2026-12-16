@@ -1,0 +1,60 @@
+# Importa le banche dati alimentari nei pacchetti locali (data/usda.json, data/crea.json) e ripubblica l'app.
+# Si avvia a mano: GitHub → Actions → "Importa banche dati alimenti" → Run workflow.
+name: Importa banche dati alimenti
+
+on:
+  workflow_dispatch:
+    inputs:
+      usda:
+        description: "Importa USDA FoodData Central (serve il segreto USDA_API_KEY)"
+        type: boolean
+        default: true
+      crea:
+        description: "Importa CREA dal file data/raw/crea.xlsx o data/raw/crea.csv"
+        type: boolean
+        default: false
+      crea_license_ok:
+        description: "Confermo di avere il permesso del CREA a pubblicare questi dati"
+        type: boolean
+        default: false
+      crea_version:
+        description: "Edizione delle tabelle CREA (es. CREA 2019)"
+        type: string
+        default: "CREA · Tabelle di composizione degli alimenti"
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: USDA FoodData Central
+        if: ${{ inputs.usda }}
+        env:
+          USDA_API_KEY: ${{ secrets.USDA_API_KEY }}
+        run: python3 tools/import_usda.py --out data/usda.json
+
+      - name: CREA
+        if: ${{ inputs.crea }}
+        env:
+          CREA_OK: ${{ inputs.crea_license_ok }}
+          CREA_VERSION: ${{ inputs.crea_version }}
+        run: |
+          f=$(ls data/raw/crea.xlsx data/raw/crea.csv 2>/dev/null | head -1)
+          if [ -z "$f" ]; then echo "::error::Carica prima il file in data/raw/crea.xlsx (o .csv)"; exit 1; fi
+          if [ "$CREA_OK" != "true" ]; then echo "::error::Spunta la conferma del permesso CREA"; exit 1; fi
+          python3 tools/import_crea.py "$f" --license-ok --version "$CREA_VERSION" --out data/crea.json
+
+      - name: Salva e ripubblica
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add data/usda.json data/crea.json 2>/dev/null || true
+          if git diff --cached --quiet; then echo "Nessuna modifica"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Banche dati alimenti aggiornate"
+          git push
+          gh workflow run static.yml --ref main

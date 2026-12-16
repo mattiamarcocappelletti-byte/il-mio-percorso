@@ -92,7 +92,7 @@
     if (!todo.length) return;
     for (const code of todo) {
       try {
-        const res = await fetch('https://world.openfoodfacts.org/api/v2/product/' + code + '.json?fields=image_front_small_url,image_front_thumb_url,nutriments');
+        const res = await fetch('https://world.openfoodfacts.org/api/v3/product/' + code + '?fields=image_front_small_url,image_front_thumb_url,nutriments');
         const d = await res.json();
         const p = d && d.product;
         products[code].img = (p && (p.image_front_small_url || p.image_front_thumb_url)) || '';
@@ -438,6 +438,7 @@
         '<div class="kc-actions kc-3 food-modes"><button class="btn fm-btn c-scan" data-meals="to-scan">' + ico('scan', 19) + 'Scansiona</button><button class="btn fm-btn c-est" data-meals="to-est">' + ico('sparkle', 19) + 'Stima</button><button class="btn fm-btn c-man" data-meals="to-manual">' + ico('pen', 19) + 'A mano</button></div>' +
         '<div id="recentBox" class="recent-box"></div>' +
         '<ul class="swap-list" id="foodRes"></ul>' +
+        '<div id="dbBox" class="off-box db-box" aria-live="polite"></div>' +
         '<div id="offBox" class="off-box" aria-live="polite"></div>';
       renderResults();
       return;
@@ -454,7 +455,7 @@
           '<select class="qchip qmore" id="qtyMore" aria-label="Di più"><option value="">Di più ▾</option>' + [7, 8, 9, 10].map((n) => '<option value="' + Math.round(f.unit[0] * n) + '">' + n + ' ' + esc(f.unit[2]) + '</option>').join('') + '</select></div>' : '') +
         destPicker() +
         '<button class="btn btn-accent btn-block" data-meals="add-confirm">' + (cur.editId ? '✓ Salva modifica' : '➕ Aggiungi a oggi') + '</button>' +
-        (f.src === 'off' ? '<p class="hint small">Dati: <a href="https://world.openfoodfacts.org/product/' + esc(f.barcode) + '" target="_blank" rel="noopener">Open Food Facts</a> (licenza ODbL). Se l\'etichetta dice altro, vale l\'etichetta.</p>' : '');
+        (f.prov && window.FOODDB ? FOODDB.creditHtml(f) : f.src === 'off' ? '<p class="hint small">Dati: <a href="https://world.openfoodfacts.org/product/' + esc(f.barcode) + '" target="_blank" rel="noopener">Open Food Facts</a> (licenza ODbL). Se l\'etichetta dice altro, vale l\'etichetta.</p>' : '');
       updateQty();
       return;
     }
@@ -533,8 +534,37 @@
     const res = F.search(cur.q, myProductList());
     $('#foodRes').innerHTML = res.length ? res.map((f) =>
       '<li><button class="swap-item has-thumb" data-meals="sel" data-food="' + esc(f.id) + '">' + thumb(f, foodIcon(f.name, f.tag === 'mio' ? '📦' : '🍽️'), 'fthumb-sm') + '<span class="swap-t"><strong>' + esc(f.name) + '</strong><small>' + (f.tag === 'mio' ? ico('box', 13, 'ico-inl') + ' ' + esc(f.brand || 'I miei prodotti') + ' · ' : esc(F.TAG_LABEL[f.tag] || '') + ' · ') + fmt(f.kcal) + ' kcal/100 ' + umOf(f) + '</small></span><b>›</b></button></li>').join('')
-      : '<li class="hint">' + (cur.q.trim().length >= 3 ? 'Nessun alimento base con questo nome: guarda i prodotti di marca qui sotto.' : 'Nessun risultato. Prova "Inserisci a mano" o lo scanner.') + '</li>';
+      : '<li class="hint">' + (cur.q.trim().length >= 3 ? 'Nessun alimento base con questo nome: guarda le banche dati qui sotto.' : 'Nessun risultato. Prova "Inserisci a mano" o lo scanner.') + '</li>';
+    renderDb();
     scheduleOff();
+  }
+
+  /* ---------------- Banche dati: CREA, USDA, alimenti verificati condivisi (js/fooddb.js) ---------------- */
+  let dbSeq = 0;
+  function renderDb(extra) {
+    const box = $('#dbBox'); if (!box) return;
+    const q = (cur.q || '').trim();
+    if (!window.FOODDB || q.length < 2) { box.innerHTML = ''; cur.db = []; return; }
+    const seq = ++dbSeq;
+    FOODDB.ready().then(() => {
+      if (seq !== dbSeq || !cur) return;
+      const st = FOODDB.status();
+      if (!st.crea && !st.usda && !st.supabase && !st.cached) { box.innerHTML = ''; return; }
+      let list = FOODDB.searchLocal(q, 20);
+      const paint = (busy) => {
+        if (seq !== dbSeq || !$('#dbBox')) return;
+        cur.db = list;
+        $('#dbBox').innerHTML = '<span class="eyebrow eb-ico">' + ico('layers', 14) + 'Banche dati' + (list.length ? ' · ' + list.length : '') + '</span>' +
+          (list.length ? '<ul class="swap-list">' + list.map((f, i) =>
+            '<li><button class="swap-item has-thumb" data-meals="sel-db" data-i="' + i + '">' + thumb(f, foodIcon(f.name, '🍽️'), 'fthumb-sm') + '<span class="swap-t"><strong>' + esc(f.name) + '</strong><small><span class="db-src db-' + esc(f.prov.source) + '">' + esc(FOODDB.label(f)) + '</span> ' + (f.brand ? esc(f.brand) + ' · ' : '') + fmt(f.kcal) + ' kcal/100 ' + umOf(f) + ' · P ' + fmt(f.p) + ' · C ' + fmt(f.c) + ' · G ' + fmt(f.f) + '</small></span><b>›</b></button></li>').join('') + '</ul>'
+            : '<p class="hint small">' + (busy ? 'Cerco…' : 'Nessun alimento con questo nome nelle banche dati.') + '</p>') +
+          (st.supabase && !cur.usdaDone && q.length >= 3 ? '<button class="btn btn-block off-more" data-meals="db-usda">Cerca anche in USDA (nomi in inglese)</button>' : '');
+      };
+      const add = (more) => { const seen = new Set(list.map((x) => x.barcode || x.id)); more.forEach((x) => { const k = x.barcode || x.id; if (!seen.has(k)) { seen.add(k); list.push(x); } }); };
+      if (extra) add(extra);
+      paint(st.supabase);
+      if (st.supabase) FOODDB.searchCommunity(q).then((more) => { add(more); paint(false); }).catch(() => paint(false));
+    });
   }
 
   /* ---------------- Prodotti di marca: ricerca per nome su Open Food Facts ----------------
@@ -577,9 +607,9 @@
       const to = setTimeout(() => ctrl.abort(), 12000);
       const url = 'https://it.openfoodfacts.org/cgi/search.pl?action=process&json=1&search_simple=1&sort_by=unique_scans_n&page_size=50&page=' + page +
         '&search_terms=' + encodeURIComponent(q) + '&fields=' + OFF_FIELDS;
-      const res = await fetch(url, { signal: ctrl.signal });
+      // con la cache locale la stessa ricerca non richiama Open Food Facts (e restano 10 ricerche al minuto al massimo)
+      const data = window.FOODDB ? await FOODDB.offSearchJson(url) : await (await fetch(url, { signal: ctrl.signal })).json();
       clearTimeout(to);
-      const data = await res.json();
       if (seq !== offSeq || !cur || (cur.q || '').trim().toLowerCase() !== key) return; // nel frattempo hai scritto altro
       const prev = page > 1 && offCache.get(key) ? offCache.get(key) : { list: [], seen: new Set(), page: 0, more: false };
       (data.products || []).forEach((p) => {
@@ -589,6 +619,7 @@
         if (prev.seen.has(sig) || prev.seen.has(p.code)) return;
         prev.seen.add(sig); prev.seen.add(p.code);
         prod.it = (p.countries_tags || []).includes('en:italy');
+        const full = window.FOODCORE && FOODCORE.fromOff(p); if (full) prod.prov = full.prov;
         prev.list.push(Object.assign({ id: 'off:' + p.code, barcode: String(p.code) }, prod));
       });
       // prima i prodotti venduti in Italia, poi gli altri (dentro ogni gruppo resta l'ordine di popolarità)
@@ -766,18 +797,15 @@
     cur.view = 'scan'; renderAdd(); setStatus('Cerco il prodotto ' + code + '…');
     try {
       if (!navigator.onLine) throw new Error('offline');
-      const ctrl = new AbortController();
-      const to = setTimeout(() => ctrl.abort(), 9000);
-      const res = await fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) + '.json?fields=product_name,product_name_it,brands,nutriments,serving_quantity,image_front_small_url,image_front_thumb_url', { signal: ctrl.signal });
-      clearTimeout(to);
-      const data = await res.json();
-      const p = data && data.status === 1 && data.product;
-      const n = (p && p.nutriments) || {};
-      let kcal = n['energy-kcal_100g'];
-      if (kcal == null && n.energy_100g != null) kcal = n.energy_100g / 4.184;
-      const name = p ? prettyName(p.product_name_it || p.product_name || '') : '';
-      if (p && kcal != null) {
-        const prod = { src: 'off', name: name || 'Prodotto ' + code, brand: (p.brands || '').split(',')[0].trim(), kcal: Math.round(kcal), p: round1(n.proteins_100g), c: round1(n.carbohydrates_100g), f: round1(n.fat_100g), fib: round1(n.fiber_100g), serving: num(p.serving_quantity) || undefined, img: p.image_front_small_url || p.image_front_thumb_url || '' };
+      // cache locale → alimenti verificati su Supabase → Open Food Facts API v3 → USDA (js/fooddb.js)
+      const r = await FOODDB.byBarcode(code);
+      if (r.offline || r.error) throw new Error('rete');
+      const rec = r.rec;
+      const name = prettyName((rec && rec.name) || r.name || '');
+      const p = !!rec || !!r.name;
+      if (rec && rec.kcal != null) {
+        const prod = { src: rec.prov.source, name: name || 'Prodotto ' + code, brand: prettyName(rec.brand || ''), kcal: Math.round(rec.kcal), p: round1(rec.p), c: round1(rec.c), f: round1(rec.f), fib: round1(rec.fib), serving: num(rec.serving) || undefined, img: rec.img || '', prov: rec.prov, lang: rec.lang };
+        if (rec.um === 'ml') prod.um = 'ml';
         // dati sbagliati nel database: se i macro sono credibili ricalcolo le calorie da quelli
         const chk = checkValues(prod);
         if (!chk.ok && prod.p + prod.c + prod.f > 3 && prod.p + prod.c + prod.f <= 102) prod.kcal = Math.round(chk.macro);
@@ -907,7 +935,15 @@
       // prodotto trovato con la ricerca: lo salvo in "I miei prodotti" (poi lo trovi anche offline)
       const s = cur.sel;
       if (s && s.src === 'off' && s.barcode && !products[s.barcode]) { const keep = Object.assign({}, s); delete keep.id; delete keep.barcode; delete keep.it; products[s.barcode] = keep; saveProducts(); }
+      // alimento da una banca dati: resta in cache (anche offline) e, se verificato, viene condiviso su Supabase
+      if (s && s.prov && window.FOODDB && !s.est) { FOODDB.remember(Object.assign({}, s, { id: s.id && !/^bc:/.test(s.id) ? s.id : s.prov.source + ':' + s.prov.id })); FOODDB.share(s); }
       addExtra(s, g); return true;
+    }
+    if (a === 'sel-db') { const f = cur.db && cur.db[Number(b.dataset.i)]; if (f) { cur.sel = Object.assign({}, f); cur.view = 'qty'; renderAdd(); } return true; }
+    if (a === 'db-usda') {
+      b.disabled = true; b.textContent = 'Cerco in USDA…'; cur.usdaDone = true;
+      FOODDB.searchUsda(cur.q.trim()).then((l) => renderDb(l)).catch(() => { b.disabled = false; b.textContent = 'USDA non raggiungibile · riprova'; cur.usdaDone = false; });
+      return true;
     }
     if (a === 'sel-off') { const f = cur.off && cur.off[Number(b.dataset.i)]; if (f) { cur.sel = Object.assign({}, f); cur.view = 'qty'; renderAdd(); } return true; }
     if (a === 'off-more') { const r = offCache.get((cur.q || '').trim().toLowerCase()); if (r) { b.disabled = true; b.textContent = 'Carico…'; offSearch(cur.q.trim(), r.page + 1); } return true; }
@@ -933,7 +969,7 @@
     const t = e.target;
     if (e.type === 'change' && (t.id === 'foodQ' || t.id === 'qtyG' || (t.dataset && t.dataset.real !== undefined))) return true;
     if (t.dataset && t.dataset.real !== undefined && cur && cur.kind === 'meal') { onRealInput(t); return true; }
-    if (t.id === 'foodQ') { cur.q = t.value; renderResults(); return true; }
+    if (t.id === 'foodQ') { cur.q = t.value; cur.usdaDone = false; renderResults(); return true; }
     if (t.id === 'qtyG') { updateQty(); return true; }
     if (t.id === 'qtyMore') { if (t.value) { $('#qtyG').value = t.value; updateQty(); } return true; }
     if (t.id === 'mName') { if (!cur.umSet) syncUm(); return true; }

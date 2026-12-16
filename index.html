@@ -270,12 +270,15 @@
         </details>
         <details>
           <summary>🔒 Privacy</summary>
-          <p>Non ci sono account né server: tutti i dati (giornate, peso, profilo, eventi) sono salvati solo su questo dispositivo e non vengono inviati a nessuno. Lo scanner invia a Open Food Facts solo il numero del codice a barre, per cercare il prodotto. Se cancelli i dati del browser o disinstalli l'app, i dati si perdono: esporta un backup ogni tanto.</p>
+          <p>Non ci sono account né server: tutti i dati (giornate, peso, profilo, eventi) sono salvati solo su questo dispositivo e non vengono inviati a nessuno. Per cercare gli alimenti l'app invia solo il codice a barre o le parole cercate (mai i tuoi dati personali) a Open Food Facts e, se attivo, al database condiviso dell'app su Supabase, che interroga USDA FoodData Central. Nel database condiviso finiscono solo i dati pubblici dei prodotti, mai chi li ha cercati. Se cancelli i dati del browser o disinstalli l'app, i dati si perdono: esporta un backup ogni tanto.</p>
         </details>
         <details>
           <summary>📚 Fonti e crediti</summary>
-          <p>Dati dei prodotti: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, disponibili con licenza Open Database License (ODbL). Valori degli alimenti: medie da tabelle nutrizionali di riferimento, per 100 g da crudo. Formule: Mifflin-St Jeor (metabolismo), US Navy (grasso corporeo), Tanaka (frequenza massima).</p>
-          <p>Font Archivo e Inter (SIL Open Font License). Lettore di codici a barre ZXing (Apache License 2.0).</p>
+          <p><b>Prodotti di marca:</b> <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (API v3), con licenza <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License (ODbL) 1.0</a>; singoli contenuti DbCL 1.0, immagini CC BY-SA 3.0. I dati Open Food Facts salvati nel database condiviso dell'app restano sotto ODbL.</p>
+          <p><b>Alimenti generici:</b> U.S. Department of Agriculture, Agricultural Research Service. <a href="https://fdc.nal.usda.gov" target="_blank" rel="noopener">FoodData Central</a>, pubblico dominio (CC0 1.0); i nomi USDA sono in inglese. <a href="https://www.alimentinutrizione.it/tabelle-nutrizionali" target="_blank" rel="noopener">CREA – Tabelle di composizione degli alimenti</a>, Centro di ricerca Alimenti e Nutrizione, secondo le condizioni d'uso del CREA.</p>
+          <p>Ogni alimento mostra la sua fonte, la licenza e la data dei dati. Valori di base dell'app: medie da tabelle nutrizionali di riferimento, per 100 g da crudo. Formule: Mifflin-St Jeor (metabolismo), US Navy (grasso corporeo), Tanaka (frequenza massima).</p>
+          <p>Font Archivo e Inter (SIL Open Font License). Lettore di codici a barre ZXing (Apache License 2.0). Icone FitNut Icon Pack.</p>
+          <div id="dbStatus" class="db-status" aria-live="polite"></div>
         </details>
         <button class="btn" id="replayOnb">👋 Rivedi la guida iniziale</button>
         <button class="btn" id="checkUpdate">🔄 Cerca aggiornamenti</button>
@@ -305,6 +308,9 @@
   <script src="js/db.js"></script>
   <script src="js/data.js"></script>
   <script src="js/foods.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/fooddb-core.js"></script>
+  <script src="js/fooddb.js"></script>
   <script src="js/body.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/emoicons.js"></script>

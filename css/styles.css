@@ -1807,3 +1807,15 @@ body.fab-on .run-pill { bottom: calc(var(--nav-h) + var(--safe-b) + 84px); }
 /* Icone FitNut al posto delle emoji (js/emoicons.js) */
 svg.ico.emo { width: 1.15em; height: 1.15em; vertical-align: -0.2em; display: inline-block; flex-shrink: 0; stroke-width: 1.9; }
 svg.ico.emo-solo { width: 1.1em; height: 1.1em; vertical-align: middle; color: var(--emo-ink, currentColor); }
+
+/* Banche dati alimenti (js/fooddb.js) */
+.db-src { display: inline-block; width: max-content; align-self: flex-start; font-size: .72em; font-weight: 700; letter-spacing: .02em; padding: 1px 6px; border-radius: 6px; margin-right: 4px; vertical-align: 1px; background: color-mix(in srgb, var(--muted) 16%, transparent); color: var(--text); }
+.db-src.db-crea { background: color-mix(in srgb, #2f9e44 20%, transparent); }
+.db-src.db-usda { background: color-mix(in srgb, #3b6fd8 20%, transparent); }
+.db-src.db-off { background: color-mix(in srgb, #e8590c 20%, transparent); }
+.db-credit a { color: inherit; text-decoration: underline; }
+.db-status h4 { margin: 14px 0 6px; }
+.db-st { list-style: none; padding: 0; margin: 0 0 10px; }
+.db-st li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--muted) 20%, transparent); font-size: .92em; }
+.db-st b { text-align: right; }
+#dbClear { min-height: 48px; }
