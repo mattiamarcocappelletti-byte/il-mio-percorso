@@ -329,7 +329,7 @@
     const { meal, day, pl } = mealCtx();
     const box = $('#mealSheet'); if (!box || !meal) return;
     if (!pl) { box.innerHTML = '<p>Completa il profilo nella scheda Corpo.</p>'; return; }
-    const head = '<div class="sheet-head"><div><h3>' + esc(meal.icon + ' ' + meal.name) + ' · ' + esc(meal.time) + '</h3><p class="muted">Obiettivo ≈ ' + fmt(pl.target.kcal) + ' kcal · ' + fmt(pl.target.p) + ' g proteine</p></div><button class="icon-btn" data-close aria-label="Chiudi">×</button></div>';
+    const head = '<div class="sheet-head"><div><h3>' + (window.PICS ? window.PICS.meal(meal.icon, 28, 'meal-pic-t') : esc(meal.icon)) + ' ' + esc(meal.name) + ' · ' + esc(meal.time) + '</h3><p class="muted">Obiettivo ≈ ' + fmt(pl.target.kcal) + ' kcal · ' + fmt(pl.target.p) + ' g proteine</p></div><button class="icon-btn" data-close aria-label="Chiudi">×</button></div>';
 
     if (cur.swap !== null) {
       const it = pl.items[cur.swap];
@@ -415,7 +415,7 @@
     const meals = A().settings().meals.filter((m) => !(day.meals && day.meals[m.id]) || (day.replaced && day.replaced[m.id]) || m.id === cur.dest);
     return '<div class="dest"><span class="eyebrow">Dove lo segno?</span><div class="chips">' +
       '<label class="chip"><input type="radio" name="dest" value=""' + (cur.dest ? '' : ' checked') + '><span>➕ Extra</span></label>' +
-      meals.map((m) => '<label class="chip"><input type="radio" name="dest" value="' + esc(m.id) + '"' + (cur.dest === m.id ? ' checked' : '') + '><span>' + esc(m.icon) + ' Al posto di ' + esc(lower(m.name)) + '</span></label>').join('') +
+      meals.map((m) => '<label class="chip"><input type="radio" name="dest" value="' + esc(m.id) + '"' + (cur.dest === m.id ? ' checked' : '') + '><span>' + (window.PICS ? window.PICS.meal(m.icon, 22, 'meal-pic-t') : esc(m.icon)) + ' Al posto di ' + esc(lower(m.name)) + '</span></label>').join('') +
       '</div></div>';
   }
 

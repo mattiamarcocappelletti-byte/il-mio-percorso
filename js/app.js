@@ -187,7 +187,7 @@
       const skipped = !day.meals[m.id] && !!(day.skipped && day.skipped[m.id]);
       return taskHtml({
         kind: 'meal', id: m.id, cat: 'diet', done: !!day.meals[m.id], skipped,
-        title: esc(m.icon + ' ' + m.name), time: esc(m.time),
+        title: (window.PICS ? window.PICS.meal(m.icon, 26, 'meal-pic-t') + ' ' : esc(m.icon) + ' ') + esc(m.name), time: esc(m.time),
         detail: skipped ? '⏭️ Saltato per scelta · se poi l\'hai mangiato tocca il cerchio' : rep ? esc(rep.line) : pl ? esc(window.MEALS.summaryLine(pl.items)) : esc(m.detail),
         kcal: skipped ? null : rep ? rep.kcal || null : pl ? Math.round(pl.totals.kcal) : null,
         portions: !!pl, mealId: m.id,
@@ -1078,7 +1078,7 @@
     $('#mealSettings').innerHTML = st.meals.map((m, i) =>
       '<div class="meal-edit" data-meal="' + i + '">' +
       // icona: tocca per cambiarla (disegni del set, non emoji da tastiera)
-      '<button type="button" class="meal-ico-btn" data-meal-ico aria-label="Cambia icona di ' + esc(m.name) + '">' + esc(m.icon) + '</button>' +
+      '<button type="button" class="meal-ico-btn" data-meal-ico aria-label="Cambia icona di ' + esc(m.name) + '">' + (window.PICS ? window.PICS.meal(m.icon, 34) : esc(m.icon)) + '</button>' +
       '<input type="text" data-f="name" value="' + esc(m.name) + '" aria-label="Nome pasto">' +
       '<input type="time" data-f="time" value="' + esc(m.time) + '" aria-label="Orario">' +
       '<textarea data-f="detail" rows="2" aria-label="Dettaglio">' + esc(m.detail) + '</textarea></div>').join('') +
@@ -1517,7 +1517,7 @@
         const m = state.settings.meals[Number(ib.closest('[data-meal]').dataset.meal)];
         const i = MEAL_ICONS.indexOf(m.icon);
         m.icon = MEAL_ICONS[(i + 1) % MEAL_ICONS.length];
-        ib.textContent = m.icon;
+        ib.innerHTML = window.PICS ? window.PICS.meal(m.icon, 34) : esc(m.icon);
         saveSettings();
         return;
       }

@@ -88,6 +88,16 @@
     if (!k || KEYS.indexOf(k) < 0) return '';
     return '<img class="pic ' + (cls || '') + '" src="' + src(k) + '" alt="" width="' + (size || 40) + '" height="' + (size || 40) + '" loading="lazy" decoding="async">';
   }
-  window.PICS = { KEYS, forFood, img, src };
+  // icone dei pasti (emoji nelle impostazioni) → illustrazione 3D
+  const MEAL = { '☀️': 'avena', '☀': 'avena', '☕': 'caffe', '🥣': 'avena', '🍏': 'mela', '🍎': 'mela', '🍌': 'banana', '🥜': 'fruttasecca', '🥗': 'insalata',
+    '🍽️': 'pasta', '🍽': 'pasta', '🍲': 'zuppa', '🥛': 'yogurt', '🥚': 'uova', '🍞': 'pane', '🐟': 'salmone', '🌙': 'tisana' };
+  function forMeal(icon) { return MEAL[String(icon || '').trim()] || ''; }
+  // <img> del pasto, oppure l'emoji così com'è se non c'è un'illustrazione
+  function meal(icon, size, cls) {
+    const k = forMeal(icon);
+    if (k) return '<img class="pic meal-pic ' + (cls || '') + '" src="' + src(k) + '" alt="" width="' + (size || 28) + '" height="' + (size || 28) + '" decoding="async">';
+    return String(icon || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  window.PICS = { KEYS, forFood, img, src, forMeal, meal };
   if (typeof module !== 'undefined' && module.exports) module.exports = { KEYS, forFood };
 })();

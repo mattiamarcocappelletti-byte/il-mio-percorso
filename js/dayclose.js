@@ -64,7 +64,7 @@
       const due = overdueMeals(d).filter((m) => !later.has(d.date + m.id));
       if (due.length) {
         const m = due[0];
-        html = '<div class="dc-ask"><div class="dc-ask-q"><span class="dc-ask-ico"><span>' + esc(m.icon) + '</span></span><span><strong>Hai fatto ' + esc(m.name.toLowerCase()) + '?</strong><small>Erano le ' + esc(m.time) + (due.length > 1 ? ' · poi c\'è ' + (due.length - 1 === 1 ? 'un altro pasto' : 'altri ' + (due.length - 1) + ' pasti') : '') + '</small></span>' +
+        html = '<div class="dc-ask"><div class="dc-ask-q"><span class="dc-ask-ico"><span>' + (window.PICS ? window.PICS.meal(m.icon, 30) : esc(m.icon)) + '</span></span><span><strong>Hai fatto ' + esc(m.name.toLowerCase()) + '?</strong><small>Erano le ' + esc(m.time) + (due.length > 1 ? ' · poi c\'è ' + (due.length - 1 === 1 ? 'un altro pasto' : 'altri ' + (due.length - 1) + ' pasti') : '') + '</small></span>' +
           '<button class="dc-later" data-dc="later" data-id="' + esc(m.id) + '" aria-label="Dopo">Dopo</button></div>' +
           '<div class="dc-ask-btns">' + mealBtns(m.id) + '</div></div>';
       }
@@ -102,7 +102,7 @@
     const p = pending(d);
     const sec = (t, body) => '<div class="dc-sec"><h4>' + t + '</h4>' + body + '</div>';
     let html = head('🌙 Chiudi la giornata', p.count ? 'Sistema quello che manca: ci vogliono pochi secondi.' : 'Tutto a posto: puoi chiudere.');
-    if (p.meals.length) html += sec('🍽️ Pasti', p.meals.map((m) => '<div class="dc-row"><span>' + esc(m.icon + ' ' + m.name) + ' <small>' + esc(m.time) + '</small></span><div class="dc-row-btns">' + mealBtns(m.id) + '</div></div>').join(''));
+    if (p.meals.length) html += sec('🍽️ Pasti', p.meals.map((m) => '<div class="dc-row"><span>' + (window.PICS ? window.PICS.meal(m.icon, 22, 'meal-pic-t') : esc(m.icon)) + ' ' + esc(m.name) + ' <small>' + esc(m.time) + '</small></span><div class="dc-row-btns">' + mealBtns(m.id) + '</div></div>').join(''));
     if (p.rules.length) html += sec('📏 Regole', p.rules.map((r) => '<div class="dc-row"><span>' + r.name + '</span><div class="dc-row-btns">' + btn('ok', 'data-dc="rule" data-id="' + r.id + '" data-v="1"', 'check', 'Rispettata') + btn('skip', 'data-dc="rule" data-id="' + r.id + '" data-v="0"', 'no', 'No') + '</div></div>').join(''));
     if (p.water) {
       const s = p.water;
