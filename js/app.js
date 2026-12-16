@@ -209,6 +209,13 @@
     const head = $('#workoutHead');
     head.style.setProperty('--c', color);
     const repAct = day.workoutReplaced && (day.acts || []).find((a) => a.id === day.workoutReplaced);
+    // Riquadro principale della Home: solo presentazione dei dati del piano
+    $('#heroTitle').textContent = repAct ? (repAct.name || (window.ACT ? window.ACT.TYPES[repAct.type].name : plan.title)) : plan.title;
+    $('#heroSub').textContent = repAct ? 'Al posto di: ' + plan.title : plan.subtitle || '';
+    $('#heroTypeTxt').textContent = (editing ? 'Quel giorno' : 'Oggi') + ' · ' + (TYPE_LABEL[plan.type] || 'Allenamento');
+    $('#heroDot').style.background = color;
+    const pic = 'icons/pics/' + (plan.type === 'forza' ? 'allenamento' : 'salute') + '.webp';
+    if ($('#heroPic').getAttribute('src') !== pic) $('#heroPic').setAttribute('src', pic);
     head.innerHTML = '<div><h3>' + esc(plan.title) + '</h3><p>' + (repAct ? '✓ Sostituito da ' + esc(repAct.name || (window.ACT ? window.ACT.TYPES[repAct.type].name : '')) + ' · ' + repAct.min + ' min' : esc(plan.subtitle)) + '</p></div><span class="badge" id="exBadge"></span>';
     const wu = day.wu || {};
     const planHtml = (plan.warm ? taskHtml({ kind: 'wu', id: 'pre', cat: plan.type, done: !!wu.pre, title: '🔥 ' + esc(plan.warm.name), sets: esc(plan.warm.sets), detail: esc(plan.warm.tip), demo: plan.warm.name, demoSets: plan.warm.sets, demoTip: plan.warm.tip }) : '') +
@@ -387,6 +394,7 @@
     $('#ringPct').textContent = s.pct;
     $('.ring-wrap').classList.toggle('full', s.pct >= 100);
     renderGrade(s);
+    renderHeroStats(s);
     const badge = $('#exBadge');
     if (badge) badge.textContent = s.exDone + '/' + s.exTotal;
     if (window.MEALS) window.MEALS.renderCard(getDay(D.dateKey(state.viewDate)));
@@ -456,6 +464,14 @@
       }
       else toast(rand(D.CHEERS), kind === 'ex' ? TYPE_COLOR[btn.dataset.cat] : 'var(--diet)');
     }
+  }
+
+  function renderHeroStats(s) {
+    const el = $('#heroStats'); if (!el) return;
+    const ex = s.type === 'riposo' && !s.exTotal ? 'Recupero' : s.exDone + '/' + s.exTotal + ' <small>esercizi</small>';
+    el.innerHTML = '<span><b>' + ex + '</b></span><span><b>' + s.mealsDone + '/' + state.settings.meals.length + ' <small>pasti</small></b></span>';
+    const t = $('#heroGoTxt'); if (!t) return;
+    t.textContent = s.workoutDone ? 'Rivedi l\'allenamento' : s.exDone > 0 ? 'Continua l\'allenamento' : 'Vai all\'allenamento';
   }
 
   /* ---------------- Voto e umore della giornata ---------------- */
@@ -1435,6 +1451,15 @@
       showTab(b.dataset.tab);
     }));
     $('#backToday').addEventListener('click', () => goToDate(today()));
+    // Pulsanti flottanti nascosti finché il pulsante principale è visibile (un solo invito per volta)
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((en) => document.body.classList.toggle('hero-go-visible', en[0].isIntersecting), { rootMargin: '0px 0px -40px 0px' }).observe($('#heroGo'));
+    }
+    $('#heroGo').addEventListener('click', () => {
+      setPane('move');
+      const sw = $('.pane-switch'), head = $('header');
+      if (sw) window.scrollTo({ top: window.scrollY + sw.getBoundingClientRect().top - (head ? head.getBoundingClientRect().height : 0) - 8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
     $('#view-oggi').addEventListener('click', (e) => {
       const ps = e.target.closest('[data-pane]'); if (ps) { setPane(ps.dataset.pane, true); return; }
       const pb = e.target.closest('[data-portions]'); if (pb) return window.MEALS.openMeal(pb.dataset.portions);
