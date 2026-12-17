@@ -1934,3 +1934,30 @@ img.meal-pic-t { vertical-align: -0.38em; margin-right: 2px; filter: drop-shadow
 .pal-sw::before { content: ''; position: absolute; left: 9px; right: 9px; bottom: 10px; height: 7px; border-radius: 99px; background: var(--a); }
 .pal-sw::after { content: ''; position: absolute; top: 9px; right: 9px; width: 14px; height: 14px; border-radius: 50%; background: var(--a); }
 .pal-t { font-size: .78rem; }
+
+/* Grafico macro più chiaro (v2.32.1) */
+.wk-mplot { background: none; padding-right: 36px; }
+.wk-line { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed color-mix(in srgb, var(--muted) 45%, transparent); z-index: 0; pointer-events: none; margin: 0; }
+.wk-line em { position: absolute; right: 0; top: 0; transform: translateY(-50%); font: 700 .66rem 'Inter', sans-serif; font-style: normal; color: var(--muted); }
+.wk-line.wk-goal { border-top: 2px dashed var(--text); opacity: 1; z-index: 2; }
+.wk-line.wk-goal em { color: var(--text); font-weight: 800; }
+.wk-mplot .wk-goal { border-top-color: color-mix(in srgb, var(--text) 70%, transparent); }
+.wk-mc { cursor: pointer; border-radius: 12px; }
+.wk-mc:disabled { cursor: default; }
+.wk-mc.on { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.wk-mb { position: relative; z-index: 1; }
+.wk-mb.empty { height: 30% !important; }
+.wk-mb.cap { border-radius: 2px 2px 99px 99px; }
+.wk-mb.cap::after { content: ''; position: absolute; left: 50%; top: -8px; transform: translateX(-50%); border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 7px solid var(--c); }
+.wk-legend b { color: var(--text); }
+.wk-lg-goal i { width: 16px !important; height: 0 !important; border-radius: 0 !important; border-top: 2px dashed var(--text); vertical-align: 3px !important; }
+.wk-detail { display: grid; gap: 6px; margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); font-size: .8rem; }
+.wk-detail > b { font-family: 'Archivo', sans-serif; font-size: .9rem; }
+.wk-detail span { display: grid; grid-template-columns: 10px 1fr auto 44px; align-items: center; gap: 8px; }
+.wk-detail span i { width: 10px; height: 10px; border-radius: 50%; }
+.wk-detail em { font-style: normal; color: var(--muted); font-weight: 600; }
+.wk-detail strong { text-align: right; }
+.wk-d-ok strong { color: #16a34a; } .wk-d-hi strong { color: var(--danger); } .wk-d-lo strong { color: #d97706; }
+.wk-detail-empty { color: var(--muted); font-weight: 600; }
+.wk-mplot .wk-line { right: 36px; }
+.wk-mplot .wk-line em { right: -36px; width: 34px; text-align: right; }

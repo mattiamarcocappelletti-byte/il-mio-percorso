@@ -28,24 +28,34 @@
   }
 
   function macroChart(W) {
-    const withData = W.filter((w) => w.has);
-    // media della settimana: % delle kcal da ciascun macro
-    let kp = 0, kc = 0, kf = 0;
-    withData.forEach((w) => { kp += w.e.p * 4; kc += w.e.c * 4; kf += w.e.f * 9; });
-    const tot = kp + kc + kf;
-    const avg = tot ? MAC.map(([k, name, col], j) => '<span><i style="background:' + col + '"></i>' + name + ' ' + Math.round(([kp, kc, kf][j] / tot) * 100) + '%</span>').join('') : '<span class="muted">Segna cosa mangi per vedere i tuoi macro</span>';
-    const MAX = 140; // scala fino al 140% dell'obiettivo
+    const withData = W.filter((w) => w.has && w.T);
+    const MAX = 150; // scala fino al 150% dell'obiettivo; oltre, la barra si ferma e ha la punta
+    // legenda: media della settimana in % dell'obiettivo (la stessa misura delle barre)
+    const avg = (k) => withData.length ? Math.round(withData.reduce((s, w) => s + (w.T[k] ? w.e[k] / w.T[k] : 0), 0) / withData.length * 100) : null;
+    const legend = MAC.map(([k, name, col]) => { const a = avg(k); return '<span><i style="background:' + col + '"></i>' + name + (a != null ? ' <b>' + a + '%</b>' : '') + '</span>'; }).join('') +
+      '<span class="wk-lg-goal"><i></i>obiettivo</span>';
     const cols = W.map((w) => {
+      const on = w.i === sel;
       const bars = MAC.map(([k, name, col]) => {
         const goal = w.T ? w.T[k] : 0;
-        const pct = w.has && goal ? Math.min(MAX, (w.e[k] / goal) * 100) : 0;
-        return '<i class="wk-mb' + (w.has ? '' : ' empty') + '" style="--c:' + col + ';height:' + (w.has ? Math.max(4, (pct / MAX) * 100).toFixed(1) : 100) + '%" title="' + name + ' ' + fmt(w.e[k]) + ' g"></i>';
+        const raw = w.has && goal ? (w.e[k] / goal) * 100 : 0;
+        const cap = raw > MAX;
+        return '<i class="wk-mb' + (w.has ? '' : ' empty') + (cap ? ' cap' : '') + '" style="--c:' + col + ';height:' + (w.has ? Math.max(3, Math.min(raw, MAX) / MAX * 100).toFixed(1) : 30) + '%"></i>';
       }).join('');
-      return '<div class="wk-col' + (w.isToday ? ' today' : '') + '"><div class="wk-bars wk-mbars">' + bars + '</div><small>' + w.n + '</small></div>';
+      return '<button type="button" class="wk-col wk-mc' + (on ? ' on' : '') + (w.isToday ? ' today' : '') + '" data-wk-day="' + w.i + '"' + (w.future ? ' disabled' : '') + ' aria-pressed="' + on + '" aria-label="' + w.n + '"><div class="wk-bars wk-mbars">' + bars + '</div><small>' + w.n + '</small></button>';
     }).join('');
-    return '<div class="wk-chart"><div class="wk-head"><b>Macronutrienti</b><small>in % del tuo obiettivo · la linea è il 100%</small></div>' +
-      '<div class="wk-legend">' + avg + '</div>' +
-      '<div class="wk-plot"><span class="wk-goal" style="bottom:' + (100 / MAX * 100).toFixed(1) + '%"></span>' + cols + '</div></div>';
+    const s = W[sel];
+    const detail = s && s.has && s.T ? '<div class="wk-detail"><b>' + s.n + ' ' + s.d.getDate() + '</b>' + MAC.map(([k, name, col]) => {
+      const g = s.T[k] || 0, v = s.e[k] || 0, pc = g ? Math.round(v / g * 100) : 0;
+      const st = pc > 115 ? 'hi' : pc >= 85 ? 'ok' : 'lo';
+      return '<span class="wk-d-' + st + '"><i style="background:' + col + '"></i>' + name + '<em>' + fmt(v) + ' / ' + fmt(g) + ' g</em><strong>' + pc + '%</strong></span>';
+    }).join('') + '</div>' : '<div class="wk-detail wk-detail-empty">' + (s && !s.future ? 'Niente segnato ' + (s.isToday ? 'oggi' : 'questo giorno') : 'Tocca un giorno per vedere i grammi') + '</div>';
+    return '<div class="wk-chart"><div class="wk-head"><b>Macronutrienti</b><small>quanto del tuo obiettivo hai raggiunto ogni giorno · accanto ai nomi la media della settimana</small></div>' +
+      '<div class="wk-legend">' + legend + '</div>' +
+      '<div class="wk-plot wk-mplot">' +
+        '<span class="wk-line" style="bottom:calc(22px + (100% - 22px) * ' + (50 / MAX).toFixed(4) + ')"><em>50%</em></span>' +
+        '<span class="wk-line wk-goal" style="bottom:calc(22px + (100% - 22px) * ' + (100 / MAX).toFixed(4) + ')"><em>100%</em></span>' +
+        cols + '</div>' + detail + '</div>';
   }
 
   function kcalChart(W) {
@@ -55,7 +65,6 @@
       : Math.abs(diff) < 50 ? 'Nei giorni passati sei in pari con il budget'
       : fmt(Math.abs(diff)) + ' kcal ' + (diff > 0 ? 'sopra' : 'sotto') + ' il budget nei giorni passati';
     const max = Math.max(1, ...W.map((w) => Math.max(w.e.kcal, w.T ? w.T.kcal : 0))) * 1.3;
-    if (sel == null || !W[sel] || W[sel].future) sel = (W.find((w) => w.isToday) || W.filter((w) => w.has).pop() || W[0]).i;
     const cols = W.map((w) => {
       const h = w.has ? Math.max(4, (w.e.kcal / max) * 100) : 0;
       const goal = w.T ? (w.T.kcal / max) * 100 : 0;
@@ -73,6 +82,7 @@
   function render() {
     const el = document.getElementById('weekCharts'); if (!el || !A() || !D()) return;
     const W = weekDays();
+    if (sel == null || !W[sel] || W[sel].future) sel = (W.find((w) => w.isToday) || W.filter((w) => w.has).pop() || W[0]).i;
     const a = W[0].d, b = W[6].d;
     const f = (d) => d.getDate() + ' ' + d.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '');
     el.innerHTML = '<div class="wk-nav"><button type="button" class="icon-btn" data-wk-nav="-1" aria-label="Settimana prima">‹</button><b>' + (offset === 0 ? 'Questa settimana' : offset === -1 ? 'Settimana scorsa' : f(a) + ' – ' + f(b)) + '</b><button type="button" class="icon-btn" data-wk-nav="1" aria-label="Settimana dopo"' + (offset >= 0 ? ' disabled' : '') + '>›</button></div>' +
