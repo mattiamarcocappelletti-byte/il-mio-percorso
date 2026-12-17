@@ -142,6 +142,8 @@
     let h = bar(nav.from === 'tab' ? 'Allenamento' : 'Schede di allenamento', 'Le tue schede e ' + lib.EXERCISES.length + ' esercizi in 8 gruppi muscolari');
     if (!nav.q) h += runBanner();
     h += searchBox('Cerca un esercizio o un muscolo');
+    // pulsante ben visibile (lo stesso pannello del pulsante tondo col manubrio)
+    if (!nav.q) h += '<button class="btn btn-accent btn-block sch-add-cta" type="button" data-sch="hub">' + ico('plus', 20) + 'Aggiungi allenamento</button>';
     if (nav.q) return h + '<div id="schList">' + list(C().filterExercises(lib, { q: nav.q }), true) + '</div>';
     h += plansHtml();
     if (window.ALLENA_PROG && runReady) h += window.ALLENA_PROG.homeCard();
