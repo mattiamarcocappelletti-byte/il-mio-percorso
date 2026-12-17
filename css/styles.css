@@ -1852,3 +1852,40 @@ img.meal-pic-t { vertical-align: -0.38em; margin-right: 2px; filter: drop-shadow
 .meals-done summary small { color: var(--forza); font-weight: 700; font-size: .85rem; }
 .meals-done details[open] summary { border-bottom: 1px solid var(--border); }
 .meals-done details > .task-list { padding: 8px; }
+
+/* La tua settimana: grafici macro e calorie (v2.30) */
+.wk { display: grid; gap: 14px; }
+.wk-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wk-nav b { font-family: 'Archivo', sans-serif; font-size: 1rem; }
+.wk-nav .icon-btn { width: 48px; height: 48px; font-size: 1.4rem; }
+.wk-nav .icon-btn:disabled { opacity: .3; }
+.wk-chart { position: relative; padding: 14px 14px 10px; border-radius: 20px; overflow: hidden;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--forza) 14%, var(--surface-2)), var(--surface-2) 55%); border: 1px solid var(--border); }
+.wk-chart + .wk-chart { background: linear-gradient(160deg, color-mix(in srgb, var(--diet) 16%, var(--surface-2)), var(--surface-2) 55%); }
+.wk-head b { display: block; font: 800 1.05rem 'Archivo', sans-serif; color: var(--text); }
+.wk-head small { display: block; margin-top: 2px; color: var(--muted); font-size: .78rem; }
+.wk-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 4px; font-size: .78rem; font-weight: 600; color: var(--muted); }
+.wk-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+.wk-plot { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; height: 170px; margin-top: 10px; padding-bottom: 22px;
+  background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), color-mix(in srgb, var(--muted) 18%, transparent) calc(25% - 1px) 25%) 0 0 / 100% calc(100% - 22px) no-repeat; }
+.wk-goal { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed color-mix(in srgb, var(--text) 35%, transparent); margin-bottom: 22px; z-index: 1; pointer-events: none; }
+.wk-col { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; height: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; }
+.wk-col small { position: absolute; bottom: -20px; font-size: .72rem; font-weight: 600; color: var(--muted); }
+.wk-col.today small { color: var(--text); font-weight: 800; }
+.wk-bars { position: relative; flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 3px; }
+.wk-mb { display: block; width: 7px; border-radius: 99px; background: var(--c); }
+.wk-mb.empty { background: none; border: 1.5px dashed color-mix(in srgb, var(--muted) 30%, transparent); height: 30% !important; }
+.wk-kplot { height: 190px; }
+.wk-kc { cursor: pointer; }
+.wk-kc:disabled { cursor: default; }
+.wk-kb { position: relative; display: block; width: 72%; max-width: 34px; border-radius: 12px; background: color-mix(in srgb, var(--muted) 30%, var(--surface)); transition: height .5s ease; }
+.wk-kb.empty { background: none; border: 1.5px dashed color-mix(in srgb, var(--muted) 30%, transparent); height: 30% !important; }
+.wk-kc.on .wk-kb:not(.empty) { background: linear-gradient(180deg, #ffb347, var(--diet)); box-shadow: 0 6px 18px color-mix(in srgb, var(--diet) 40%, transparent); }
+.wk-kc.on.over .wk-kb:not(.empty) { background: linear-gradient(180deg, var(--diet), var(--danger)); }
+.wk-tick { position: absolute; left: 10%; right: 10%; height: 0; border-top: 2px solid var(--text); opacity: .45; z-index: 1; }
+.wk-tip { position: absolute; left: 50%; font-style: normal; transform: translateX(-50%); white-space: nowrap; padding: 4px 8px; border-radius: 10px;
+  background: var(--header); color: #fff; font-size: .66rem; font-weight: 600; text-align: center; line-height: 1.2; z-index: 2; }
+.wk-tip b { display: block; color: var(--accent); font-size: .78rem; }
+.wk-note { margin: 6px 0 0; font-size: .74rem; color: var(--muted); }
+.wk-tick-l { display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--text); opacity: .45; vertical-align: 3px; margin-right: 4px; }
+.wk-col:first-child .wk-tip { left: 0; transform: none; } .wk-col:last-child .wk-tip { left: auto; right: 0; transform: none; }

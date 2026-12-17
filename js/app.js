@@ -955,6 +955,7 @@
     renderRewards(s);
     if (window.PRIZES) window.PRIZES.render();
     if (window.RECOVERY) window.RECOVERY.render();
+    if (window.WEEKCHARTS) window.WEEKCHARTS.render();
     for (let i = 0; i < 7; i++) { const d = new Date(t); d.setDate(d.getDate() - i); last7 += statsFor(d).pct; }
     const kmStr = km.toLocaleString('it-IT', { maximumFractionDigits: 1 });
     $('#stats').innerHTML =
