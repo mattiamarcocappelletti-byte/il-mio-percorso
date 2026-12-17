@@ -2,7 +2,7 @@
    PICS.forFood(nome) → chiave dell'immagine o '' (allora resta l'emoji). */
 (function () {
   'use strict';
-  const KEYS = ['pollo', 'manzo', 'salmone', 'tonno', 'uova', 'formaggio', 'mozzarella', 'ricotta', 'prosciutto', 'bresaola', 'pane', 'riso', 'pasta', 'patate', 'avena', 'legumi',
+  const KEYS = ['torta-salata', 'pollo', 'manzo', 'salmone', 'tonno', 'uova', 'formaggio', 'mozzarella', 'ricotta', 'prosciutto', 'bresaola', 'pane', 'riso', 'pasta', 'patate', 'avena', 'legumi',
     'verdure', 'insalata', 'avocado', 'olio', 'fruttasecca', 'frutta', 'bosco', 'yogurt', 'cola', 'acqua', 'caffe', 'tisana', 'proteine', 'integratori', 'allenamento', 'salute',
     'calorie', 'peso', 'progressi', 'obiettivi', 'pasti', 'piano', 'misure', 'risultati',
     'piselli', 'gamberi', 'pancetta', 'cosce', 'pollo-arrosto', 'pane-integrale', 'patate-dolci', 'quinoa', 'couscous', 'zucchine', 'carote', 'peperoni', 'pomodori', 'spinaci', 'banana',
@@ -27,6 +27,7 @@
     [/creatin/, 'creatina'],
     [/proteic|shake|bevanda proteica/, 'proteine'],
     [/integrator|vitamin|omega ?3|bcaa|multivitamin|magnesio|capsul|compress/, 'integratori'],
+    [/torta (salat|rustic|pasqualin|di (verdur|spinac|zucchin|porr|patat|cipoll|erbett|biet))|torta.{0,20}(spinac|ricott|zucchin|verdur|porr|biet|erbett)|torta pasqualina|quiche|erbazzon|sfoglia (salat|ripien)|rustico|savory pie/, 'torta-salata'],
     [/meal ?prep|schiscetta|pranzo al sacco|bowl pollo/, 'mealprep'],
     [/burro d.? arachid|crema (di|d') ?arachid|peanut/, 'burro-arachidi'],
     [/cioccolat|cacao|fondente|nutella/, 'cioccolato'],
