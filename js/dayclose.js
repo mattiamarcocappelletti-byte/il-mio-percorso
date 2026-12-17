@@ -38,7 +38,7 @@
     const s = A().stats(d.date);
     out.water = s.water < s.waterGoal && !answered(d, 'water') ? s : null;
     out.workout = s.type !== 'riposo' && !s.workoutDone && !answered(d, 'workout') ? s : null;
-    out.mood = !d.mood;
+    out.mood = false; // voto con le faccine tolto (v2.29.7)
     out.count = out.meals.length + out.rules.length + (out.water ? 1 : 0) + (out.workout ? 1 : 0) + (out.mood ? 1 : 0);
     return out;
   }

@@ -167,7 +167,7 @@
       '<details class="pts-how"><summary>Come si guadagnano i punti</summary><ul class="pts-list">' + [
         ['Pasto o regola spuntati', P.meal], ['Pasto saltato per scelta', P.skip], ['Giornata chiusa la sera', P.close], ['Bicchiere d\'acqua', P.glass], ['Obiettivo acqua', P.waterGoal], ['Esercizio', P.exercise], ['Allenamento completo', P.workout + ' + 5 a esercizio'],
         ['Attività extra', '1 al minuto (max 60)'], ['Ogni 1.000 passi', P.steps1k], ['Obiettivo passi', P.stepGoal], ['Record personale', P.record],
-        ['Calorie nel range', P.kcalOk], ['Voto alla giornata', P.mood], ['Circuito addominali', P.abs], ['Emblema addominali', P.badge], ['Giornata valida', P.valid], ['Giornata perfetta', P.valid + P.perfect], ['Serie di 7 / 30 giorni', '+10% / +20%'],
+        ['Calorie nel range', P.kcalOk], ['Circuito addominali', P.abs], ['Emblema addominali', P.badge], ['Giornata valida', P.valid], ['Giornata perfetta', P.valid + P.perfect], ['Serie di 7 / 30 giorni', '+10% / +20%'],
       ].map((x) => '<li><span>' + x[0] + '</span><b>' + x[1] + '</b></li>').join('') + '</ul></details>');
     if (focus === 'voto') setTimeout(() => { const v = $('#votoBox'); if (v) v.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 250);
   }
