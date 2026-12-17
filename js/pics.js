@@ -41,6 +41,7 @@
     [/ricott|fiocchi di latte|quark/, 'ricotta'],
     [/mozzarell|burrat|stracciatell|fior di latte|caprese/, 'mozzarella'],
     [/zupp|vellutat|minestr|passato di|brodo/, 'zuppa'],
+    [/pasta (sfoglia|brisè|brisé|brise|frolla|fillo|phyllo|di pane)|pasta per pizza/, 'pane'],
     [/pasta|spaghett|penne|fusill|maccheron|lasagn|gnocch|tortell|ravioli|rigaton|linguin|tagliatell|farfall|piatto pronto/, 'pasta'],
     [/quinoa/, 'quinoa'],
     [/cous ?cous|bulgur|farro|orzo/, 'couscous'],

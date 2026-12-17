@@ -212,11 +212,15 @@
         <button class="btn" id="testNotif">Invia una notifica di prova</button>
       </div>
 
-      <h2 class="section-title">Pasti</h2>
-      <div class="card settings" id="mealSettings"></div>
-      <div class="card settings">
-        <label class="row-field"><span>Cucina chiusa alle</span><input type="time" id="kitchenClose"></label>
-      </div>
+      <h2 class="section-title"><span class="sec-emo" aria-hidden="true">📖</span>Ricettario</h2>
+      <div class="card settings rc-card" id="recipeSettings"></div>
+      <details class="meal-set">
+        <summary><span><b>Pasti e orari</b><small>nomi, orari e descrizione di ogni pasto · cucina chiusa</small></span></summary>
+        <div class="card settings" id="mealSettings"></div>
+        <div class="card settings">
+          <label class="row-field"><span>Cucina chiusa alle</span><input type="time" id="kitchenClose"></label>
+        </div>
+      </details>
 
       <h2 class="section-title">Alimentazione</h2>
       <div class="card settings">

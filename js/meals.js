@@ -50,6 +50,7 @@
 
   async function load() {
     products = await DB.getKV('products', {});
+    recipes = await DB.getKV('recipes', []); renderRecipeSettings();
     // nomi presi dal database ripuliti una volta (es. "Coca Cola Zéro" → "Coca-Cola Zero")
     let ch = false;
     Object.values(products).forEach((p) => { const n = prettyName(p.name); if (n && n !== p.name) { p.name = n; ch = true; } });
@@ -405,6 +406,125 @@
     renderMealTotals(plan(meal, day));
   }
 
+
+  /* ---------------- Ricettario (v2.33) ----------------
+     Una ricetta = ingredienti crudi in grammi + porzioni (+ peso cotto facoltativo).
+     Diventa un "alimento" con i valori per 100 g e la porzione come unità: così si segna
+     con lo stesso foglio di sempre (½, 1, 2 porzioni o grammi, Extra o al posto di un pasto). */
+  let recipes = [];
+  function saveRecipes() { DB.setKV('recipes', recipes); renderRecipeSettings(); }
+  function recipeTotals(r) {
+    return (r.items || []).reduce((t, it) => {
+      const g = num(it.g), v = it.per100 || {};
+      t.kcal += g * num(v.kcal) / 100; t.p += g * num(v.p) / 100; t.c += g * num(v.c) / 100; t.f += g * num(v.f) / 100; t.fib += g * num(v.fib) / 100; t.g += g;
+      return t;
+    }, { kcal: 0, p: 0, c: 0, f: 0, fib: 0, g: 0 });
+  }
+  function recipeFood(r) {
+    const t = recipeTotals(r);
+    const w = num(r.cooked) > 0 ? num(r.cooked) : t.g;
+    const k = w > 0 ? 100 / w : 0;
+    const portions = Math.max(1, num(r.portions) || 1);
+    const pg = Math.max(1, Math.round(w / portions));
+    return { id: 'rc:' + r.id, recipeId: r.id, name: r.name || 'Ricetta', tag: 'ricetta',
+      kcal: Math.round(t.kcal * k), p: Math.round(t.p * k * 10) / 10, c: Math.round(t.c * k * 10) / 10, f: Math.round(t.f * k * 10) / 10, fib: Math.round(t.fib * k * 10) / 10,
+      unit: [pg, 'porzione', 'porzioni'], serving: pg, portionKcal: Math.round(t.kcal / portions), weight: Math.round(w), portions };
+  }
+  const rcPic = (name, size, cls) => {
+    const k = window.PICS && window.PICS.forFood(name || '');
+    return k ? window.PICS.img(k, size, cls) : '<span class="rc-em" aria-hidden="true">🍲</span>';
+  };
+  function recipeListHtml(withNew) {
+    const list = recipes.slice().sort((a, b) => (b.used || 0) - (a.used || 0) || String(a.name).localeCompare(String(b.name), 'it'));
+    return (list.length ? '<ul class="rc-list">' + list.map((r) => {
+      const f = recipeFood(r);
+      return '<li><button type="button" class="rc-item" data-meals="rc-open" data-rc="' + esc(r.id) + '"><span class="rc-pic">' + rcPic(r.name, 46) + '</span>' +
+        '<span class="rc-t"><b>' + esc(r.name) + '</b><small>' + f.portions + (f.portions === 1 ? ' porzione' : ' porzioni') + ' · ' + r.items.length + (r.items.length === 1 ? ' ingrediente' : ' ingredienti') + '</small></span>' +
+        '<span class="rc-k">' + fmt(f.portionKcal) + '<small>kcal/porz.</small></span></button></li>';
+    }).join('') + '</ul>' : '<p class="rc-empty">Nessuna ricetta ancora. Crea la prima: scrivi gli ingredienti crudi una volta, poi la segni in un tocco.</p>') +
+      (withNew ? '<button type="button" class="rc-new" data-meals="rc-new">＋ Nuova ricetta</button>' : '');
+  }
+  function renderRecipeSettings() {
+    const el = document.getElementById('recipeSettings'); if (!el) return;
+    el.innerHTML = recipeListHtml(true);
+  }
+  function openRecipes(view, id) {
+    openAdd('recipes');
+    if (view === 'new') { cur.draft = { id: '', name: '', portions: 2, cooked: '', items: [] }; cur.view = 'recipe'; renderAdd(); }
+    else if (view === 'edit' && id) { const r = recipes.find((x) => x.id === id); if (r) { cur.draft = JSON.parse(JSON.stringify(r)); cur.view = 'recipe'; renderAdd(); } }
+  }
+  function renderRecipeEditor(box, head) {
+    const d = cur.draft;
+    const t = recipeTotals(d), f = recipeFood(d);
+    box.innerHTML = head(d.id ? 'Modifica ricetta' : 'Nuova ricetta', 'Scrivi gli ingredienti crudi: il conto lo faccio io') +
+      '<button class="btn btn-small" data-meals="rc-list">‹ Ricettario</button>' +
+      '<div class="rc-ed">' +
+      '<input type="text" id="rcName" class="rc-name" placeholder="Nome della ricetta (es. Torta spinaci e ricotta)" maxlength="60" value="' + esc(d.name) + '" aria-label="Nome della ricetta">' +
+      '<div class="rc-row"><span class="rc-lbl">Porzioni</span><span class="rc-step"><button type="button" data-meals="rc-port" data-n="-1" aria-label="Una porzione in meno">−</button><b id="rcPort">' + (num(d.portions) || 1) + '</b><button type="button" data-meals="rc-port" data-n="1" aria-label="Una porzione in più">＋</button></span>' +
+        '<label class="rc-cooked"><span>Peso cotto <small>facoltativo</small></span><input type="number" id="rcCooked" inputmode="numeric" min="0" placeholder="g" value="' + esc(d.cooked || '') + '"></label></div>' +
+      '<ul class="rc-ings">' + d.items.map((it, i) => '<li><span class="rc-ipic">' + rcPic(it.name, 36) + '</span><span class="rc-it"><b>' + esc(it.name) + '</b><small>' + fmt(it.per100.kcal) + ' kcal/100 ' + esc(it.um || 'g') + '</small></span>' +
+        '<label class="rc-g"><input type="number" inputmode="decimal" min="0" data-rc-i="' + i + '" value="' + num(it.g) + '" aria-label="Grammi di ' + esc(it.name) + '"><span>' + esc(it.um || 'g') + '</span></label>' +
+        '<button type="button" class="rc-x" data-meals="rc-del-ing" data-i="' + i + '" aria-label="Togli ' + esc(it.name) + '">×</button></li>').join('') + '</ul>' +
+      '<button type="button" class="rc-add" data-meals="rc-pick">＋ Aggiungi ingrediente</button>' +
+      '<div class="rc-tot" id="rcTot">' + recipeTotHtml(d) + '</div>' +
+      '<button class="btn btn-accent btn-block" data-meals="rc-save">' + (d.id ? '✓ Salva modifiche' : 'Salva ricetta') + '</button>' +
+      (d.id ? '<div class="rc-more"><button type="button" class="linkbtn" data-meals="rc-dup">Duplica</button> · <button type="button" class="linkbtn rc-danger" data-meals="rc-del">Elimina</button></div>' : '') +
+      '</div>';
+  }
+  function recipeTotHtml(d) {
+    if (!d.items.length) return '<p class="rc-hint">Aggiungi gli ingredienti: vedrai qui kcal e macro a porzione.</p>';
+    const f = recipeFood(d), n = f.portions;
+    const t = recipeTotals(d);
+    return '<div class="rc-th"><span><b>' + fmt(t.kcal / n) + '</b> kcal a porzione</span><small>≈ ' + fmt(f.serving) + ' g · ' + fmt(f.kcal) + ' kcal/100 g</small></div>' +
+      '<div class="rc-mac"><span><b>' + fmt(t.p / n) + ' g</b>Proteine</span><span><b>' + fmt(t.c / n) + ' g</b>Carboidrati</span><span><b>' + fmt(t.f / n) + ' g</b>Grassi</span></div>' +
+      (t.fib >= 1 ? '<small class="rc-fib">Fibre ' + fmt(t.fib / n, 1) + ' g a porzione · in tutto ' + fmt(t.kcal) + ' kcal e ' + fmt(t.g) + ' g crudi</small>' : '<small class="rc-fib">In tutto ' + fmt(t.kcal) + ' kcal e ' + fmt(t.g) + ' g crudi</small>');
+  }
+  function addIngredient(food, g) {
+    const d = cur.draft; if (!d) return;
+    d.items.push({ name: prettyName(food.name) || 'Ingrediente', g: Math.round(num(g) * 10) / 10, um: umOf(food),
+      per100: { kcal: num(food.kcal), p: num(food.p), c: num(food.c), f: num(food.f), fib: num(food.fib) } });
+    cur.pick = false; cur.sel = null; cur.g0 = null; cur.q = ''; cur.view = 'recipe'; renderAdd();
+  }
+  function recipeClick(a, b) {
+    if (a === 'to-recipes' || a === 'rc-list') { cur.view = 'recipes'; cur.pick = false; renderAdd(); return true; }
+    if (a === 'rc-new') { if (!cur || !document.getElementById('addSheet')) { openRecipes('new'); return true; } cur.draft = { id: '', name: '', portions: 2, cooked: '', items: [] }; cur.view = 'recipe'; renderAdd(); return true; }
+    if (a === 'rc-open') {
+      const r = recipes.find((x) => x.id === b.dataset.rc); if (!r) return true;
+      if (!cur || !document.getElementById('addSheet')) { openRecipes('edit', r.id); return true; }
+      cur.sel = recipeFood(r); cur.g0 = cur.sel.serving; cur.view = 'qty'; renderAdd(); return true;
+    }
+    if (a === 'rc-edit') { const r = recipes.find((x) => x.id === b.dataset.rc); if (r) { cur.draft = JSON.parse(JSON.stringify(r)); cur.view = 'recipe'; renderAdd(); } return true; }
+    if (a === 'rc-port') { const d = cur.draft; d.portions = Math.max(1, Math.min(40, (num(d.portions) || 1) + Number(b.dataset.n))); $('#rcPort').textContent = d.portions; $('#rcTot').innerHTML = recipeTotHtml(d); return true; }
+    if (a === 'rc-pick') { cur.pick = true; cur.q = ''; cur.view = 'search'; renderAdd(); return true; }
+    if (a === 'rc-back') { cur.pick = false; cur.view = 'recipe'; renderAdd(); return true; }
+    if (a === 'rc-del-ing') { cur.draft.items.splice(Number(b.dataset.i), 1); renderAdd(); return true; }
+    if (a === 'rc-add-ing') { const g = num($('#qtyG').value); if (g > 0) addIngredient(cur.sel, g); return true; }
+    if (a === 'rc-save') {
+      const d = cur.draft; d.name = ($('#rcName').value || '').trim();
+      if (!d.name) { A().toast('Dai un nome alla ricetta', 'var(--danger)'); $('#rcName').focus(); return true; }
+      if (!d.items.length) { A().toast('Aggiungi almeno un ingrediente', 'var(--danger)'); return true; }
+      d.items = d.items.filter((it) => num(it.g) > 0);
+      if (!d.id) { d.id = 'r' + Date.now().toString(36); recipes.push(d); } else { const i = recipes.findIndex((x) => x.id === d.id); if (i >= 0) recipes[i] = d; else recipes.push(d); }
+      saveRecipes(); A().toast('📖 Ricetta salvata: ' + d.name, 'var(--forza)');
+      cur.view = 'recipes'; renderAdd(); return true;
+    }
+    if (a === 'rc-dup') { const d = JSON.parse(JSON.stringify(cur.draft)); d.id = ''; d.name = (d.name || 'Ricetta') + ' (copia)'; cur.draft = d; renderAdd(); return true; }
+    if (a === 'rc-del') {
+      const d = cur.draft; if (!d || !d.id) return true;
+      if (!confirm('Eliminare la ricetta "' + d.name + '"? Quello che hai già segnato nei giorni passati resta.')) return true;
+      recipes = recipes.filter((x) => x.id !== d.id); saveRecipes(); cur.view = 'recipes'; renderAdd(); return true;
+    }
+    return false;
+  }
+  function recipeInput(e) {
+    if (!cur || !cur.draft) return false;
+    const t = e.target;
+    if (t.id === 'rcName') { cur.draft.name = t.value; return true; }
+    if (t.id === 'rcCooked') { cur.draft.cooked = t.value ? num(t.value) : ''; $('#rcTot').innerHTML = recipeTotHtml(cur.draft); return true; }
+    if (t.dataset && t.dataset.rcI != null) { const it = cur.draft.items[Number(t.dataset.rcI)]; if (it) { it.g = num(t.value); $('#rcTot').innerHTML = recipeTotHtml(cur.draft); } return true; }
+    return false;
+  }
+
   /* ---------------- Foglio "Aggiungi alimento" ---------------- */
   function openAdd(view, dest) {
     cur = { kind: 'add', view: view || 'search', q: '', sel: null, dest: dest || '' };
@@ -443,13 +563,18 @@
     const box = $('#addSheet'); if (!box || !cur) return;
     const head = (t, sub) => '<div class="sheet-head"><div><h3>' + t + '</h3>' + (sub ? '<p class="muted">' + sub + '</p>' : '') + '</div><button class="icon-btn" data-close aria-label="Chiudi">×</button></div>';
     const back = '<button class="btn btn-small" data-meals="add-back">‹ Indietro</button>';
+    if (cur.view === 'recipes') {
+      box.innerHTML = head('Ricettario', 'Le tue ricette: tocca per segnarla') + '<button class="btn btn-small" data-meals="add-back">‹ Cerca alimento</button>' + recipeListHtml(true);
+      return;
+    }
+    if (cur.view === 'recipe') { renderRecipeEditor(box, head); return; }
 
     if (cur.view === 'search') {
-      box.innerHTML = head(cur.dest ? 'Cosa hai mangiato?' : cur.hub ? 'Aggiungi' : 'Aggiungi alimento', cur.dest ? esc(destName().replace(/^a/, 'A')) : cur.hub ? 'Cibo, attività o passi' : 'Fuori piano, sgarro o spuntino in più') +
-        (cur.hub ? '<div class="hub-move hub-pro">' + [['hub-act', 'pulse', 'Attività', 'c-run'], ['hub-one', 'dumbbell', 'Esercizio', 'c-str'], ['hub-abs', 'core', 'Addominali', 'c-abs'], ['hub-schede', 'clipboard', 'Schede', 'c-plan'], ['hub-steps', 'route', 'Passi', 'c-step']]
+      box.innerHTML = (cur.pick ? head('Aggiungi ingrediente', 'Alla ricetta "' + esc(cur.draft && cur.draft.name || 'nuova') + '"') + '<button class="btn btn-small" data-meals="rc-back">‹ Torna alla ricetta</button>' : head(cur.dest ? 'Cosa hai mangiato?' : cur.hub ? 'Aggiungi' : 'Aggiungi alimento', cur.dest ? esc(destName().replace(/^a/, 'A')) : cur.hub ? 'Cibo, attività o passi' : 'Fuori piano, sgarro o spuntino in più')) +
+        (cur.hub && !cur.pick ? '<div class="hub-move hub-pro">' + [['hub-act', 'pulse', 'Attività', 'c-run'], ['hub-one', 'dumbbell', 'Esercizio', 'c-str'], ['hub-abs', 'core', 'Addominali', 'c-abs'], ['hub-schede', 'clipboard', 'Schede', 'c-plan'], ['hub-steps', 'route', 'Passi', 'c-step']]
           .map((h) => '<button class="hub-tile ' + h[3] + '" data-meals="' + h[0] + '"><span class="hub-ico">' + ico(h[1], 22) + '</span><span class="hub-lbl">' + h[2] + '</span></button>').join('') + '</div>' : '') +
         '<label class="food-search">' + ico('search', 19) + '<input type="search" id="foodQ" placeholder="Cerca cibo: pizza, birra, mandorle…" value="' + esc(cur.q) + '" aria-label="Cerca alimento" autocomplete="off"></label>' +
-        '<div class="kc-actions kc-3 food-modes"><button class="btn fm-btn c-scan" data-meals="to-scan">' + ico('scan', 19) + 'Scansiona</button><button class="btn fm-btn c-est" data-meals="to-est">' + ico('sparkle', 19) + 'Stima</button><button class="btn fm-btn c-man" data-meals="to-manual">' + ico('pen', 19) + 'A mano</button></div>' +
+        '<div class="kc-actions ' + (cur.pick ? 'kc-3' : 'kc-4') + ' food-modes"><button class="btn fm-btn c-scan" data-meals="to-scan">' + ico('scan', 19) + 'Scansiona</button><button class="btn fm-btn c-est" data-meals="to-est">' + ico('sparkle', 19) + 'Stima</button><button class="btn fm-btn c-man" data-meals="to-manual">' + ico('pen', 19) + 'A mano</button>' + (cur.pick ? '' : '<button class="btn fm-btn c-rc" data-meals="to-recipes"><span class="fm-emo" aria-hidden="true">📖</span>Ricette</button>') + '</div>' +
         '<div id="recentBox" class="recent-box"></div>' +
         '<ul class="swap-list" id="foodRes"></ul>' +
         '<div id="dbBox" class="off-box db-box" aria-live="polite"></div>' +
@@ -467,8 +592,10 @@
         '<div class="qty"><label><span>Quantità (' + umOf(f) + ')</span><input type="number" id="qtyG" inputmode="decimal" min="1" value="' + g0 + '"></label><div class="qty-res" id="qtyRes"></div></div>' +
         (f.unit ? '<div class="quick quick-units">' + [0.5, 1, 2, 3, 4, 5, 6].map((n) => '<button type="button" class="qchip" data-meals="qty-unit" data-g="' + Math.round(f.unit[0] * n) + '">' + (n === 0.5 ? '½' : n) + ' ' + esc(n > 1 ? f.unit[2] : f.unit[1]) + '</button>').join('') +
           '<select class="qchip qmore" id="qtyMore" aria-label="Di più"><option value="">Di più ▾</option>' + [7, 8, 9, 10].map((n) => '<option value="' + Math.round(f.unit[0] * n) + '">' + n + ' ' + esc(f.unit[2]) + '</option>').join('') + '</select></div>' : '') +
+        (cur.pick ? '<button class="btn btn-accent btn-block" data-meals="rc-add-ing">＋ Aggiungi alla ricetta</button>' :
         destPicker() +
         '<button class="btn btn-accent btn-block" data-meals="add-confirm">' + (cur.editId ? '✓ Salva modifica' : '➕ Aggiungi a oggi') + '</button>' +
+        (f.recipeId ? '<p class="rc-more"><button type="button" class="linkbtn" data-meals="rc-edit" data-rc="' + esc(f.recipeId) + '">✏️ Modifica ricetta</button> · ' + f.portions + ' porzioni da ' + fmt(f.serving) + ' g</p>' : '')) +
         (f.prov && window.FOODDB ? FOODDB.creditHtml(f) : f.src === 'off' ? '<p class="hint small">Dati: <a href="https://world.openfoodfacts.org/product/' + esc(f.barcode) + '" target="_blank" rel="noopener">Open Food Facts</a> (licenza ODbL). Se l\'etichetta dice altro, vale l\'etichetta.</p>' : '');
       updateQty();
       return;
@@ -870,6 +997,7 @@
     if (!b) return false;
     const a = b.dataset.meals;
     const day = () => A().getDay(A().viewKey());
+    if (/^(to-recipes|rc-)/.test(a) && recipeClick(a, b)) return true;
     if (a === 'go-body') { A().showTab('corpo'); return true; }
     if (a === 'add') { openAdd('search'); return true; }
     if (a === 'scan') { openAdd('scan'); return true; }
@@ -951,6 +1079,7 @@
       if (s && s.src === 'off' && s.barcode && !products[s.barcode]) { const keep = Object.assign({}, s); delete keep.id; delete keep.barcode; delete keep.it; products[s.barcode] = keep; saveProducts(); }
       // alimento da una banca dati: resta in cache (anche offline) e, se verificato, viene condiviso su Supabase
       if (s && s.prov && window.FOODDB && !s.est) { FOODDB.remember(Object.assign({}, s, { id: s.id && !/^bc:/.test(s.id) ? s.id : s.prov.source + ':' + s.prov.id })); FOODDB.share(s); }
+      if (s && s.recipeId) { const r = recipes.find((x) => x.id === s.recipeId); if (r) { r.used = (r.used || 0) + 1; saveRecipes(); } }
       addExtra(s, g); return true;
     }
     if (a === 'sel-db') { const f = cur.db && cur.db[Number(b.dataset.i)]; if (f) { cur.sel = Object.assign({}, f); cur.view = 'qty'; renderAdd(); } return true; }
@@ -981,6 +1110,7 @@
 
   function onInput(e) {
     const t = e.target;
+    if (recipeInput(e)) return true;
     if (e.type === 'change' && (t.id === 'foodQ' || t.id === 'qtyG' || (t.dataset && t.dataset.real !== undefined))) return true;
     if (t.dataset && t.dataset.real !== undefined && cur && cur.kind === 'meal') { onRealInput(t); return true; }
     if (t.id === 'foodQ') { cur.q = t.value; cur.usdaDone = false; renderResults(); return true; }
@@ -1018,6 +1148,7 @@
         delete products[savedKey]; saveProducts();
         f.barcode = isCode(code) ? code : undefined;
       } else f.barcode = code;
+      if (cur.pick) { addIngredient(f, g); return true; }
       addExtra(f, g);
       return true;
     }
@@ -1030,5 +1161,5 @@
     return false;
   }
 
-  window.MEALS = { foodIcon, load, plan, summaryLine, replacedInfo, openAdd, onMealToggle, eatenTotals, renderCard, openMeal, onClick, onInput, onSubmit, stopScan, refreshSnapshots };
+  window.MEALS = { renderRecipeSettings, openRecipes, foodIcon, load, plan, summaryLine, replacedInfo, openAdd, onMealToggle, eatenTotals, renderCard, openMeal, onClick, onInput, onSubmit, stopScan, refreshSnapshots };
 })();
