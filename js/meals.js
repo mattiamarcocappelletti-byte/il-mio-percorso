@@ -248,14 +248,15 @@
     else { state = Math.abs(bal) <= 200 ? 'ok' : 'mid'; note = 'Obiettivo mantenimento: bilancio vicino a zero'; }
     const fatG = Math.round((Math.abs(bal) / 7700) * 1000);
     const goalTxt = goalDef > 0 ? 'Obiettivo: deficit di ' + fmt(goalDef) + ' kcal' : goalDef < 0 ? 'Obiettivo: surplus di ' + fmt(-goalDef) + ' kcal' : 'Obiettivo: pareggio';
-    const pct = goalDef > 0 && isDef ? Math.min(100, (bal / goalDef) * 100) : 0;
+    // barra: scala fino a 1,5× l'obiettivo, con una tacca sull'obiettivo; vuota finché non segni cosa mangi
+    const pct = !e.kcal || goalDef <= 0 ? 0 : !isDef ? 100 : Math.min(100, (bal / (goalDef * 1.5)) * 100);
     return '<div class="kb kb-' + state + '">' +
       '<div class="kb-eq">' +
         '<div><small>Bruci oggi</small><b>' + fmt(burn) + '</b></div><i aria-hidden="true">−</i>' +
         '<div><small>Mangiato</small><b>' + fmt(e.kcal) + '</b></div><i aria-hidden="true">=</i>' +
         '<div class="kb-res"><small>' + (e.kcal ? (isDef ? 'Deficit' : 'Surplus') : 'Bilancio') + '</small><b>' + (e.kcal ? fmt(Math.abs(bal)) : '—') + '</b></div>' +
       '</div>' +
-      (goalDef > 0 ? '<div class="kb-bar" role="img" aria-label="Deficit ' + fmt(Math.max(0, bal)) + ' su ' + fmt(goalDef) + ' kcal"><i style="width:' + pct.toFixed(0) + '%"></i></div>' : '') +
+      (goalDef > 0 ? '<div class="kb-bar" role="img" aria-label="Deficit ' + fmt(Math.max(0, bal)) + ' su ' + fmt(goalDef) + ' kcal"><i style="width:' + pct.toFixed(0) + '%"></i><span class="kb-goal" aria-hidden="true"></span></div>' : '') +
       '<p class="kb-note"><b>' + esc(note) + '</b>' + (e.kcal && fatG >= 10 ? ' · ≈ ' + fmt(fatG) + ' g di grasso ' + (isDef ? 'in meno' : 'in più') : '') + '</p>' +
       '<details class="kb-how"><summary>Come lo calcolo · ' + esc(goalTxt) + '</summary><ul>' + (daily ?
         '<li><span>Metabolismo basale</span><b>' + fmt(T.bmr) + ' kcal</b></li>' +
