@@ -88,7 +88,7 @@
   // <img> pronto da mettere in un riquadro
   function img(k, size, cls) {
     if (!k || KEYS.indexOf(k) < 0) return '';
-    return '<img class="pic ' + (cls || '') + '" src="' + src(k) + '" alt="" width="' + (size || 40) + '" height="' + (size || 40) + '" loading="lazy" decoding="async">';
+    return '<img class="pic ' + (cls || '') + '" src="' + src(k) + '" alt="" width="' + (size || 40) + '" height="' + (size || 40) + '" decoding="async">';
   }
   // icone dei pasti (emoji nelle impostazioni) → illustrazione 3D
   const MEAL = { '☀️': 'avena', '☀': 'avena', '☕': 'caffe', '🥣': 'avena', '🍏': 'mela', '🍎': 'mela', '🍌': 'banana', '🥜': 'fruttasecca', '🥗': 'insalata',
