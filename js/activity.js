@@ -196,7 +196,7 @@
       (b.total ? '<p class="mv-burn">🔥 Bruciate con il movimento ≈ <b>' + fmt(b.total) + ' kcal</b>' + (() => { const DT = window.BODY && window.BODY.dayTargets ? window.BODY.dayTargets(day) : null;
         if (DT) return DT.move ? ' · <b>+' + fmt(DT.move) + ' kcal</b> da mangiare' : ' · contano i passi oltre i 2.500';
         return b.bonus ? ' · +' + fmt(b.bonus) + ' kcal nel conto' : ''; })() + '</p>' : '') +
-      (b.inActs >= 200 ? '<p class="hint small">Dei ' + fmt(steps) + ' passi, ≈ ' + fmt(b.inActs) + ' sono della corsa/camminata registrata: li conto una volta sola (restano ' + fmt(b.free) + ' passi ≈ ' + fmt(b.steps) + ' kcal).</p>' : '') +
+      (b.inActs >= 200 ? '<p class="hint small">Dei ' + fmt(steps) + ' passi, ≈ ' + fmt(b.inActs) + ' sono della corsa/camminata registrata: li tolgo in automatico, così la corsa non conta due volte. Restano ' + fmt(b.free) + ' passi: i primi 2.500 sono già nel conto base, gli altri valgono ≈ ' + fmt(b.stepsNet) + ' kcal.</p>' : '') +
       '<button class="btn btn-block" data-ax="open">➕ Ho fatto altro</button>';
   }
 
