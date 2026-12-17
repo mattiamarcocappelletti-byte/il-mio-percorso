@@ -37,16 +37,13 @@
   <main id="main">
     <!-- OGGI -->
     <section class="view" id="view-oggi" data-view="oggi">
-      <div class="day-seg" role="group" aria-label="Scegli il giorno">
-        <button type="button" data-dayjump="-1" aria-pressed="false">Ieri</button>
-        <button type="button" data-dayjump="0" aria-pressed="true">Oggi</button>
-      </div>
+      <div id="todayStats" class="today-stats"></div>
       <div class="editing-banner" id="editingBanner" hidden>
         <span>Stai modificando <strong id="editingDate"></strong></span>
         <button class="btn btn-small" id="backToday">Torna a oggi</button>
       </div>
 
-      <div class="hero card">
+      <div class="hero card" hidden>
         <div class="ring-wrap">
           <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
             <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
@@ -336,6 +333,7 @@
   <script src="js/allena-prog.js"></script>
   <script src="js/recovery.js"></script>
   <script src="js/weekcharts.js"></script>
+  <script src="js/todaystats.js"></script>
   <script src="js/schede.js"></script>
   <script src="js/onboarding.js"></script>
   <script src="js/app.js"></script>

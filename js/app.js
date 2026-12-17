@@ -398,6 +398,7 @@
   function updateProgress(celebrate) {
     const s = statsFor(state.viewDate);
     renderSwitch(s);
+    if (window.TODAYSTATS) window.TODAYSTATS.render(s);
     if (window.DAYC) window.DAYC.render();
     const C = 326.73;
     $('#ringFg').style.strokeDashoffset = String(C - (C * s.pct) / 100);
