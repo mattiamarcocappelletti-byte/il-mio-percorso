@@ -21,7 +21,7 @@
     const g = S ? S.dayGrade(key) : null;
     const pts = S ? S.dayPoints(key).total : 0;
     const L = S ? S.level(S.totalPoints()) : null;
-    const T = window.BODY && window.BODY.targets();
+    const T = window.BODY && ((window.BODY.dayTargets && window.BODY.dayTargets(day)) || window.BODY.targets());
     const eaten = window.MEALS ? window.MEALS.eatenTotals(day) : null;
     const acts = day.acts || [];
     const km = s.km;

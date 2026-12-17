@@ -124,9 +124,10 @@
 
     return '' +
       '<div class="card kcal-hero">' +
-      '<div><div class="eyebrow">Calorie al giorno</div><div class="big">' + fmt(Math.round(r.kcal / 10) * 10) + ' <small>kcal</small></div>' +
+      '<div><div class="eyebrow">' + (r.calibrated ? 'Calorie al giorno' : 'Calorie in una giornata media') + '</div><div class="big">' + fmt(Math.round(r.kcal / 10) * 10) + ' <small>kcal</small></div>' +
       '<div class="sub">' + goalLine + (r.weeks ? ' · obiettivo in circa <strong>' + fmt(Math.ceil(r.weeks)) + ' settimane</strong>' : '') + '</div></div>' +
       '<div class="kcal-mini"><div><span>' + fmt(r.bmr) + '</span>metabolismo basale</div><div><span>' + fmt(r.tdee) + '</span>TDEE · ' + (r.calibrated ? 'calibrato ✓' : 'consumo totale') + '</div></div>' +
+      (r.calibrated ? '' : '<p class="hint small kcal-daynote">In Oggi il conto cambia ogni giorno: vita sedentaria + passi e allenamenti veri. Più ti muovi, più puoi mangiare.</p>') +
       '<div id="calib"></div></div>' +
 
       '<h2 class="section-title">Macronutrienti</h2><div class="card">' +
@@ -264,8 +265,29 @@
     return r ? { kcal: r.kcal, p: r.prot, c: r.carb, f: r.fat, tdee: r.tdee, bmr: r.bmr, delta: r.delta, calibrated: r.calibrated, goal: p.goal || '' } : null;
   }
 
+  /* Calorie del giorno sui passi e allenamenti veri:
+     vita sedentaria (metabolismo × 1,2, comprende ~2.500 passi) + passi oltre i 2.500 + allenamenti al netto
+     (tolgo quello che avresti bruciato comunque in quei minuti). Obiettivo (deficit/surplus) applicato a questo totale.
+     Se il consumo è calibrato sul tuo peso reale resta quello (null → metodo medio). */
+  function dayTargets(day) {
+    if (!profile || !day) return null;
+    const p = Object.assign({}, profile);
+    if (!num(p.weight)) p.weight = window.APP.latestWeight() || '';
+    if (num(p.tdeeOverride)) return null;
+    const r0 = calc(p); if (!r0) return null;
+    const base = r0.bmr * 1.2;
+    const mv = window.ACT ? window.ACT.burned(day) : null;
+    const perMin = base / 1440;
+    const actNet = mv ? (mv.actList || []).reduce((a, x) => a + Math.max(0, x.kcal - perMin * x.min), 0) : 0;
+    const stepsK = mv ? mv.stepsNet || 0 : 0;
+    const move = Math.round(actNet + stepsK);
+    const r = calc(Object.assign(p, { tdeeOverride: base + move }));
+    return { kcal: r.kcal, p: r.prot, c: r.carb, f: r.fat, tdee: r.tdee, bmr: r.bmr, delta: r.delta, calibrated: false, goal: p.goal || '', model: 'passi',
+      base: Math.round(base), move, stepsK: Math.round(stepsK), actNet: Math.round(actNet), stepsCounted: mv ? mv.stepsCounted || 0 : 0, free: mv ? mv.free || 0 : 0 };
+  }
+
   window.BODY = {
-    render, bind, load, targets,
+    render, bind, load, targets, dayTargets,
     reset() { profile = null; },
     getProfile: () => profile,
   };

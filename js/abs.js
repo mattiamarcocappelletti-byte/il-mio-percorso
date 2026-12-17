@@ -295,7 +295,7 @@
       '<p class="abs-diet">' + dietTip(day) + '</p>';
   }
   function dietTip(day) {
-    const T = window.BODY && window.BODY.targets();
+    const T = window.BODY && ((window.BODY.dayTargets && window.BODY.dayTargets(day)) || window.BODY.targets());
     const e = window.MEALS ? window.MEALS.eatenTotals(day) : null;
     if (T && e && e.kcal) {
       const r = e.kcal / T.kcal;

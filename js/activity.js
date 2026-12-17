@@ -144,6 +144,7 @@
     return Math.round((t.met[lvl] * kg * min) / 60);
   }
   const stepGoal = () => Number(A().settings().stepGoal) || 8000;
+  const STEP_BASE = 2500;
   const stepKcal = (steps) => Math.round(steps * 0.0005 * weight());
   const stepKm = (steps) => steps * 0.00075;
   // Passi che Salute/l'orologio contano già dentro corse e camminate registrate:
@@ -165,7 +166,11 @@
     const free = Math.max(0, (day.steps || 0) - inActs);
     const steps = stepKcal(free);
     const overSteps = stepKcal(Math.max(0, free - stepGoal()));
-    return { acts, steps, total: acts + steps, extra: Math.round(extraActs + overSteps), bonus: Math.round((extraActs + overSteps) * 0.5), inActs, free };
+    // calcolo sui passi veri: i primi STEP_BASE passi sono già nella "vita sedentaria" (metabolismo × 1,2)
+    const stepsCounted = Math.max(0, free - STEP_BASE);
+    const actList = (day.acts || []).map((x) => ({ kcal: x.kcal || 0, min: x.min || 0 }));
+    return { acts, steps, total: acts + steps, extra: Math.round(extraActs + overSteps), bonus: Math.round((extraActs + overSteps) * 0.5), inActs, free,
+      stepsCounted, stepsNet: stepKcal(stepsCounted), actList };
   }
 
   /* ---------------- Card "Movimento" in Oggi ---------------- */
@@ -188,7 +193,9 @@
         const t = TYPES[x.type] || TYPES.altro;
         return '<li style="--c:' + t.color + '"><span class="mv-ico">' + t.icon + '</span><span class="mv-body" role="button" tabindex="0" data-ax="edit" data-id="' + esc(x.id) + '"><strong>' + esc(x.name || t.name) + '</strong><small>' + (x.sets ? esc(setsSummary(x)) : fmt(x.min) + ' min' + (x.km ? ' · ' + fmt(x.km, 1) + ' km' : '')) + (x.replace ? ' · al posto dell\'allenamento' : '') + ' · <u>modifica</u></small></span><b>' + fmt(x.kcal) + ' kcal</b><button class="x" data-ax="del" data-id="' + esc(x.id) + '" aria-label="Elimina">×</button></li>';
       }).join('') + '</ul>' : '') +
-      (b.total ? '<p class="mv-burn">🔥 Bruciate con il movimento ≈ <b>' + fmt(b.total) + ' kcal</b>' + (b.bonus ? ' · +' + fmt(b.bonus) + ' kcal nel conto' : '') + '</p>' : '') +
+      (b.total ? '<p class="mv-burn">🔥 Bruciate con il movimento ≈ <b>' + fmt(b.total) + ' kcal</b>' + (() => { const DT = window.BODY && window.BODY.dayTargets ? window.BODY.dayTargets(day) : null;
+        if (DT) return DT.move ? ' · <b>+' + fmt(DT.move) + ' kcal</b> da mangiare' : ' · contano i passi oltre i 2.500';
+        return b.bonus ? ' · +' + fmt(b.bonus) + ' kcal nel conto' : ''; })() + '</p>' : '') +
       (b.inActs >= 200 ? '<p class="hint small">Dei ' + fmt(steps) + ' passi, ≈ ' + fmt(b.inActs) + ' sono della corsa/camminata registrata: li conto una volta sola (restano ' + fmt(b.free) + ' passi ≈ ' + fmt(b.steps) + ' kcal).</p>' : '') +
       '<button class="btn btn-block" data-ax="open">➕ Ho fatto altro</button>';
   }

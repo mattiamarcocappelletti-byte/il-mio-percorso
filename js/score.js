@@ -44,8 +44,9 @@
     if (!T || !window.MEALS) return null;
     const e = window.MEALS.eatenTotals(day);
     if (!e.kcal) return null;
+    const DT = window.BODY.dayTargets ? window.BODY.dayTargets(day) : null;
     const bonus = window.ACT ? window.ACT.burned(day).bonus : 0;
-    const target = T.kcal + bonus;
+    const target = DT ? DT.kcal : T.kcal + bonus;
     const r = e.kcal / target;
     const isToday = key === D.dateKey(new Date());
     const closed = !isToday || new Date().getHours() >= 21;

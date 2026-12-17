@@ -112,7 +112,9 @@
   }
 
   function plan(meal, day) {
-    const T = window.BODY && window.BODY.targets();
+    // porzioni pensate per una giornata con l'obiettivo passi raggiunto (così i grammi non cambiano a ogni passo)
+    const planDay = day && window.ACT ? Object.assign({}, day, { steps: Math.max(day.steps || 0, window.ACT.stepGoal()) }) : day;
+    const T = window.BODY && ((window.BODY.dayTargets && window.BODY.dayTargets(planDay)) || window.BODY.targets());
     if (!T) return null;
     const st = A().settings();
     const share = shares(st.meals)[st.meals.findIndex((m) => m.id === meal.id)] || 0.2;
@@ -230,7 +232,8 @@
   function balanceHtml(T, e, mv) {
     if (!T || !T.tdee) return '';
     // prudente: del movimento extra conto metà, come per le calorie da mangiare (così i due numeri tornano)
-    const burn = Math.round(T.tdee + (mv.bonus || 0));
+    const daily = T.model === 'passi';
+    const burn = Math.round(daily ? T.tdee : T.tdee + (mv.bonus || 0));
     const bal = Math.round(burn - e.kcal); // > 0 = deficit
     const goalDef = Math.round(-(T.delta || 0)); // > 0 = deficit voluto, < 0 = surplus voluto (massa)
     const isDef = bal >= 0;
@@ -254,13 +257,20 @@
       '</div>' +
       (goalDef > 0 ? '<div class="kb-bar" role="img" aria-label="Deficit ' + fmt(Math.max(0, bal)) + ' su ' + fmt(goalDef) + ' kcal"><i style="width:' + pct.toFixed(0) + '%"></i></div>' : '') +
       '<p class="kb-note"><b>' + esc(note) + '</b>' + (e.kcal && fatG >= 10 ? ' · ≈ ' + fmt(fatG) + ' g di grasso ' + (isDef ? 'in meno' : 'in più') : '') + '</p>' +
-      '<details class="kb-how"><summary>Come lo calcolo · ' + esc(goalTxt) + '</summary><ul>' +
+      '<details class="kb-how"><summary>Come lo calcolo · ' + esc(goalTxt) + '</summary><ul>' + (daily ?
+        '<li><span>Metabolismo basale</span><b>' + fmt(T.bmr) + ' kcal</b></li>' +
+        '<li><span>Vita di tutti i giorni <small>(da seduto, compresi i primi 2.500 passi)</small></span><b>+' + fmt(T.base - T.bmr) + ' kcal</b></li>' +
+        '<li><span>Passi di oggi' + (T.stepsCounted ? ' <small>(' + fmt(T.stepsCounted) + ' oltre i 2.500)</small>' : ' <small>(contano quelli oltre i 2.500)</small>') + '</span><b>+' + fmt(T.stepsK) + ' kcal</b></li>' +
+        '<li><span>Allenamenti e attività <small>(al netto di quello che bruceresti comunque)</small></span><b>+' + fmt(T.actNet) + ' kcal</b></li>' +
+        '<li class="kb-tot"><span>Bruci oggi (stima)</span><b>' + fmt(burn) + ' kcal</b></li>' +
+        '<li><span>Mangiato</span><b>−' + fmt(e.kcal) + ' kcal</b></li>' +
+      '</ul><p>Calorie da mangiare = bruci oggi ' + (goalDef > 0 ? '− deficit voluto' : goalDef < 0 ? '+ surplus voluto' : '') + ' = <b>' + fmt(Math.round(burn - goalDef)) + ' kcal</b>. Il conto parte da una giornata da seduto e sale con i passi e gli allenamenti che fai davvero: più ti muovi, più puoi mangiare. 7.700 kcal ≈ 1 kg di grasso.</p></details>' : '') + (daily ? '' :
         '<li><span>Metabolismo basale</span><b>' + fmt(T.bmr) + ' kcal</b></li>' +
         '<li><span>Attività di tutti i giorni' + (T.calibrated ? ' (calibrata sul tuo peso)' : '') + '</span><b>+' + fmt(T.tdee - T.bmr) + ' kcal</b></li>' +
         '<li><span>Movimento extra di oggi, metà' + (mv.extra ? ' <small>(allenamenti e passi oltre l\'obiettivo ≈ ' + fmt(mv.extra) + ' kcal: ne conto metà per prudenza)</small>' : '') + '</span><b>+' + fmt(mv.bonus || 0) + ' kcal</b></li>' +
         '<li class="kb-tot"><span>Bruci oggi (stima)</span><b>' + fmt(burn) + ' kcal</b></li>' +
         '<li><span>Mangiato</span><b>−' + fmt(e.kcal) + ' kcal</b></li>' +
-      '</ul><p>Calorie da mangiare = bruci oggi ' + (goalDef > 0 ? '− deficit voluto' : goalDef < 0 ? '+ surplus voluto' : '') + ' = <b>' + fmt(Math.round(burn - goalDef)) + ' kcal</b>. Del movimento extra conto solo metà perché i consumi stimati sono spesso ottimistici: così il deficit è vero. 7.700 kcal ≈ 1 kg di grasso.</p></details>' +
+      '</ul><p>Calorie da mangiare = bruci oggi ' + (goalDef > 0 ? '− deficit voluto' : goalDef < 0 ? '+ surplus voluto' : '') + ' = <b>' + fmt(Math.round(burn - goalDef)) + ' kcal</b>. Del movimento extra conto solo metà perché i consumi stimati sono spesso ottimistici: così il deficit è vero. 7.700 kcal ≈ 1 kg di grasso.</p></details>') +
     '</div>';
   }
 
@@ -279,8 +289,11 @@
     if ((A().isTodayView() && refreshSnapshots(day)) || fixed) A().saveDay(day);
     const e = eatenTotals(day);
     const mv = window.ACT ? window.ACT.burned(day) : { bonus: 0, total: 0 };
+    // calorie del giorno sui passi e allenamenti veri (se il consumo non è calibrato sul peso)
+    const DT = window.BODY.dayTargets ? window.BODY.dayTargets(day) : null;
+    if (DT) T = DT;
     const T0 = T;
-    T = Object.assign({}, T, { kcal: T.kcal + mv.bonus });
+    if (!DT) T = Object.assign({}, T, { kcal: T.kcal + mv.bonus });
     const pct = Math.min(1.15, e.kcal / T.kcal);
     const left = Math.round(T.kcal - e.kcal);
     const over = left < -T.kcal * 0.05;
