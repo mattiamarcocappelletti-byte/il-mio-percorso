@@ -54,6 +54,7 @@
     workoutTime: '18:30',
     notify: { enabled: false, meals: true, workout: true, kitchen: true, events: true },
     theme: 'auto',
+    palette: 'viola',
   };
 
   // type: forza | corsa | riposo

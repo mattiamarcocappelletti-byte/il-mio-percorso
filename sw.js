@@ -1,5 +1,5 @@
 /* Service worker: cache offline + promemoria locali. */
-const VERSION = 'v2.31.2';
+const VERSION = 'v2.32.0';
 const CACHE = 'percorso-' + VERSION;
 const ASSETS = [
   './icons/pics/gamberi.webp',

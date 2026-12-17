@@ -1099,6 +1099,7 @@
       '<textarea data-f="detail" rows="2" aria-label="Dettaglio">' + esc(m.detail) + '</textarea></div>').join('') +
       '<button class="btn btn-small" id="resetMeals">Ripristina pasti predefiniti</button>';
     $$('#themeSeg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.theme === st.theme)));
+    renderPalettes();
     $('#soundOn').checked = st.sound !== false;
     const auto = autoWaterGoal();
     $('#waterGoal').innerHTML = '<option value="">Auto (peso) · ' + auto + '</option>' +
@@ -1241,6 +1242,24 @@
     const t = state.settings.theme;
     const dark = t === 'dark' || (t === 'auto' && mq.matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    const pal = PALETTES.find((p) => p.id === state.settings.palette) || PALETTES[0];
+    document.documentElement.dataset.palette = pal.id;
+    const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', pal.h1);
+  }
+  // stili dei colori (Impostazioni → Aspetto): i valori veri stanno nel CSS, qui solo nome e anteprima
+  const PALETTES = [
+    { id: 'viola', name: 'Viola', h1: '#2a1342', h2: '#3b1d5c', a: '#c8f53c' },
+    { id: 'grafite', name: 'Grafite', h1: '#1d2027', h2: '#2c3039', a: '#f08a4b' },
+    { id: 'notte', name: 'Notte', h1: '#0c0c0e', h2: '#1c1c21', a: '#ffa047' },
+    { id: 'oceano', name: 'Oceano', h1: '#0d2a45', h2: '#164a72', a: '#5eead4' },
+    { id: 'foresta', name: 'Foresta', h1: '#10291e', h2: '#1c4432', a: '#f5c542' },
+    { id: 'corallo', name: 'Corallo', h1: '#3a0f2f', h2: '#5c1a49', a: '#ff8fab' },
+    { id: 'aurora', name: 'Aurora', h1: '#1a1446', h2: '#2c2475', a: '#7dd3fc' },
+  ];
+  function renderPalettes() {
+    const g = $('#palGrid'); if (!g) return;
+    const cur = state.settings.palette || 'viola';
+    g.innerHTML = PALETTES.map((p) => '<button type="button" class="pal" role="radio" data-pal="' + p.id + '" aria-checked="' + (p.id === cur) + '"><span class="pal-sw" style="--h1:' + p.h1 + ';--h2:' + p.h2 + ';--a:' + p.a + '"></span><span class="pal-t">' + p.name + '</span></button>').join('');
   }
 
   /* ---------------- Suoni (generati con Web Audio, nessun file) ---------------- */
@@ -1562,6 +1581,10 @@
     $('#soundOn').addEventListener('change', (e) => {
       state.settings.sound = e.target.checked; saveSettings();
       if (e.target.checked) Sound.check('diet');
+    });
+    $('#palGrid').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pal]'); if (!b) return;
+      state.settings.palette = b.dataset.pal; saveSettings(); applyTheme(); renderPalettes();
     });
     $('#themeSeg').addEventListener('click', (e) => {
       const b = e.target.closest('[data-theme]'); if (!b) return;
