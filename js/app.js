@@ -186,23 +186,31 @@
     renderTip(key, plan.type);
 
     // Pasti + regole
-    const mealsHtml = st.meals.map((m) => {
+    // i pasti già sistemati (fatti o saltati) vanno in fondo, chiusi in "N pasti fatti"
+    const passed = [];
+    const openHtml = st.meals.map((m) => {
       const pl = window.MEALS && window.MEALS.plan(m, day);
       const rep = window.MEALS && window.MEALS.replacedInfo(day, m.id);
       const skipped = !day.meals[m.id] && !!(day.skipped && day.skipped[m.id]);
-      return taskHtml({
+      const html = taskHtml({
         kind: 'meal', id: m.id, cat: 'diet', done: !!day.meals[m.id], skipped,
         title: (window.PICS ? window.PICS.meal(m.icon, 26, 'meal-pic-t') + ' ' : esc(m.icon) + ' ') + esc(m.name), time: esc(m.time),
         detail: skipped ? '⏭️ Saltato per scelta · se poi l\'hai mangiato tocca il cerchio' : rep ? esc(rep.line) : pl ? esc(window.MEALS.summaryLine(pl.items)) : esc(m.detail),
         kcal: skipped ? null : rep ? rep.kcal || null : pl ? Math.round(pl.totals.kcal) : null,
         portions: !!pl, mealId: m.id,
       });
+      if (day.meals[m.id] || skipped) { passed.push(html); return ''; }
+      return html;
     }).join('');
+    const nDone = passed.length;
+    const mealsHtml = openHtml + (nDone ? '<li class="meals-done"><details' + (state.mealsDoneOpen ? ' open' : '') + ' data-meals-done><summary>' + CHECK_SVG + '<span>' + (nDone === 1 ? '1 pasto sistemato' : nDone + ' pasti sistemati') + '</span><small>' + (state.mealsDoneOpen ? 'nascondi' : 'mostra') + '</small></summary><ul class="task-list">' + passed.join('') + '</ul></details></li>' : '');
     const rulesHtml = [
       taskHtml({ kind: 'rule', id: 'sweets', cat: 'diet', done: !!day.rules.sweets, title: '🚫 Zero dolci', detail: 'Nessun dolce oggi: il gusto si rieduca.' }),
       taskHtml({ kind: 'rule', id: 'kitchen', cat: 'diet', done: !!day.rules.kitchen, title: '🔒 Cucina chiusa', time: esc(st.kitchenClose), detail: 'Dopo quest\'ora niente più spuntini.' }),
     ].join('');
     $('#mealList').innerHTML = mealsHtml + rulesHtml;
+    const det = $('#mealList [data-meals-done]');
+    if (det) det.addEventListener('toggle', () => { state.mealsDoneOpen = det.open; const sm = det.querySelector('summary small'); if (sm) sm.textContent = det.open ? 'nascondi' : 'mostra'; });
 
     // Acqua
     renderWater(day);

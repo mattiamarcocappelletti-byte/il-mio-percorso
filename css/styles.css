@@ -1842,3 +1842,13 @@ img.meal-pic-t { vertical-align: -0.38em; margin-right: 2px; filter: drop-shadow
 .meal-ico-btn img.meal-pic { width: 34px; height: 34px; }
 .dc-ask-ico img.meal-pic { width: 30px; height: 30px; }
 .sch-add-cta { min-height: 52px; margin: 12px 0 18px; font-size: 1.05rem; font-weight: 800; gap: 8px; }
+
+/* Pasti già sistemati: chiusi in fondo alla lista (v2.29.8) */
+.meals-done details { border-radius: 16px; background: var(--surface-2); border: 1px solid var(--border); }
+.meals-done summary { list-style: none; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 16px; cursor: pointer; font-weight: 700; color: var(--text); }
+.meals-done summary::-webkit-details-marker { display: none; }
+.meals-done summary svg { fill: none; stroke: currentColor; stroke-width: 3; width: 22px; height: 22px; padding: 4px; border-radius: 50%; background: var(--diet); color: #fff; flex: none; }
+.meals-done summary span { flex: 1; }
+.meals-done summary small { color: var(--forza); font-weight: 700; font-size: .85rem; }
+.meals-done details[open] summary { border-bottom: 1px solid var(--border); }
+.meals-done details > .task-list { padding: 8px; }
