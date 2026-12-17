@@ -27,7 +27,7 @@
     [/creatin/, 'creatina'],
     [/proteic|shake|bevanda proteica/, 'proteine'],
     [/integrator|vitamin|omega ?3|bcaa|multivitamin|magnesio|capsul|compress/, 'integratori'],
-    [/torta (salat|rustic|pasqualin|di (verdur|spinac|zucchin|porr|patat|cipoll|erbett|biet))|torta.{0,20}(spinac|ricott|zucchin|verdur|porr|biet|erbett)|torta pasqualina|quiche|erbazzon|sfoglia (salat|ripien)|rustico|savory pie/, 'torta-salata'],
+    [/torta (salat|rustic|pasqualin|di (verdur|spinac|zucchin|porr|patat|cipoll|erbett|biet))|torta.{0,20}(spinac|ricott|zucchin|verdur|porr|biet|erbett)|torta pasqualina|quiche|erbazzon|sfoglia (salat|ripien)|rustico|savory pie|bon ?roll|strudel (di verdur|salat|spinac)|fagottin[oi] (di|al|alla|con) (spinac|ricott|verdur|prosciut)|girell[ae] salat/, 'torta-salata'],
     [/meal ?prep|schiscetta|pranzo al sacco|bowl pollo/, 'mealprep'],
     [/burro d.? arachid|crema (di|d') ?arachid|peanut/, 'burro-arachidi'],
     [/cioccolat|cacao|fondente|nutella/, 'cioccolato'],
