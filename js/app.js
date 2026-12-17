@@ -176,6 +176,11 @@
     const editing = !isToday(date);
     $('#editingBanner').hidden = !editing;
     if (editing) $('#editingDate').textContent = fmtLong.format(date);
+    // interruttore Ieri / Oggi
+    const yest = today(); yest.setDate(yest.getDate() - 1);
+    const isYest = key === D.dateKey(yest);
+    $$('[data-dayjump]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.dayjump === '0' ? !editing : isYest)));
+    $('#backToday').hidden = isYest;
 
     $('#mantra').textContent = '“' + D.mantraFor(date) + '”';
     renderTip(key, plan.type);
@@ -1441,6 +1446,8 @@
     }));
     $('#backToday').addEventListener('click', () => goToDate(today()));
     $('#view-oggi').addEventListener('click', (e) => {
+      const dj = e.target.closest('[data-dayjump]');
+      if (dj) { const d = today(); d.setDate(d.getDate() + Number(dj.dataset.dayjump)); goToDate(d); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
       const ps = e.target.closest('[data-pane]'); if (ps) { setPane(ps.dataset.pane, true); return; }
       const pb = e.target.closest('[data-portions]'); if (pb) return window.MEALS.openMeal(pb.dataset.portions);
       if (e.target.closest('[data-meals]') && window.MEALS) return window.MEALS.onClick(e);
