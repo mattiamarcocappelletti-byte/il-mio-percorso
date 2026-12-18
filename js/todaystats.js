@@ -40,7 +40,7 @@
     h += tile({ go: 'cibo', icon: 'fn-flame', color: 'var(--diet)', label: 'Calorie', value: fmt(e.kcal), unit: T ? '/ ' + fmt(T.kcal) + ' kcal' : 'kcal',
       sub: !T ? 'Completa il profilo in Corpo' : left >= 0 ? 'ne restano ' + fmt(left) : fmt(-left) + ' oltre il budget' });
     // Passi
-    h += tile({ go: 'move', icon: 'fn-walking', color: '#22c55e', label: 'Passi', value: fmt(steps), unit: goal ? '/ ' + fmt(goal) : '',
+    h += tile({ go: 'steps', icon: 'fn-walking', color: '#22c55e', label: 'Passi', value: fmt(steps), unit: goal ? '/ ' + fmt(goal) : '',
       sub: mv.stepsNet ? '+' + fmt(mv.stepsNet) + ' kcal da mangiare' : steps ? 'i primi 2.500 sono già nel conto' : 'tocca per segnarli' });
     // Allenamento
     const rest = s.type === 'riposo';
@@ -71,6 +71,11 @@
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest && ev.target.closest('#todayStats [data-ts]'); if (!b) return;
     const go = b.dataset.ts;
+    if (go === 'steps' && window.ACT) {
+      window.ACT.open('log');
+      setTimeout(() => { const i = document.getElementById('stepIn'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 60);
+      return;
+    }
     A().showPane(go === 'move' ? 'move' : 'cibo');
     const target = go === 'kcal' || go === 'cibo' ? document.getElementById('kcalCard') : document.querySelector('[data-pane-box="move"]');
     if (target) setTimeout(() => window.scrollTo({ top: window.scrollY + target.getBoundingClientRect().top - 110, behavior: 'smooth' }), 30);
