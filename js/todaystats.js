@@ -71,9 +71,15 @@
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest && ev.target.closest('#todayStats [data-ts]'); if (!b) return;
     const go = b.dataset.ts;
-    if (go === 'steps' && window.ACT) {
-      window.ACT.open('log');
-      setTimeout(() => { const i = document.getElementById('stepIn'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 60);
+    if (go === 'steps') {
+      // porta alla scheda "Passi e attività extra" in Attività
+      A().showPane('move');
+      setTimeout(() => {
+        const card = document.getElementById('moveCard');
+        const t = card && card.previousElementSibling && card.previousElementSibling.classList.contains('section-title') ? card.previousElementSibling : card;
+        const bar = document.querySelector('.topbar'), off = (bar ? bar.getBoundingClientRect().bottom : 70) + 14;
+        if (t) window.scrollTo({ top: window.scrollY + t.getBoundingClientRect().top - off, behavior: 'smooth' });
+      }, 30);
       return;
     }
     A().showPane(go === 'move' ? 'move' : 'cibo');
