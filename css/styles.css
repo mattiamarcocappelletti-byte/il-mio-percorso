@@ -2017,3 +2017,16 @@ img.meal-pic-t { vertical-align: -0.38em; margin-right: 2px; filter: drop-shadow
 .meal-set > summary small { color: var(--muted); font-size: .78rem; }
 .meal-set > summary::after { content: '›'; font-size: 1.4rem; color: var(--muted); transition: transform .2s; }
 .meal-set[open] > summary::after { transform: rotate(90deg); }
+
+/* v2.34: medie della settimana + grafico passi */
+.wk-avg { background: linear-gradient(160deg, color-mix(in srgb, #22c55e 12%, var(--surface-2)), var(--surface-2) 60%); }
+.wk-avgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.wk-av { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); min-width: 0; }
+.wk-av small { color: var(--muted); font-weight: 700; font-size: .76rem; }
+.wk-av b { font: 800 1.35rem/1.15 'Archivo', sans-serif; color: var(--t); font-variant-numeric: tabular-nums; }
+.wk-av b em { font: 600 .78rem 'Inter', sans-serif; color: var(--muted); font-style: normal; }
+.wk-av span { font-size: .72rem; color: var(--muted); line-height: 1.3; }
+.wk-chart.wk-steps { background: linear-gradient(160deg, color-mix(in srgb, #22c55e 14%, var(--surface-2)), var(--surface-2) 55%); }
+.wk-sb { background: color-mix(in srgb, #22c55e 35%, var(--surface)); }
+.wk-sc.hit .wk-sb { background: linear-gradient(180deg, #86efac, #16a34a); }
+.wk-sc.on .wk-sb:not(.empty) { background: linear-gradient(180deg, #4ade80, #15803d); box-shadow: 0 6px 18px rgba(34, 197, 94, .4); }

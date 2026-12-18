@@ -23,7 +23,10 @@
       const day = A().getDay(key);
       const e = window.MEALS ? window.MEALS.eatenTotals(day) : { kcal: 0, p: 0, c: 0, f: 0 };
       const T = (window.BODY && (window.BODY.dayTargets(day) || window.BODY.targets())) || null;
-      return { i, n, d, key, future, isToday, e, T, has: e.kcal > 0 };
+      const st = D().dayStats(day, A().settings(), d);
+      const mv = window.ACT ? window.ACT.burned(day) : {};
+      const burn = T && T.tdee ? Math.round(T.model === 'passi' ? T.tdee : T.tdee + (mv.bonus || 0)) : 0;
+      return { i, n, d, key, future, isToday, e, T, has: e.kcal > 0, steps: day.steps || 0, st, bal: burn && e.kcal > 0 ? burn - Math.round(e.kcal) : null };
     });
   }
 
@@ -79,6 +82,43 @@
       '<div class="wk-plot wk-kplot">' + cols + '</div><p class="wk-note"><span class="wk-tick-l"></span> il tuo budget del giorno · tocca un giorno per i dettagli</p></div>';
   }
 
+  // Medie della settimana: contano i giorni già finiti con dati (oggi solo se è l'unico)
+  function averages(W) {
+    const pick = (f) => { const done = W.filter((w) => !w.future && !w.isToday && f(w)); return done.length ? done : W.filter((w) => w.isToday && f(w)); };
+    const mean = (l, g) => l.length ? l.reduce((a, w) => a + g(w), 0) / l.length : null;
+    const goal = window.ACT && window.ACT.stepGoal ? window.ACT.stepGoal() : 0;
+    const sd = pick((w) => w.steps > 0), kd = pick((w) => w.has), bd = pick((w) => w.bal != null);
+    const ms = mean(sd, (w) => w.steps), mk = mean(kd, (w) => w.e.kcal), mt = mean(kd.filter((w) => w.T), (w) => w.T.kcal), mb = mean(bd, (w) => w.bal);
+    const hit = sd.filter((w) => goal && w.steps >= goal).length;
+    const wk = W.filter((w) => !w.future && w.st && w.st.type !== 'riposo');
+    const wDone = wk.filter((w) => w.st.workoutDone).length;
+    const days = (l) => l.length + (l.length === 1 ? ' giorno' : ' giorni');
+    const tile = (col, label, val, unit, sub) => '<div class="wk-av" style="--t:' + col + '"><small>' + label + '</small><b>' + val + (unit ? ' <em>' + unit + '</em>' : '') + '</b><span>' + sub + '</span></div>';
+    return '<div class="wk-chart wk-avg"><div class="wk-head"><b>Medie della settimana</b><small>al giorno, sui giorni con dati segnati</small></div><div class="wk-avgrid">' +
+      tile('#22c55e', 'Passi', ms != null ? fmt(ms) : '—', ms != null && goal ? '/ ' + fmt(goal) : '', ms != null ? 'obiettivo centrato ' + hit + ' su ' + days(sd) : 'nessun passo segnato') +
+      tile('var(--diet)', 'Calorie', mk != null ? fmt(mk) : '—', mk != null ? 'kcal' : '', mk != null ? (mt ? 'budget medio ' + fmt(mt) + ' · ' : '') + days(kd) : 'niente segnato') +
+      tile(mb == null ? 'var(--muted)' : mb >= 0 ? '#22c55e' : 'var(--danger)', 'Bilancio', mb != null ? (mb >= 0 ? '−' : '+') + fmt(Math.abs(mb)) : '—', mb != null ? 'kcal' : '', mb != null ? (mb >= 0 ? 'deficit' : 'surplus') + ' medio · ≈ ' + (Math.abs(mb) * 7 / 7700).toLocaleString('it-IT', { maximumFractionDigits: 2 }) + ' kg a settimana' : 'serve il profilo e il cibo') +
+      tile('var(--forza)', 'Allenamenti', wDone, '/ ' + wk.length, wk.length ? 'giorni di allenamento fatti' : 'nessuno in programma') +
+      '</div></div>';
+  }
+
+  function stepsChart(W) {
+    const goal = window.ACT && window.ACT.stepGoal ? window.ACT.stepGoal() : 0;
+    const max = Math.max(1, goal, ...W.map((w) => w.steps)) * 1.15;
+    const g = goal ? (goal / max) * 100 : 0;
+    const cols = W.map((w) => {
+      const h = w.steps ? Math.max(4, (w.steps / max) * 100) : 0;
+      const on = w.i === sel;
+      const tip = on && w.steps ? '<span class="wk-tip" style="bottom:calc(' + Math.max(h, g).toFixed(1) + '% + 8px)"><b>' + fmt(w.steps) + '</b></span>' : '';
+      return '<button type="button" class="wk-col wk-sc' + (on ? ' on' : '') + (goal && w.steps >= goal ? ' hit' : '') + (w.isToday ? ' today' : '') + '" data-wk-day="' + w.i + '"' + (w.future ? ' disabled' : '') + ' aria-pressed="' + on + '" aria-label="' + w.n + ': ' + fmt(w.steps) + ' passi">' +
+        '<div class="wk-bars">' + (goal && !w.future ? '<span class="wk-tick" style="bottom:' + g.toFixed(1) + '%"></span>' : '') +
+        '<i class="wk-kb wk-sb' + (w.steps ? '' : ' empty') + '" style="height:' + (w.steps ? h.toFixed(1) : 100) + '%"></i>' + tip + '</div><small>' + w.n + '</small></button>';
+    }).join('');
+    const tot = W.reduce((a, w) => a + w.steps, 0);
+    return '<div class="wk-chart wk-steps"><div class="wk-head"><b>Passi</b><small>' + (tot ? fmt(tot) + ' passi in tutto questa settimana' : 'Segna i passi dal riquadro Passi in Oggi') + '</small></div>' +
+      '<div class="wk-plot wk-kplot">' + cols + '</div><p class="wk-note"><span class="wk-tick-l"></span> obiettivo ' + fmt(goal) + ' passi · in verde i giorni centrati</p></div>';
+  }
+
   function render() {
     const el = document.getElementById('weekCharts'); if (!el || !A() || !D()) return;
     const W = weekDays();
@@ -86,7 +126,7 @@
     const a = W[0].d, b = W[6].d;
     const f = (d) => d.getDate() + ' ' + d.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '');
     el.innerHTML = '<div class="wk-nav"><button type="button" class="icon-btn" data-wk-nav="-1" aria-label="Settimana prima">‹</button><b>' + (offset === 0 ? 'Questa settimana' : offset === -1 ? 'Settimana scorsa' : f(a) + ' – ' + f(b)) + '</b><button type="button" class="icon-btn" data-wk-nav="1" aria-label="Settimana dopo"' + (offset >= 0 ? ' disabled' : '') + '>›</button></div>' +
-      macroChart(W) + kcalChart(W);
+      averages(W) + macroChart(W) + kcalChart(W) + stepsChart(W);
   }
 
   document.addEventListener('click', (e) => {
