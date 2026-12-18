@@ -60,7 +60,7 @@
     // Macro rimasti
     if (T) {
       const mac = [['p', 'Proteine', 'var(--forza)'], ['c', 'Carboidrati', 'var(--diet)'], ['f', 'Grassi', 'var(--water)']];
-      h += '<button type="button" class="mc" data-ts="kcal">' + mac.map(([k, n, c]) => {
+      h += '<button type="button" class="mc" data-ts="macro">' + mac.map(([k, n, c]) => {
         const g = T[k] || 0, v = e[k] || 0, r = Math.round(g - v);
         return '<span style="--c:' + c + '"><b>' + n + '</b><i><s style="width:' + (g ? Math.min(100, (v / g) * 100) : 0).toFixed(0) + '%"></s></i><small>' + (r >= 0 ? fmt(r) + ' g rimasti' : fmt(-r) + ' g in più') + '</small></span>';
       }).join('') + '</button>';
@@ -71,20 +71,20 @@
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest && ev.target.closest('#todayStats [data-ts]'); if (!b) return;
     const go = b.dataset.ts;
-    if (go === 'steps') {
-      // porta alla scheda "Passi e attività extra" in Attività
-      A().showPane('move');
-      setTimeout(() => {
-        const card = document.getElementById('moveCard');
-        const t = card && card.previousElementSibling && card.previousElementSibling.classList.contains('section-title') ? card.previousElementSibling : card;
-        const bar = document.querySelector('.topbar'), off = (bar ? bar.getBoundingClientRect().bottom : 70) + 14;
-        if (t) window.scrollTo({ top: window.scrollY + t.getBoundingClientRect().top - off, behavior: 'smooth' });
-      }, 30);
-      return;
-    }
-    A().showPane(go === 'move' ? 'move' : 'cibo');
-    const target = go === 'kcal' || go === 'cibo' ? document.getElementById('kcalCard') : document.querySelector('[data-pane-box="move"]');
-    if (target) setTimeout(() => window.scrollTo({ top: window.scrollY + target.getBoundingClientRect().top - 110, behavior: 'smooth' }), 30);
+    // ogni riquadro porta alla sua scheda, con il titolo appena sotto l'intestazione
+    const pane = go === 'move' || go === 'steps' ? 'move' : 'cibo';
+    A().showPane(pane);
+    setTimeout(() => {
+      const el = go === 'steps' ? document.getElementById('moveCard')
+        : go === 'move' ? document.getElementById('workoutHead')
+        : go === 'macro' ? document.querySelector('#kcalCard .kc-macros')
+        : document.getElementById('kcalCard');
+      if (!el) return;
+      const prev = el.previousElementSibling;
+      const t = prev && prev.classList.contains('section-title') ? prev : el;
+      const bar = document.querySelector('.topbar'), off = (bar ? bar.getBoundingClientRect().bottom : 70) + 14;
+      window.scrollTo({ top: window.scrollY + t.getBoundingClientRect().top - off, behavior: 'smooth' });
+    }, 30);
   });
 
   window.TODAYSTATS = { render };
